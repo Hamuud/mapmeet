@@ -6,6 +6,8 @@ export type DateTimeFieldProps = {
   label: string;
   value: string;
   onChange: (value: string) => void;
+  /** Earliest day that can be picked, `YYYY-MM-DD`. Dates only. */
+  min?: string;
   error?: string;
 };
 
@@ -14,7 +16,7 @@ export type DateTimeFieldProps = {
  *  Light/Dark/Auto toggle in Settings) instead of the raw OS setting,
  *  so a user who forced Light doesn't get white-on-white text just
  *  because their OS is in dark mode. */
-export function DateTimeField({ mode, label, value, onChange, error }: DateTimeFieldProps) {
+export function DateTimeField({ mode, label, value, onChange, min, error }: DateTimeFieldProps) {
   const { text, isDark } = useThemeColors();
 
   return (
@@ -32,6 +34,7 @@ export function DateTimeField({ mode, label, value, onChange, error }: DateTimeF
       >
         <input
           type={mode}
+          min={mode === 'date' ? min : undefined}
           value={value}
           onChange={(e) => onChange(e.target.value)}
           style={{

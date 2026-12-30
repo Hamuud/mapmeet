@@ -9,6 +9,12 @@ import { StepHeading } from './StepHeading';
 import type { StepProps } from './types';
 
 type Props = StepProps & {
+  /** Nothing is ticked until the person picks. Publishing a time and a
+   *  place to strangers must never be what happens if you don't notice. */
+  audienceChosen: boolean;
+  onChooseAudience: (visibility: 'public' | 'private') => void;
+  /** They tried to go on without choosing. */
+  audienceMissing: boolean;
   friends: ProfileRef[] | null;
   invited: ProfileRef[];
   onToggleFriend: (friend: ProfileRef) => void;
@@ -19,9 +25,17 @@ type Props = StepProps & {
  *  Nothing is sent from here. The event doesn't exist yet, so picking a
  *  friend is a choice you can still undo; the invitations go out with it,
  *  and the line under the list says so. */
-export function StepWho({ form, friends, invited, onToggleFriend }: Props) {
+export function StepWho({
+  form,
+  audienceChosen,
+  onChooseAudience,
+  audienceMissing,
+  friends,
+  invited,
+  onToggleFriend,
+}: Props) {
   const t = useT();
-  const visibility = form.watch('visibility');
+  const visibility = audienceChosen ? form.watch('visibility') : null;
   const invitedIds = new Set(invited.map((f) => f.id));
 
   return (
@@ -36,16 +50,24 @@ export function StepWho({ form, friends, invited, onToggleFriend }: Props) {
           icon="earth-outline"
           title={t('createEvent.publicTitle')}
           body={t('createEvent.publicBody')}
-          selected={visibility !== 'private'}
-          onPress={() => form.setValue('visibility', 'public')}
+          selected={visibility === 'public'}
+          onPress={() => onChooseAudience('public')}
         />
         <Option
           icon="lock-closed-outline"
           title={t('createEvent.privateTitle')}
           body={t('createEvent.privateBody')}
           selected={visibility === 'private'}
-          onPress={() => form.setValue('visibility', 'private')}
+          onPress={() => onChooseAudience('private')}
         />
+        {audienceMissing ? (
+          <Text
+            accessibilityLiveRegion="polite"
+            className="text-[13px] text-danger-light dark:text-danger-dark"
+          >
+            {t('createEvent.chooseAudience')}
+          </Text>
+        ) : null}
       </View>
 
       <View className="gap-2.5">

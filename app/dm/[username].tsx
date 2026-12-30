@@ -1,6 +1,7 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
+  ActivityIndicator,
   FlatList,
   KeyboardAvoidingView,
   Platform,
@@ -382,7 +383,11 @@ export default function DmRoomScreen() {
             ListEmptyComponent={
               // An empty list and one still on its way are not the same
               // thing: "Say hi" over an invitation looked like it was lost.
-              !loaded ? null : (
+              !loaded ? (
+                <View className="flex-1 items-center justify-center">
+                  <ActivityIndicator />
+                </View>
+              ) : (
               <View className="flex-1" style={{ transform: [{ scaleY: -1 }] }}>
                 <EmptyState
                   emoji="👋"

@@ -47,6 +47,10 @@ function openEvent(id: string) {
   openMapWithEvent(id);
 }
 
+function openChat(id: string) {
+  router.navigate({ pathname: '/chat/[id]', params: { id } });
+}
+
 function goToMap() {
   router.navigate('/(tabs)/map');
 }
@@ -265,12 +269,24 @@ function MyEventsBody() {
   return (
     <SafeAreaView className="flex-1 bg-surface-light dark:bg-surface-dark" edges={['top']}>
       <ScreenColumn>
-        <Text
-          accessibilityRole="header"
-          className="px-5 pt-2 text-[32px] font-bold leading-[38px] text-text-light dark:text-text-dark"
-        >
-          {t('events.title')}
-        </Text>
+        <View className="flex-row items-center justify-between px-5 pt-2">
+          <Text
+            accessibilityRole="header"
+            className="text-[32px] font-bold leading-[38px] text-text-light dark:text-text-dark"
+          >
+            {t('events.title')}
+          </Text>
+          <PrimaryButton
+            label={t('events.new')}
+            variant="accent"
+            size="sm"
+            leftIcon={<Icon name="add" size={18} tone="white" />}
+            onPress={() => {
+              useEventsStore.getState().requestCreate(true);
+              goToMap();
+            }}
+          />
+        </View>
         {/* Chips, not a segmented control: five labels don't fit equal
             fifths of a phone, least of all in Ukrainian. */}
         <View>
@@ -449,10 +465,11 @@ function MyEventsBody() {
                 />
                 {tab === 'created' ? (
                   <View className="flex-row flex-wrap items-center gap-2">
+                    {/* The card itself opens the event on the map. */}
                     <ActionChip
-                      icon="location"
-                      label={t('events.viewOnMap')}
-                      onPress={() => openMapWithEvent(item.id)}
+                      icon="chatbubbles-outline"
+                      label={t('sheet.chat')}
+                      onPress={() => openChat(item.id)}
                     />
                     <ActionChip
                       icon="create-outline"
@@ -462,7 +479,6 @@ function MyEventsBody() {
                     <ActionChip
                       icon="trash-outline"
                       label={t('common.delete')}
-                      tone="danger"
                       onPress={() => setPendingDelete(item)}
                     />
                   </View>
@@ -495,10 +511,11 @@ function MyEventsBody() {
                   </View>
                 ) : (
                   <View className="flex-row items-center">
+                    {/* The card itself opens the event on the map. */}
                     <ActionChip
-                      icon="location"
-                      label={t('events.viewOnMap')}
-                      onPress={() => openMapWithEvent(item.id)}
+                      icon="chatbubbles-outline"
+                      label={t('sheet.chat')}
+                      onPress={() => openChat(item.id)}
                     />
                   </View>
                 )}

@@ -94,13 +94,7 @@ export function StepWhere({ form, onCoordsChange, onRequestPickLocation }: Props
         />
         <View className="flex-1 gap-0.5">
           <Text className="text-[13px] text-ink2-light dark:text-ink2-dark">
-            {t(
-              !hasPin
-                ? 'createEvent.noPlaceHint'
-                : isHere
-                  ? 'createEvent.placeIsHere'
-                  : 'createEvent.placeChosen',
-            )}
+            {t(hasPin ? 'createEvent.placeChosen' : 'createEvent.noPlaceHint')}
           </Text>
           <Text
             className="text-[17px] font-semibold leading-[22px] text-text-light dark:text-text-dark"
@@ -111,6 +105,11 @@ export function StepWhere({ form, onCoordsChange, onRequestPickLocation }: Props
               : (address ??
                 t(naming ? 'createEvent.findingAddress' : 'createEvent.pointOnMap'))}
           </Text>
+          {isHere ? (
+            <Text className="text-[13px] text-ink2-light dark:text-ink2-dark">
+              {t('createEvent.placeIsHere')}
+            </Text>
+          ) : null}
         </View>
         {naming && !address ? (
           <ActivityIndicator size="small" color={c.brandText} />

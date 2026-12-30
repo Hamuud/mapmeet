@@ -39,6 +39,10 @@ type EventsState = {
   removeEvent: (id: string) => void;
   patchEvent: (id: string, patch: Partial<EventWithCreator>) => void;
 
+  /** Another screen asked for the create sheet, which lives on the map. */
+  createRequested: boolean;
+  requestCreate: (on: boolean) => void;
+
   selectEvent: (id: string | null) => void;
   focusEvent: (id: string | null) => void;
   reset: () => void;
@@ -228,6 +232,8 @@ export const useEventsStore = create<EventsState>((set, get) => ({
       return { _base: base, _viewport: viewport, events: merge(base, viewport) };
     }),
 
+  createRequested: false,
+  requestCreate: (createRequested) => set({ createRequested }),
   selectEvent: (id) => set({ selectedEventId: id }),
   focusEvent: (id) => set({ focusedEventId: id }),
 

@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { Controller } from 'react-hook-form';
 import { Pressable, Text, View } from 'react-native';
 
@@ -42,6 +43,7 @@ export function StepWhen({ form }: StepProps) {
   const te = useTMaybe();
   const role = useModerationStore((st) => st.role);
   const canRepeat = canRepeatEvents(role);
+  const [repeatOpen, setRepeatOpen] = useState(false);
   const {
     control,
     setValue,
@@ -110,6 +112,7 @@ export function StepWhen({ form }: StepProps) {
             render={({ field: { value, onChange } }) => (
               <DateTimeField
                 mode="date"
+                min={isoDate(0)}
                 label={t('createEvent.dateOther')}
                 value={value}
                 onChange={onChange}
@@ -171,40 +174,59 @@ export function StepWhen({ form }: StepProps) {
           control={control}
           name="repeat"
           render={({ field: { value, onChange } }) => (
-            <View className="gap-2">
-              <Text className="text-[13px] font-semibold text-ink2-light dark:text-ink2-dark">
-                {t('createEvent.repeatOptional')}
-              </Text>
-              <View className="flex-row flex-wrap gap-2">
-                {REPEAT_OPTIONS.map((opt) => {
-                  const on = value === opt;
-                  return (
-                    <Pressable
-                      key={opt}
-                      onPress={() => onChange(opt)}
-                      accessibilityRole="radio"
-                      accessibilityState={{ selected: on }}
-                      className={[
-                        'h-9 justify-center rounded-full border px-3.5',
-                        on
-                          ? 'border-brand-500 bg-brand-500/10 dark:border-brand-300 dark:bg-brand-300/20'
-                          : 'border-transparent bg-elevated-light dark:bg-elevated-dark',
-                      ].join(' ')}
-                    >
-                      <Text
+            <View className="gap-3">
+              {/* Nearly every event happens once, so this is one quiet
+                  line and not four more things to read. */}
+              <Pressable
+                onPress={() => setRepeatOpen((o) => !o)}
+                accessibilityRole="button"
+                accessibilityState={{ expanded: repeatOpen }}
+                className="min-h-[52px] flex-row items-center gap-3 rounded-2xl bg-elevated-light px-4 active:opacity-70 dark:bg-elevated-dark"
+              >
+                <Icon name="repeat" size={20} tone="muted" />
+                <Text className="flex-1 text-[15px] text-text-light dark:text-text-dark">
+                  {t(REPEAT_LABEL[value])}
+                </Text>
+                {repeatOpen ? (
+                  <Icon name="chevron-up" size={18} tone="muted" />
+                ) : (
+                  <Text className="text-[13px] font-semibold text-brand-500 dark:text-brand-300">
+                    {t('createEvent.change')}
+                  </Text>
+                )}
+              </Pressable>
+              {repeatOpen ? (
+                <View className="flex-row flex-wrap gap-2">
+                  {REPEAT_OPTIONS.map((opt) => {
+                    const on = value === opt;
+                    return (
+                      <Pressable
+                        key={opt}
+                        onPress={() => onChange(opt)}
+                        accessibilityRole="radio"
+                        accessibilityState={{ selected: on }}
                         className={[
-                          'text-[13px] font-semibold',
+                          'h-9 justify-center rounded-full border px-3.5',
                           on
-                            ? 'text-brand-500 dark:text-brand-300'
-                            : 'text-text-light dark:text-text-dark',
+                            ? 'border-brand-500 bg-brand-500/10 dark:border-brand-300 dark:bg-brand-300/20'
+                            : 'border-transparent bg-elevated-light dark:bg-elevated-dark',
                         ].join(' ')}
                       >
-                        {t(REPEAT_LABEL[opt])}
-                      </Text>
-                    </Pressable>
-                  );
-                })}
-              </View>
+                        <Text
+                          className={[
+                            'text-[13px] font-semibold',
+                            on
+                              ? 'text-brand-500 dark:text-brand-300'
+                              : 'text-text-light dark:text-text-dark',
+                          ].join(' ')}
+                        >
+                          {t(REPEAT_LABEL[opt])}
+                        </Text>
+                      </Pressable>
+                    );
+                  })}
+                </View>
+              ) : null}
               {value !== 'none' ? (
                 <Text className="text-[13px] leading-[18px] text-muted-light dark:text-muted-dark">
                   {t('createEvent.repeatHint')}

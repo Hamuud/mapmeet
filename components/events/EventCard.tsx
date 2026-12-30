@@ -104,7 +104,7 @@ export function EventCard({ event, distanceLabel, status, onPress, trailing }: P
         ) : null}
       </View>
 
-      {trailing ?? <Icon name="navigate-outline" size={18} tone="brand" />}
+      {trailing ?? <Icon name="chevron-forward" size={18} tone="muted" />}
     </Pressable>
   );
 }

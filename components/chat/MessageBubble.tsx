@@ -11,7 +11,7 @@ import {
   View,
 } from 'react-native';
 
-import { useT, type TFunction } from '@/i18n';
+import { currentBcp47, useT, type TFunction } from '@/i18n';
 import { AudioBubble } from '@/components/chat/AudioBubble';
 import { PrimaryButton } from '@/components/ui/PrimaryButton';
 import { Icon } from '@/components/ui/Icon';
@@ -52,7 +52,7 @@ const isWeb = Platform.OS === 'web';
 
 function timeLabel(iso: string): string {
   const d = new Date(iso);
-  return d.toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' });
+  return d.toLocaleTimeString(currentBcp47(), { hour: 'numeric', minute: '2-digit' });
 }
 
 const URL_RE = /(https?:\/\/[^\s]+)/g;

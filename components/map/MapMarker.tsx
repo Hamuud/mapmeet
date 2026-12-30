@@ -2,6 +2,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { useEffect, useMemo, useRef } from 'react';
 import { Animated, Easing, Text, View } from 'react-native';
 
+import { Icon } from '@/components/ui/Icon';
 import {
   particleLayout,
   PARTICLE_COUNT,
@@ -259,7 +260,7 @@ export function MapMarker({
           <Text style={{ fontSize: selected ? 24 : 22 }}>{emoji}</Text>
           {isPrivate ? (
             <View className="absolute -right-1 -top-1 h-4 w-4 items-center justify-center rounded-full border border-panel-light bg-text-light dark:border-panel-dark dark:bg-text-dark">
-              <Ionicons name="lock-closed" size={8} color="#F6F4EE" />
+              <Icon name="lock-closed" size={9} tone="inverse" />
             </View>
           ) : null}
         </View>

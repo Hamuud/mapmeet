@@ -3,7 +3,6 @@ import { Controller } from 'react-hook-form';
 import { Text, type TextInput, View } from 'react-native';
 
 import { EmojiPicker } from '@/components/events/EmojiPicker';
-import { MapMarker } from '@/components/map/MapMarker';
 import { Input } from '@/components/ui/Input';
 import { useT, useTMaybe } from '@/i18n';
 
@@ -18,8 +17,7 @@ type Props = StepProps & {
 /** Step 1 — what it is called, and the emoji that marks it.
  *
  *  Opens with the keyboard up and the cursor in the title: there is one
- *  thing to do here, so it starts already doing it. The pin preview comes
- *  last because it is a result, not a question. */
+ *  thing to do here, so it starts already doing it. */
 export function StepWhat({ form, onNext }: Props) {
   const t = useT();
   const te = useTMaybe();
@@ -27,6 +25,7 @@ export function StepWhat({ form, onNext }: Props) {
     control,
     getValues,
     setValue,
+    trigger,
     watch,
     formState: { errors },
   } = form;
@@ -47,8 +46,6 @@ export function StepWhat({ form, onNext }: Props) {
   }, [titleError]);
 
   const emoji = watch('emoji');
-  const title = watch('title');
-  const visibility = watch('visibility');
 
   return (
     <View className="gap-5">
@@ -63,7 +60,11 @@ export function StepWhat({ form, onNext }: Props) {
             label={t('createEvent.eventTitle')}
             placeholder={t('createEvent.titlePlaceholder')}
             value={value}
-            onChangeText={onChange}
+            onChangeText={(v) => {
+              onChange(v);
+              // Red only for as long as it is still wrong.
+              if (titleError) void trigger('title');
+            }}
             onBlur={onBlur}
             maxLength={80}
             returnKeyType="next"
@@ -82,21 +83,6 @@ export function StepWhat({ form, onNext }: Props) {
           value={emoji}
           onChange={(v) => setValue('emoji', v, { shouldValidate: true })}
         />
-      </View>
-
-      <View className="items-center gap-2 rounded-2xl bg-elevated-light py-5 dark:bg-elevated-dark">
-        {/* Capped, so a long title doesn't stretch the label pill. */}
-        <View style={{ maxWidth: 240 }}>
-          <MapMarker
-            emoji={emoji || '❓'}
-            title={title.trim() || t('createEvent.untitled')}
-            isPrivate={visibility === 'private'}
-            hosted
-          />
-        </View>
-        <Text className="text-[13px] font-semibold text-muted-light dark:text-muted-dark">
-          {t('createEvent.pinPreview')}
-        </Text>
       </View>
     </View>
   );

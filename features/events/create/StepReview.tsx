@@ -1,6 +1,12 @@
-import { useState, type MutableRefObject } from 'react';
+import {
+  useEffect,
+  useRef,
+  useState,
+  type MutableRefObject,
+  type RefObject,
+} from 'react';
 import { Controller } from 'react-hook-form';
-import { Pressable, Text, View } from 'react-native';
+import { Pressable, Text, View, type ScrollView } from 'react-native';
 
 import { PinStyleField } from '@/components/events/PinStyleField';
 import { TagsField } from '@/components/events/TagsField';
@@ -22,6 +28,9 @@ type Props = StepProps & {
   invited: ProfileRef[];
   /** A tag typed but not added yet; see TagsField. */
   pendingTag: MutableRefObject<string>;
+  /** The sheet's scroll area, so an extra opened near its bottom edge
+   *  can be brought into view. */
+  scrollRef: RefObject<ScrollView>;
   /** Jump back to the step that owns a row. */
   onJump: (step: number) => void;
 };
@@ -31,7 +40,7 @@ type Props = StepProps & {
  *
  *  The extras open one at a time in place, so the default view is just
  *  "is this right?" and the button. */
-export function StepReview({ form, invited, pendingTag, onJump }: Props) {
+export function StepReview({ form, invited, pendingTag, scrollRef, onJump }: Props) {
   const t = useT();
   const te = useTMaybe();
   const role = useModerationStore((s) => s.role);
@@ -59,6 +68,24 @@ export function StepReview({ form, invited, pendingTag, onJump }: Props) {
         title={t('createEvent.reviewTitle')}
         hint={t('createEvent.reviewHint')}
       />
+
+      {/* The pin exactly as it will be: private events carry a lock, and a
+          chosen style shows while you are choosing it. */}
+      <View className="items-center gap-2 rounded-2xl bg-elevated-light py-4 dark:bg-elevated-dark">
+        <View style={{ maxWidth: 240 }}>
+          <MapMarker
+            emoji={v.emoji || '❓'}
+            title={v.title.trim() || t('createEvent.untitled')}
+            isPrivate={isPrivate}
+            pinColor={resolveColorValue(v.pin_color, freeform)}
+            pinEffect={effect}
+            pinGlyphs={v.pin_effect_emoji ?? null}
+          />
+        </View>
+        <Text className="text-[13px] text-ink2-light dark:text-ink2-dark">
+          {t(isPrivate ? 'createEvent.pinPreviewPrivate' : 'createEvent.pinPreview')}
+        </Text>
+      </View>
 
       <View className="overflow-hidden rounded-2xl bg-elevated-light dark:bg-elevated-dark">
         <Row
@@ -110,6 +137,7 @@ export function StepReview({ form, invited, pendingTag, onJump }: Props) {
             title={t('createEvent.description')}
             value={v.description?.trim() || null}
             open={open === 'description'}
+            scrollRef={scrollRef}
             onToggle={() => toggle('description')}
           >
             <Controller
@@ -136,6 +164,7 @@ export function StepReview({ form, invited, pendingTag, onJump }: Props) {
             title={t('tags.label')}
             value={v.tags.length > 0 ? v.tags.map((tag) => `#${tag}`).join(' ') : null}
             open={open === 'tags'}
+            scrollRef={scrollRef}
             onToggle={() => toggle('tags')}
             divided
           >
@@ -153,6 +182,7 @@ export function StepReview({ form, invited, pendingTag, onJump }: Props) {
             title={t('createEvent.guestLimit')}
             value={v.max_participants == null ? null : String(v.max_participants)}
             open={open === 'limit'}
+            scrollRef={scrollRef}
             onToggle={() => toggle('limit')}
             divided
           >
@@ -184,34 +214,21 @@ export function StepReview({ form, invited, pendingTag, onJump }: Props) {
               title={t('pinStyle.title')}
               value={styled ? t('createEvent.styleCustom') : null}
               open={open === 'style'}
+              scrollRef={scrollRef}
               onToggle={() => toggle('style')}
               divided
             >
-              <View className="gap-5">
-                <View className="items-center">
-                  <View style={{ maxWidth: 240 }}>
-                    <MapMarker
-                      emoji={v.emoji || '❓'}
-                      title={v.title.trim() || t('createEvent.untitled')}
-                      isPrivate={isPrivate}
-                      pinColor={resolveColorValue(v.pin_color, freeform)}
-                      pinEffect={effect}
-                      pinGlyphs={v.pin_effect_emoji ?? null}
-                    />
-                  </View>
-                </View>
-                <PinStyleField
-                  color={v.pin_color}
-                  effect={effect}
-                  glyphs={v.pin_effect_emoji ?? null}
-                  freeform={freeform}
-                  onColorChange={(x) => setValue('pin_color', x, { shouldDirty: true })}
-                  onEffectChange={(x) => setValue('pin_effect', x, { shouldDirty: true })}
-                  onGlyphsChange={(x) =>
-                    setValue('pin_effect_emoji', x, { shouldDirty: true })
-                  }
-                />
-              </View>
+              <PinStyleField
+                color={v.pin_color}
+                effect={effect}
+                glyphs={v.pin_effect_emoji ?? null}
+                freeform={freeform}
+                onColorChange={(x) => setValue('pin_color', x, { shouldDirty: true })}
+                onEffectChange={(x) => setValue('pin_effect', x, { shouldDirty: true })}
+                onGlyphsChange={(x) =>
+                  setValue('pin_effect_emoji', x, { shouldDirty: true })
+                }
+              />
             </Extra>
           ) : null}
         </View>
@@ -271,12 +288,16 @@ function Row({
   );
 }
 
+// In React Native's ScrollView, but missing from its types.
+type WithInnerRef = { getInnerViewRef?: () => View | null };
+
 /** An optional field, folded to one line until it is wanted. */
 function Extra({
   icon,
   title,
   value,
   open,
+  scrollRef,
   onToggle,
   divided,
   children,
@@ -286,13 +307,35 @@ function Extra({
   /** What has been filled in, or null. */
   value: string | null;
   open: boolean;
+  scrollRef: RefObject<ScrollView>;
   onToggle: () => void;
   divided?: boolean;
   children: React.ReactNode;
 }) {
   const t = useT();
+  const boxRef = useRef<View>(null);
+
+  // Opened at the bottom of the screen, it used to unfold out of sight.
+  useEffect(() => {
+    if (!open) return;
+    const timer = setTimeout(() => {
+      const area = scrollRef.current as unknown as WithInnerRef | null;
+      const inner = area?.getInnerViewRef?.();
+      if (!inner) return;
+      boxRef.current?.measureLayout(
+        inner,
+        (_x, y) =>
+          scrollRef.current?.scrollTo({ y: Math.max(0, y - 12), animated: true }),
+        () => {},
+      );
+    }, 80);
+    return () => clearTimeout(timer);
+  }, [open, scrollRef]);
+
   return (
     <View
+      ref={boxRef}
+      collapsable={false}
       className={divided ? 'border-t border-border-light dark:border-border-dark' : ''}
     >
       <Pressable

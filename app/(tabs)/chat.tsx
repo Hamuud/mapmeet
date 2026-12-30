@@ -518,7 +518,11 @@ function ChatRow({
           >
             {event.title}
           </Text>
-          {isHost ? <Icon name="star" size={13} tone="brand" /> : null}
+          {isHost ? (
+            <Text className="text-[12px] text-muted-light dark:text-muted-dark">
+              {t('sheet.host')}
+            </Text>
+          ) : null}
           {muted ? (
             <Icon name="notifications-off" size={14} tone="muted" />
           ) : null}

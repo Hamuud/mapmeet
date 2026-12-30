@@ -150,6 +150,7 @@ export function CreateEventSheet({
   // Fixing one answer from the review: the next tap returns there instead
   // of walking through every step again.
   const [fixing, setFixing] = useState(false);
+  const [audience, setAudience] = useState<'none' | 'missing' | 'chosen'>('none');
   const [quota, setQuota] = useState<EventQuota | null>(null);
   const pickingRef = useRef(false);
   const pendingTag = useRef('');
@@ -199,6 +200,7 @@ export function CreateEventSheet({
     reset(makeDefaults());
     setStep(0);
     setFixing(false);
+    setAudience('none');
     setInvited([]);
     setCreated(null);
     setInviteOpen(false);
@@ -272,6 +274,11 @@ export function CreateEventSheet({
     // would be created and never seen. The step says why in red.
     if (current.id === 'when' && isEventPast(getValues())) {
       toast.show(t('createEvent.pastBlocked'), 'error');
+      return;
+    }
+    if (current.id === 'who' && audience !== 'chosen') {
+      setAudience('missing');
+      scrollRef.current?.scrollTo({ y: 0, animated: true });
       return;
     }
     if (fixing) {
@@ -508,6 +515,12 @@ export function CreateEventSheet({
                 {current.id === 'who' ? (
                   <StepWho
                     form={form}
+                    audienceChosen={audience === 'chosen'}
+                    audienceMissing={audience === 'missing'}
+                    onChooseAudience={(v) => {
+                      setValue('visibility', v);
+                      setAudience('chosen');
+                    }}
                     friends={friends}
                     invited={invited}
                     onToggleFriend={toggleFriend}
@@ -518,6 +531,7 @@ export function CreateEventSheet({
                     form={form}
                     invited={invited}
                     pendingTag={pendingTag}
+                    scrollRef={scrollRef}
                     onJump={(n) => {
                       setFixing(true);
                       goToStep(n);

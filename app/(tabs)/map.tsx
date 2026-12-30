@@ -306,6 +306,16 @@ function MapScreenBody() {
     setCreateOpen(true);
   };
 
+  // The + on My events. The sheet needs the map behind it for "Choose on
+  // the map", so it opens here rather than there.
+  const createRequested = useEventsStore((s) => s.createRequested);
+  useEffect(() => {
+    if (!createRequested) return;
+    useEventsStore.getState().requestCreate(false);
+    openCreate();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [createRequested]);
+
   const closeCreate = () => {
     setCreateOpen(false);
     setPendingCoords(null);
