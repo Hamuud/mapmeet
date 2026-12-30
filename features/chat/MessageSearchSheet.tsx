@@ -106,8 +106,9 @@ export function MessageSearchSheet({ open, onClose, search, onPick }: Props) {
           data={results}
           keyExtractor={(m) => m.id}
           keyboardShouldPersistTaps="handled"
+          keyboardDismissMode="on-drag"
           showsVerticalScrollIndicator={false}
-          contentContainerStyle={{ gap: 8, paddingBottom: 12, flexGrow: 1 }}
+          contentContainerStyle={{ gap: 8, paddingBottom: 12 }}
           renderItem={({ item }) => (
             <Pressable
               onPress={() => onPick(item)}
@@ -143,15 +144,18 @@ export function MessageSearchSheet({ open, onClose, search, onPick }: Props) {
             // Three states, not two: nothing typed yet is not the same
             // as searched-and-found-nothing, and saying "no results"
             // before anyone has searched is just wrong.
-            !query.trim() ? (
-              <EmptyState emoji="🔍" title={t('room.searchPrompt')} />
-            ) : ran && !busy ? (
-              <EmptyState
-                emoji="🕵️"
-                title={t('room.searchNoResults')}
-                description={t('room.searchNoResultsHint')}
-              />
-            ) : null
+            // Kept to the top of the sheet: the keyboard is always up here.
+            <View style={{ height: 260 }}>
+              {!query.trim() ? (
+                <EmptyState emoji="🔍" title={t('room.searchPrompt')} />
+              ) : ran && !busy ? (
+                <EmptyState
+                  emoji="🕵️"
+                  title={t('room.searchNoResults')}
+                  description={t('room.searchNoResultsHint')}
+                />
+              ) : null}
+            </View>
           }
         />
       </View>

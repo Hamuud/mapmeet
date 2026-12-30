@@ -95,7 +95,11 @@ export function PollComposerSheet({ open, onClose, onCreate }: Props) {
           <Text className="text-[13px] font-semibold text-muted-light dark:text-muted-dark">
             {t('poll.options')}
           </Text>
-          <ScrollView style={{ maxHeight: 260 }} showsVerticalScrollIndicator={false}>
+          <ScrollView
+            style={{ maxHeight: 260 }}
+            showsVerticalScrollIndicator={false}
+            keyboardShouldPersistTaps="handled"
+          >
             <View className="gap-2">
               {options.map((opt, i) => (
                 <View key={i} className="flex-row items-center gap-2">

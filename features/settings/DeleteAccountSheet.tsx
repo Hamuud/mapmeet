@@ -134,7 +134,11 @@ export function DeleteAccountSheet({ open, onClose }: Props) {
             {t('account.reasonLabel')}
           </Text>
 
-          <ScrollView style={{ maxHeight: 260 }} showsVerticalScrollIndicator={false}>
+          <ScrollView
+            style={{ maxHeight: 260 }}
+            showsVerticalScrollIndicator={false}
+            keyboardShouldPersistTaps="handled"
+          >
             <View className="gap-1.5">
               {DELETE_REASONS.map((key) => {
                 const on = reason === key;

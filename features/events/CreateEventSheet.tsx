@@ -7,16 +7,18 @@ import {
   Pressable,
   ScrollView,
   Text,
+  useWindowDimensions,
   View,
 } from 'react-native';
 
 import { Icon } from '@/components/ui/Icon';
-import { BottomSheet } from '@/components/ui/BottomSheet';
+import { BottomSheet, sheetKeyboardOffset } from '@/components/ui/BottomSheet';
 import { PrimaryButton } from '@/components/ui/PrimaryButton';
 import { StepProgress } from '@/components/ui/StepProgress';
 import { useToast } from '@/components/ui/Toast';
 import { currentBcp47, useT } from '@/i18n';
 import { useAuth } from '@/hooks/useAuth';
+import { useFocusedFieldVisible } from '@/hooks/useFocusedFieldVisible';
 import {
   eventsService,
   parseDailyLimitError,
@@ -36,6 +38,8 @@ import { StepStyle } from './create/StepStyle';
 import { StepWhen } from './create/StepWhen';
 import { StepWhere } from './create/StepWhere';
 import { buildSteps, stepIndex } from './create/types';
+
+const HEIGHT_PCT = 0.92;
 
 type Props = {
   open: boolean;
@@ -138,6 +142,8 @@ export function CreateEventSheet({
   const [quota, setQuota] = useState<EventQuota | null>(null);
   const pickingRef = useRef(false);
   const scrollRef = useRef<ScrollView>(null);
+  const { height: winHeight } = useWindowDimensions();
+  const keepFieldVisible = useFocusedFieldVisible(scrollRef);
   const scrollLocked = useScrollLockStore((s) => s.locked);
 
   const form = useForm<EventInput>({
@@ -336,9 +342,10 @@ export function CreateEventSheet({
   const isLast = step === steps.length - 1;
 
   return (
-    <BottomSheet open={open} onClose={onClose} heightPct={0.92} desktopRail>
+    <BottomSheet open={open} onClose={onClose} heightPct={HEIGHT_PCT} desktopRail>
       <KeyboardAvoidingView
         behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+        keyboardVerticalOffset={sheetKeyboardOffset(winHeight, HEIGHT_PCT)}
         className="flex-1"
       >
         {/* Sticky header — always visible even as the step scrolls, so
@@ -399,6 +406,7 @@ export function CreateEventSheet({
           <>
             <ScrollView
               ref={scrollRef}
+              {...keepFieldVisible}
               className="flex-1"
               keyboardShouldPersistTaps="handled"
               contentContainerStyle={{ paddingTop: 18, paddingBottom: 24 }}

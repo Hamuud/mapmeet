@@ -106,6 +106,9 @@ export function NewGroupSheet({ open, viewerId, onClose, onCreated }: Props) {
             <Pressable
               key={e}
               onPress={() => setEmoji(e)}
+              accessibilityRole="button"
+              accessibilityState={{ selected: e === emoji }}
+              accessibilityLabel={e}
               className={[
                 'h-11 flex-1 items-center justify-center rounded-xl border',
                 e === emoji
@@ -136,7 +139,11 @@ export function NewGroupSheet({ open, viewerId, onClose, onCreated }: Props) {
             </Text>
           </View>
         ) : (
-          <ScrollView style={{ maxHeight: 300 }} showsVerticalScrollIndicator={false}>
+          <ScrollView
+            style={{ maxHeight: 300 }}
+            showsVerticalScrollIndicator={false}
+            keyboardShouldPersistTaps="handled"
+          >
             <View className="gap-1">
               {friends.map((f) => {
                 const on = selected.has(f.other.id);

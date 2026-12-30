@@ -114,7 +114,11 @@ export function ReportSheet({
           </Text>
         </View>
 
-        <ScrollView style={{ maxHeight: 320 }} showsVerticalScrollIndicator={false}>
+        <ScrollView
+            style={{ maxHeight: 320 }}
+            showsVerticalScrollIndicator={false}
+            keyboardShouldPersistTaps="handled"
+          >
           <View className="gap-1.5">
             {REPORT_REASONS.map((r) => {
               const on = selected.has(r.key);

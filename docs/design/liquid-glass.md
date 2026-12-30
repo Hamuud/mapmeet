@@ -170,7 +170,10 @@ routes: the tabs layout passes items in and receives presses back.
 | `Toggle` | On or off |
 | `Icon` | Ionicons with a colour by role instead of by hex |
 
-Sheets, dialogs, toasts, avatars and cards kept their names and behaviour.
+Dialogs, toasts, avatars and cards kept their names and behaviour. Sheets that hug
+their content (`autoHeight`) now rise with the iOS keyboard. A fixed-height sheet
+with a form needs a `KeyboardAvoidingView` using `sheetKeyboardOffset`, plus
+`useFocusedFieldVisible` on its scroll view, as the create and edit event forms do.
 
 ## 6. Known gaps
 
@@ -178,3 +181,4 @@ Sheets, dialogs, toasts, avatars and cards kept their names and behaviour.
 - Figma's free plan allows three pages and one mode per variable collection. The
   five planned pages are sections on three pages, and dark is its own collection.
 - On Android, glass is a solid surface by design.
+- On Android, sheets were not checked with the keyboard open.

@@ -9,10 +9,12 @@ import {
   Animated,
   BackHandler,
   Easing,
+  Keyboard,
   PanResponder,
   Platform,
   Pressable,
   StyleSheet,
+  TextInput,
   useWindowDimensions,
   View,
 } from 'react-native';
@@ -72,6 +74,17 @@ const SHEET_Z = 100;
  *  transparent, layout showing through the map). Web gets a solid
  *  rgba backdrop and an explicit pixel-height sheet — visually identical,
  *  no animation drift. */
+// Grab handle: 12 above, 5 tall, 8 below.
+const HANDLE_PX = 25;
+
+/** `keyboardVerticalOffset` for a KeyboardAvoidingView that fills a
+ *  fixed-height sheet. It measures itself against its parent, so it has
+ *  to be told how far down the window the sheet's content starts.
+ *  Leaves a 12pt gap above the keys. */
+export function sheetKeyboardOffset(winHeight: number, heightPct: number): number {
+  return winHeight - Math.round(winHeight * heightPct) + HANDLE_PX + 12;
+}
+
 export function BottomSheet({
   open,
   onClose,
@@ -154,6 +167,70 @@ export function BottomSheet({
     if (open) dragY.setValue(0);
   }, [open, progress, dragY, isWeb]);
 
+  // Rise with the keyboard, or a field low in the sheet is typed into
+  // blind. Takes the free room above the sheet first; a sheet too tall
+  // for that goes only as far as the focused field needs, so its top
+  // stays on screen as long as possible. Fixed-height sheets hold long
+  // forms and avoid the keyboard themselves.
+  const lift = useRef(new Animated.Value(0)).current;
+  const lifted = useRef(0);
+  const keyboardPx = useRef(0);
+  const visiblePx = Math.min(measuredContentPx ?? sheetHeightPx, sheetHeightPx);
+  const avoidKeyboard = (duration: number) => {
+    const moveTo = (px: number) => {
+      lifted.current = px;
+      Animated.timing(lift, {
+        toValue: -px,
+        duration,
+        easing: Easing.out(Easing.cubic),
+        useNativeDriver: true,
+      }).start();
+    };
+    const keyboard = keyboardPx.current;
+    if (keyboard === 0) return moveTo(0);
+    // The home-indicator padding may slide under the keyboard.
+    const most = keyboard - insets.bottom;
+    const freeAbove = winHeight - insets.top - visiblePx;
+    const settle = (needed: number) =>
+      moveTo(Math.min(most, Math.max(freeAbove, needed, 0)));
+    // One frame later the field that asked for the keyboard is known.
+    requestAnimationFrame(() => {
+      const field = TextInput.State.currentlyFocusedInput();
+      if (!field) return settle(0);
+      const before = lifted.current;
+      field.measureInWindow((_x, y, _w, h) => {
+        settle(y + h + before + 24 - (winHeight - keyboard));
+      });
+    });
+  };
+  // The listeners outlive renders, so they call the latest version.
+  const avoidRef = useRef(avoidKeyboard);
+  avoidRef.current = avoidKeyboard;
+  const avoids = Platform.OS === 'ios' && !!autoHeight && open;
+  useEffect(() => {
+    if (!avoids) return;
+    const show = Keyboard.addListener('keyboardWillShow', (e) => {
+      keyboardPx.current = e.endCoordinates.height;
+      avoidRef.current(e.duration || 250);
+    });
+    const hide = Keyboard.addListener('keyboardWillHide', (e) => {
+      keyboardPx.current = 0;
+      avoidRef.current(e.duration || 250);
+    });
+    return () => {
+      show.remove();
+      hide.remove();
+      keyboardPx.current = 0;
+      lifted.current = 0;
+      lift.setValue(0);
+    };
+  }, [avoids, lift]);
+  // Content that grows while typing (a new poll option, an error line)
+  // changes how far the sheet can rise.
+  useEffect(() => {
+    if (keyboardPx.current > 0) avoidRef.current(200);
+  }, [visiblePx]);
+
   useEffect(() => {
     if (!open) return;
     const sub = BackHandler.addEventListener('hardwareBackPress', () => {
@@ -202,6 +279,7 @@ export function BottomSheet({
         <View style={[StyleSheet.absoluteFillObject, { zIndex: SHEET_Z }]} pointerEvents="box-none">
           <Pressable
             onPress={onClose}
+            accessibilityRole="button"
             accessibilityLabel={t('a11y.closeSheet')}
             style={{
               position: 'absolute',
@@ -246,6 +324,7 @@ export function BottomSheet({
       <View style={[StyleSheet.absoluteFillObject, { zIndex: SHEET_Z }]} pointerEvents="box-none">
         <Pressable
           onPress={onClose}
+          accessibilityRole="button"
           accessibilityLabel={t('a11y.closeSheet')}
           style={{
             position: 'absolute',
@@ -296,23 +375,29 @@ export function BottomSheet({
   // ── Native path — Animated slide + fade + PanResponder ─────────────
   const backdropOpacity = progress.interpolate({
     inputRange: [0, 1],
-    outputRange: [0, 0.55],
+    outputRange: [0, 1],
   });
   const enterTranslate = progress.interpolate({
     inputRange: [0, 1],
     outputRange: [80, 0],
   });
-  const combinedTranslate = Animated.add(enterTranslate, dragY);
+  const combinedTranslate = Animated.add(Animated.add(enterTranslate, dragY), lift);
 
   return (
-    <View style={[StyleSheet.absoluteFillObject, { zIndex: SHEET_Z }]} pointerEvents="box-none">
+    <View
+      style={[StyleSheet.absoluteFillObject, { zIndex: SHEET_Z }]}
+      pointerEvents="box-none"
+      // Keeps VoiceOver inside the sheet instead of the screen behind it.
+      accessibilityViewIsModal
+    >
       <Animated.View
         style={[StyleSheet.absoluteFillObject, { opacity: backdropOpacity }]}
       >
         <Pressable
           onPress={onClose}
+          accessibilityRole="button"
           accessibilityLabel={t('a11y.closeSheet')}
-          style={{ flex: 1, backgroundColor: 'black' }}
+          style={{ flex: 1, backgroundColor: c.scrim }}
         />
       </Animated.View>
 

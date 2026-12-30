@@ -1,5 +1,5 @@
 import { zodResolver } from '@hookform/resolvers/zod';
-import { useEffect } from 'react';
+import { useEffect, useRef } from 'react';
 import { Controller, useForm } from 'react-hook-form';
 import {
   KeyboardAvoidingView,
@@ -7,6 +7,7 @@ import {
   Pressable,
   ScrollView,
   Text,
+  useWindowDimensions,
   View,
 } from 'react-native';
 
@@ -16,13 +17,14 @@ import { PinStyleField } from '@/components/events/PinStyleField';
 import { TagsField } from '@/components/events/TagsField';
 import { Icon } from '@/components/ui/Icon';
 import { Toggle } from '@/components/ui/Toggle';
-import { BottomSheet } from '@/components/ui/BottomSheet';
+import { BottomSheet, sheetKeyboardOffset } from '@/components/ui/BottomSheet';
 import { DateTimeField } from '@/components/ui/DateTimeField';
 import { Input } from '@/components/ui/Input';
 import { PrimaryButton } from '@/components/ui/PrimaryButton';
 import { useToast } from '@/components/ui/Toast';
 import { MapMarker } from '@/components/map/MapMarker';
 import { resolveColorValue } from '@/features/events/pinStyle';
+import { useFocusedFieldVisible } from '@/hooks/useFocusedFieldVisible';
 import { eventsService } from '@/services/events.service';
 import { useEventsStore } from '@/store/events.store';
 import { useModerationStore } from '@/store/moderation.store';
@@ -30,6 +32,8 @@ import { useScrollLockStore } from '@/store/scrollLock.store';
 import { canStylePin, canStylePinFreeform } from '@/utils/roles';
 import { eventSchema, type EventInput } from '@/utils/validators';
 import type { EventWithCreator } from '@/types';
+
+const HEIGHT_PCT = 0.9;
 
 type Props = {
   event: EventWithCreator | null;
@@ -39,6 +43,9 @@ type Props = {
 
 export function EditEventSheet({ event, open, onClose }: Props) {
   const t = useT();
+  const scrollRef = useRef<ScrollView>(null);
+  const { height: winHeight } = useWindowDimensions();
+  const keepFieldVisible = useFocusedFieldVisible(scrollRef);
   const scrollLocked = useScrollLockStore((s) => s.locked);
   const te = useTMaybe();
   const toast = useToast();
@@ -126,9 +133,10 @@ export function EditEventSheet({ event, open, onClose }: Props) {
   };
 
   return (
-    <BottomSheet open={open} onClose={onClose} heightPct={0.9} desktopRail>
+    <BottomSheet open={open} onClose={onClose} heightPct={HEIGHT_PCT} desktopRail>
       <KeyboardAvoidingView
         behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+        keyboardVerticalOffset={sheetKeyboardOffset(winHeight, HEIGHT_PCT)}
         className="flex-1"
       >
         <View
@@ -148,6 +156,9 @@ export function EditEventSheet({ event, open, onClose }: Props) {
         </View>
 
         <ScrollView
+          ref={scrollRef}
+          {...keepFieldVisible}
+          keyboardShouldPersistTaps="handled"
           className="flex-1"
           contentContainerStyle={{ paddingTop: 16, paddingBottom: 60, gap: 18, flexGrow: 1 }}
           showsVerticalScrollIndicator={false}
