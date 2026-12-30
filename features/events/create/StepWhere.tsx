@@ -112,17 +112,16 @@ export function StepWhere({ form, onCoordsChange, onRequestPickLocation }: Props
                 t(naming ? 'createEvent.findingAddress' : 'createEvent.pointOnMap'))}
           </Text>
         </View>
-        {naming && !address ? <ActivityIndicator size="small" color={c.brandText} /> : null}
+        {naming && !address ? (
+          <ActivityIndicator size="small" color={c.brandText} />
+        ) : null}
       </View>
 
       <View className="gap-2.5">
         <Text className="text-[13px] font-semibold text-ink2-light dark:text-ink2-dark">
           {t(hasPin ? 'createEvent.changePlace' : 'createEvent.choosePlace')}
         </Text>
-        <AddressField
-          near={here}
-          onSelect={(hit) => place(hit.coords, hit.label)}
-        />
+        <AddressField near={here} onSelect={(hit) => place(hit.coords, hit.label)} />
         <PrimaryButton
           label={t('createEvent.pickOnMap')}
           variant="secondary"

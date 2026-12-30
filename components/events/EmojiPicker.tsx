@@ -11,10 +11,30 @@ const QUICK_PICKS = ['🎉', '☕', '🍕', '🍺', '⚽'];
 
 /** Behind "More": what people actually plan. */
 const MORE_PICKS = [
-  '🎂', '🎵', '🎤', '🎮', '🎬', '🎨',
-  '📚', '🏃', '🚴', '🏀', '🏐', '🧘',
-  '🏖️', '⛺', '🥾', '🐶', '🍷', '🍔',
-  '🍣', '💃', '💻', '🎲', '🛍️', '✈️',
+  '🎂',
+  '🎵',
+  '🎤',
+  '🎮',
+  '🎬',
+  '🎨',
+  '📚',
+  '🏃',
+  '🚴',
+  '🏀',
+  '🏐',
+  '🧘',
+  '🏖️',
+  '⛺',
+  '🥾',
+  '🐶',
+  '🍷',
+  '🍔',
+  '🍣',
+  '💃',
+  '💻',
+  '🎲',
+  '🛍️',
+  '✈️',
 ];
 
 type Props = {
@@ -67,7 +87,11 @@ export function EmojiPicker({ value, onChange }: Props) {
           accessibilityLabel={t('emoji.more')}
           className="h-12 flex-1 items-center justify-center rounded-xl bg-elevated-light dark:bg-elevated-dark"
         >
-          <Icon name={open ? 'chevron-up' : 'ellipsis-horizontal'} size={20} tone="brand" />
+          <Icon
+            name={open ? 'chevron-up' : 'ellipsis-horizontal'}
+            size={20}
+            tone="brand"
+          />
         </Pressable>
       </View>
 

@@ -55,7 +55,10 @@ export function StepReview({ form, invited, pendingTag, onJump }: Props) {
 
   return (
     <View className="gap-6">
-      <StepHeading title={t('createEvent.reviewTitle')} hint={t('createEvent.reviewHint')} />
+      <StepHeading
+        title={t('createEvent.reviewTitle')}
+        hint={t('createEvent.reviewHint')}
+      />
 
       <View className="overflow-hidden rounded-2xl bg-elevated-light dark:bg-elevated-dark">
         <Row
@@ -289,7 +292,9 @@ function Extra({
 }) {
   const t = useT();
   return (
-    <View className={divided ? 'border-t border-border-light dark:border-border-dark' : ''}>
+    <View
+      className={divided ? 'border-t border-border-light dark:border-border-dark' : ''}
+    >
       <Pressable
         onPress={onToggle}
         accessibilityRole="button"

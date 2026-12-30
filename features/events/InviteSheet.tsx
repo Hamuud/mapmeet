@@ -111,7 +111,11 @@ export function InviteSheet({ open, event, viewerId, onClose, onInvited }: Props
               {event.emoji} {event.title}
             </Text>
           </View>
-          <IconButton icon="close" onPress={onClose} accessibilityLabel={t('common.close')} />
+          <IconButton
+            icon="close"
+            onPress={onClose}
+            accessibilityLabel={t('common.close')}
+          />
         </View>
 
         {linkOpen ? (

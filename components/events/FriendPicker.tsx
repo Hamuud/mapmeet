@@ -172,7 +172,10 @@ function FriendRow({
         >
           {friend.display_name}
         </Text>
-        <Text className="text-[13px] text-ink2-light dark:text-ink2-dark" numberOfLines={1}>
+        <Text
+          className="text-[13px] text-ink2-light dark:text-ink2-dark"
+          numberOfLines={1}
+        >
           @{friend.username}
         </Text>
       </View>

@@ -363,11 +363,9 @@ export function CreateEventSheet({
         ...inserted,
         creator: {
           id: session.user.id,
-          username:
-            (session.user.user_metadata?.username as string | undefined) ?? 'you',
+          username: (session.user.user_metadata?.username as string | undefined) ?? 'you',
           display_name:
-            (session.user.user_metadata?.display_name as string | undefined) ??
-            'You',
+            (session.user.user_metadata?.display_name as string | undefined) ?? 'You',
           avatar_url:
             (session.user.user_metadata?.avatar_url as string | undefined) ?? null,
           // Carry the viewer's own role onto the optimistic stub, or
@@ -416,183 +414,184 @@ export function CreateEventSheet({
 
   return (
     <>
-    <BottomSheet open={open} onClose={requestClose} heightPct={HEIGHT_PCT} desktopRail>
-      <KeyboardAvoidingView
-        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-        keyboardVerticalOffset={sheetKeyboardOffset(winHeight, HEIGHT_PCT)}
-        className="flex-1"
-      >
-        {/* Always visible, however far the step scrolls: where you are,
+      <BottomSheet open={open} onClose={requestClose} heightPct={HEIGHT_PCT} desktopRail>
+        <KeyboardAvoidingView
+          behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+          keyboardVerticalOffset={sheetKeyboardOffset(winHeight, HEIGHT_PCT)}
+          className="flex-1"
+        >
+          {/* Always visible, however far the step scrolls: where you are,
             and the way out. */}
-        <View className="gap-3 pb-3">
-          <View className="flex-row items-center justify-between">
-            <Text className="text-[17px] font-semibold text-text-light dark:text-text-dark">
-              {created ? '' : t('createEvent.title')}
-            </Text>
-            <IconButton
-              icon="close"
-              onPress={requestClose}
-              accessibilityLabel={t('common.close')}
-            />
+          <View className="gap-3 pb-3">
+            <View className="flex-row items-center justify-between">
+              <Text className="text-[17px] font-semibold text-text-light dark:text-text-dark">
+                {created ? '' : t('createEvent.title')}
+              </Text>
+              <IconButton
+                icon="close"
+                onPress={requestClose}
+                accessibilityLabel={t('common.close')}
+              />
+            </View>
+
+            {atLimit || created ? null : (
+              <StepProgress
+                index={step}
+                total={STEPS.length}
+                label={t('createEvent.stepOf', { n: step + 1, total: STEPS.length })}
+                stepName={t(current.name)}
+                onJump={goToStep}
+                jumpLabel={(n) => t('createEvent.goToStep', { n })}
+              />
+            )}
+
+            {/* Only for a capped account, and only once it is about to
+              matter. A counter on every event is one more thing to read. */}
+            {remaining === 1 && !created && quota?.max != null ? (
+              <Text className="text-[13px] text-muted-light dark:text-muted-dark">
+                {t('createEvent.quotaLeft', {
+                  count: remaining,
+                  total: quota.max,
+                })}
+              </Text>
+            ) : null}
           </View>
 
-          {atLimit || created ? null : (
-            <StepProgress
-              index={step}
-              total={STEPS.length}
-              label={t('createEvent.stepOf', { n: step + 1, total: STEPS.length })}
-              stepName={t(current.name)}
-              onJump={goToStep}
-              jumpLabel={(n) => t('createEvent.goToStep', { n })}
+          {created ? (
+            <CreatedPanel
+              event={created.event}
+              invites={created.invites}
+              onOpenChat={() => onOpenChat(created.event.id)}
+              onInvite={() => setInviteOpen(true)}
+              onViewOnMap={() => onViewEvent(created.event.id)}
             />
-          )}
+          ) : atLimit ? (
+            <LimitPanel
+              limit={quota?.max ?? 0}
+              resetsAt={quota?.resetsAt ?? null}
+              // Driven by the cap the server actually returned rather than
+              // by the local role: the moderation store may not have
+              // refreshed yet, and telling a subscriber to subscribe is
+              // worse than saying nothing.
+              showPremiumHint={
+                quota?.max != null && quota.max < (dailyEventLimit('premium') ?? 0)
+              }
+              onClose={onClose}
+            />
+          ) : (
+            <>
+              <ScrollView
+                ref={scrollRef}
+                {...keepFieldVisible}
+                className="flex-1"
+                keyboardShouldPersistTaps="handled"
+                contentContainerStyle={{ paddingTop: 18, paddingBottom: 24 }}
+                showsVerticalScrollIndicator={false}
+                // Frozen while the Style step's colour picker is being
+                // dragged. Its square is a vertical drag too, and iOS
+                // scrolls natively without asking the responder system
+                // first, so the sheet used to slide away under the finger
+                // choosing a brightness.
+                scrollEnabled={!scrollLocked}
+              >
+                {current.id === 'what' ? (
+                  <StepWhat form={form} onNext={() => void goNext()} />
+                ) : null}
+                {current.id === 'when' ? <StepWhen form={form} /> : null}
+                {current.id === 'where' ? (
+                  <StepWhere
+                    form={form}
+                    onCoordsChange={onCoordsChange}
+                    onRequestPickLocation={requestPickLocation}
+                  />
+                ) : null}
+                {current.id === 'who' ? (
+                  <StepWho
+                    form={form}
+                    friends={friends}
+                    invited={invited}
+                    onToggleFriend={toggleFriend}
+                  />
+                ) : null}
+                {current.id === 'review' ? (
+                  <StepReview
+                    form={form}
+                    invited={invited}
+                    pendingTag={pendingTag}
+                    onJump={(n) => {
+                      setFixing(true);
+                      goToStep(n);
+                    }}
+                  />
+                ) : null}
+              </ScrollView>
 
-          {/* Only for a capped account, and only once it is about to
-              matter. A counter on every event is one more thing to read. */}
-          {remaining === 1 && !created && quota?.max != null ? (
-            <Text className="text-[13px] text-muted-light dark:text-muted-dark">
-              {t('createEvent.quotaLeft', {
-                count: remaining,
-                total: quota.max,
-              })}
-            </Text>
-          ) : null}
-        </View>
-
-        {created ? (
-          <CreatedPanel
-            event={created.event}
-            invites={created.invites}
-            onOpenChat={() => onOpenChat(created.event.id)}
-            onInvite={() => setInviteOpen(true)}
-            onViewOnMap={() => onViewEvent(created.event.id)}
-          />
-        ) : atLimit ? (
-          <LimitPanel
-            limit={quota?.max ?? 0}
-            resetsAt={quota?.resetsAt ?? null}
-            // Driven by the cap the server actually returned rather than
-            // by the local role: the moderation store may not have
-            // refreshed yet, and telling a subscriber to subscribe is
-            // worse than saying nothing.
-            showPremiumHint={
-              quota?.max != null && quota.max < (dailyEventLimit('premium') ?? 0)
-            }
-            onClose={onClose}
-          />
-        ) : (
-          <>
-            <ScrollView
-              ref={scrollRef}
-              {...keepFieldVisible}
-              className="flex-1"
-              keyboardShouldPersistTaps="handled"
-              contentContainerStyle={{ paddingTop: 18, paddingBottom: 24 }}
-              showsVerticalScrollIndicator={false}
-              // Frozen while the Style step's colour picker is being
-              // dragged. Its square is a vertical drag too, and iOS
-              // scrolls natively without asking the responder system
-              // first, so the sheet used to slide away under the finger
-              // choosing a brightness.
-              scrollEnabled={!scrollLocked}
-            >
-              {current.id === 'what' ? (
-                <StepWhat form={form} onNext={() => void goNext()} />
-              ) : null}
-              {current.id === 'when' ? <StepWhen form={form} /> : null}
-              {current.id === 'where' ? (
-                <StepWhere
-                  form={form}
-                  onCoordsChange={onCoordsChange}
-                  onRequestPickLocation={requestPickLocation}
-                />
-              ) : null}
-              {current.id === 'who' ? (
-                <StepWho
-                  form={form}
-                  friends={friends}
-                  invited={invited}
-                  onToggleFriend={toggleFriend}
-                />
-              ) : null}
-              {current.id === 'review' ? (
-                <StepReview
-                  form={form}
-                  invited={invited}
-                  pendingTag={pendingTag}
-                  onJump={(n) => {
-                    setFixing(true);
-                    goToStep(n);
-                  }}
-                />
-              ) : null}
-            </ScrollView>
-
-            {/* Docked footer: one big button that says where it leads. The
+              {/* Docked footer: one big button that says where it leads. The
                 first step has nothing to go back to, so it stands alone. */}
-            <View className="flex-row gap-3 pt-3">
-              {step > 0 && !fixing ? (
-                <PrimaryButton
-                  label={t('common.back')}
-                  variant="secondary"
-                  size="lg"
-                  onPress={goBack}
-                  disabled={isSubmitting}
-                />
-              ) : null}
-              <View className="flex-1">
-                <PrimaryButton
-                  label={
-                    fixing
-                      ? t('createEvent.saveChange')
-                      : following
-                      ? t('createEvent.next', { step: t(following.next) })
-                      : t('createEvent.submit')
-                  }
-                  variant="accent"
-                  size="lg"
-                  onPress={isLast ? handleSubmit(onSubmit) : () => void goNext()}
-                  loading={isSubmitting}
-                  fullWidth
-                />
+              <View className="flex-row gap-3 pt-3">
+                {step > 0 && !fixing ? (
+                  <PrimaryButton
+                    label={t('common.back')}
+                    variant="secondary"
+                    size="lg"
+                    onPress={goBack}
+                    disabled={isSubmitting}
+                  />
+                ) : null}
+                <View className="flex-1">
+                  <PrimaryButton
+                    label={
+                      fixing
+                        ? t('createEvent.saveChange')
+                        : following
+                          ? t('createEvent.next', { step: t(following.next) })
+                          : t('createEvent.submit')
+                    }
+                    variant="accent"
+                    size="lg"
+                    onPress={isLast ? handleSubmit(onSubmit) : () => void goNext()}
+                    loading={isSubmitting}
+                    fullWidth
+                  />
+                </View>
               </View>
-            </View>
-          </>
-        )}
-      </KeyboardAvoidingView>
+            </>
+          )}
+        </KeyboardAvoidingView>
 
-      <ConfirmationDialog
-        open={confirmDiscard}
-        title={t('createEvent.discardTitle')}
-        message={t('createEvent.discardMessage')}
-        confirmLabel={t('createEvent.discard')}
-        cancelLabel={t('createEvent.keepEditing')}
-        destructive
-        onConfirm={() => {
-          setConfirmDiscard(false);
-          onClose();
-        }}
-        onCancel={() => setConfirmDiscard(false)}
+        <ConfirmationDialog
+          open={confirmDiscard}
+          title={t('createEvent.discardTitle')}
+          message={t('createEvent.discardMessage')}
+          confirmLabel={t('createEvent.discard')}
+          cancelLabel={t('createEvent.keepEditing')}
+          destructive
+          onConfirm={() => {
+            setConfirmDiscard(false);
+            onClose();
+          }}
+          onCancel={() => setConfirmDiscard(false)}
+        />
+      </BottomSheet>
+
+      <InviteSheet
+        open={open && inviteOpen}
+        event={created?.event ?? null}
+        viewerId={viewerId}
+        onClose={() => setInviteOpen(false)}
+        onInvited={(friend) =>
+          setCreated(
+            (prev) =>
+              prev && {
+                ...prev,
+                invites: [
+                  ...prev.invites.filter((i) => i.friend.id !== friend.id),
+                  { friend, ok: true },
+                ],
+              },
+          )
+        }
       />
-    </BottomSheet>
-
-    <InviteSheet
-      open={open && inviteOpen}
-      event={created?.event ?? null}
-      viewerId={viewerId}
-      onClose={() => setInviteOpen(false)}
-      onInvited={(friend) =>
-        setCreated((prev) =>
-          prev && {
-            ...prev,
-            invites: [
-              ...prev.invites.filter((i) => i.friend.id !== friend.id),
-              { friend, ok: true },
-            ],
-          },
-        )
-      }
-    />
     </>
   );
 }

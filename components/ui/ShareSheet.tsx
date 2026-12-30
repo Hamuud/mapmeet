@@ -60,7 +60,8 @@ export function ShareLinkOptions({
       label: 'Telegram',
       icon: 'paper-plane',
       bg: '#229ED9',
-      href: (u) => `https://t.me/share/url?url=${encodeURIComponent(u)}&text=${encodeURIComponent(text)}`,
+      href: (u) =>
+        `https://t.me/share/url?url=${encodeURIComponent(u)}&text=${encodeURIComponent(text)}`,
     },
     {
       key: 'whatsapp',
@@ -81,7 +82,11 @@ export function ShareLinkOptions({
   const handleCopy = async () => {
     if (!url) return;
     try {
-      if (Platform.OS === 'web' && typeof navigator !== 'undefined' && navigator.clipboard) {
+      if (
+        Platform.OS === 'web' &&
+        typeof navigator !== 'undefined' &&
+        navigator.clipboard
+      ) {
         await navigator.clipboard.writeText(url);
         toast.show(t('share.copied'), 'success');
       } else {
@@ -115,55 +120,55 @@ export function ShareLinkOptions({
   };
 
   return (
-      <View className="gap-4">
-        {/* Social channels */}
-        <View className="flex-row justify-around">
-          {channels.map((c) => (
-            <Pressable
-              key={c.key}
-              disabled={!url}
-              onPress={() => {
-                if (!url) return;
-                openExternal(c.href(url));
-                onDone();
-              }}
-              accessibilityLabel={t('share.via', { app: c.label })}
-              className="items-center gap-1.5 active:opacity-70"
-              style={{ opacity: url ? 1 : 0.4 }}
-            >
-              <View
-                className="h-14 w-14 items-center justify-center rounded-full"
-                style={{ backgroundColor: c.bg }}
-              >
-                <Icon name={c.icon} size={26} tone="white" />
-              </View>
-              <Text className="text-xs font-medium text-text-light dark:text-text-dark">
-                {c.label}
-              </Text>
-            </Pressable>
-          ))}
-        </View>
-
-        {/* Copy + more */}
-        <View className="gap-2">
-          <PrimaryButton
-            label={url ? t('share.copyLink') : t('share.creatingLink')}
-            variant="secondary"
-            loading={!url}
-            leftIcon={<Icon name="copy-outline" size={15} tone="brand" />}
-            onPress={handleCopy}
-            fullWidth
-          />
-          <PrimaryButton
-            label={t('share.moreOptions')}
-            variant="ghost"
+    <View className="gap-4">
+      {/* Social channels */}
+      <View className="flex-row justify-around">
+        {channels.map((c) => (
+          <Pressable
+            key={c.key}
             disabled={!url}
-            leftIcon={<Icon name="ellipsis-horizontal" size={15} tone="muted" />}
-            onPress={handleMore}
-            fullWidth
-          />
-        </View>
+            onPress={() => {
+              if (!url) return;
+              openExternal(c.href(url));
+              onDone();
+            }}
+            accessibilityLabel={t('share.via', { app: c.label })}
+            className="items-center gap-1.5 active:opacity-70"
+            style={{ opacity: url ? 1 : 0.4 }}
+          >
+            <View
+              className="h-14 w-14 items-center justify-center rounded-full"
+              style={{ backgroundColor: c.bg }}
+            >
+              <Icon name={c.icon} size={26} tone="white" />
+            </View>
+            <Text className="text-xs font-medium text-text-light dark:text-text-dark">
+              {c.label}
+            </Text>
+          </Pressable>
+        ))}
       </View>
+
+      {/* Copy + more */}
+      <View className="gap-2">
+        <PrimaryButton
+          label={url ? t('share.copyLink') : t('share.creatingLink')}
+          variant="secondary"
+          loading={!url}
+          leftIcon={<Icon name="copy-outline" size={15} tone="brand" />}
+          onPress={handleCopy}
+          fullWidth
+        />
+        <PrimaryButton
+          label={t('share.moreOptions')}
+          variant="ghost"
+          disabled={!url}
+          leftIcon={<Icon name="ellipsis-horizontal" size={15} tone="muted" />}
+          onPress={handleMore}
+          fullWidth
+        />
+      </View>
+    </View>
   );
 }
 

@@ -14,7 +14,8 @@ export function useInvitees(event: EventWithCreator | null, viewerId: string | n
   // Somebody accepting changes the count, which is the cue to look again.
   const going = event?.participant_count ?? 0;
   // Only people already in the event can invite to it.
-  const canInvite = !!event && !!viewerId && (event.is_joined || event.creator_id === viewerId);
+  const canInvite =
+    !!event && !!viewerId && (event.is_joined || event.creator_id === viewerId);
 
   const reload = useCallback(async () => {
     if (!eventId || !since || !viewerId || !canInvite) {
@@ -45,6 +46,9 @@ export function useInvitees(event: EventWithCreator | null, viewerId: string | n
 
 /** "@anna, @ben, @cleo +2": short enough for one line. */
 export function inviteeNames(people: { username: string }[]): string {
-  const names = people.slice(0, 3).map((p) => `@${p.username}`).join(', ');
+  const names = people
+    .slice(0, 3)
+    .map((p) => `@${p.username}`)
+    .join(', ');
   return people.length > 3 ? `${names} +${people.length - 3}` : names;
 }
