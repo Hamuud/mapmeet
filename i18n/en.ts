@@ -808,8 +808,8 @@ export const en = {
   'invite.waiting': 'Invited, no answer yet: {names}',
   'invite.waitingTag': 'No answer yet',
   'invite.whereItIs': {
-    one: 'It is in your chat with them',
-    other: 'They are in your chats with them',
+    one: 'See the invitation in your chat',
+    other: 'The invitations are in your chats with them',
   },
   'invite.sendsNow': 'Tap Invite to send it right away. It arrives as a message from you.',
   'members.removed': '{name} removed',

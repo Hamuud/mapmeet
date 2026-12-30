@@ -817,9 +817,9 @@ export const uk: Record<TranslationKey, Phrase> = {
   'invite.waiting': 'Запрошено, ще без відповіді: {names}',
   'invite.waitingTag': 'Ще без відповіді',
   'invite.whereItIs': {
-    one: 'Воно у вашому чаті',
-    few: 'Вони у ваших чатах',
-    other: 'Вони у ваших чатах',
+    one: 'Показати запрошення в чаті',
+    few: 'Запрошення у ваших чатах',
+    other: 'Запрошення у ваших чатах',
   },
   'invite.sendsNow': 'Натисніть «Запросити», і запрошення одразу піде як повідомлення від вас.',
   'members.removed': 'Вилучено: {name}',
