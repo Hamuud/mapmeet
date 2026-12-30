@@ -1,9 +1,13 @@
 import type { LatLng } from '@/types';
 
-/** Address-lookup result from Nominatim. `label` is what we show in the
- *  autocomplete list; `coords` is what we pin. */
+/** One match from the place search. */
 export type GeocodeResult = {
+  /** Short enough to read on a card: "The Fillmore, Geary Boulevard". */
   label: string;
+  /** The place itself, for the first line of a result. */
+  name: string;
+  /** Where that place is, for the second line. */
+  detail: string;
   coords: LatLng;
 };
 
@@ -14,12 +18,31 @@ export type GeocodeResult = {
 const NOMINATIM = 'https://nominatim.openstreetmap.org/search';
 const NOMINATIM_REVERSE = 'https://nominatim.openstreetmap.org/reverse';
 
+/** events.address holds 200 characters at most. */
+const MAX_LABEL = 200;
+
+/** Nominatim answers with the whole hierarchy, house number first and on
+ *  its own: "1805, Geary Boulevard, Western Addition, San Francisco,
+ *  California, 94115, United States". Split it the way people write it. */
+function splitDisplayName(displayName: string): { name: string; rest: string[] } {
+  const parts = displayName
+    .split(',')
+    .map((p) => p.trim())
+    .filter(Boolean);
+  const startsWithNumber = parts.length > 1 && /^\d+\S{0,4}$/.test(parts[0]!);
+  return startsWithNumber
+    ? { name: `${parts[0]} ${parts[1]}`, rest: parts.slice(2) }
+    : { name: parts[0] ?? displayName, rest: parts.slice(1) };
+}
+
+function shortLabel(displayName: string): string {
+  const { name, rest } = splitDisplayName(displayName);
+  return [name, ...rest.slice(0, 1)].join(', ').slice(0, MAX_LABEL);
+}
+
 export const geocodingService = {
-  /** Coords → short venue label. Used as a display fallback for events
-   *  created before the `address` column existed. zoom=17 answers at
-   *  building/POI granularity; we trim the display_name to its first
-   *  two comma segments so "Library, Main St" doesn't drag the whole
-   *  region hierarchy behind it. */
+  /** Coords → short venue label. zoom=17 answers at building/POI
+   *  granularity. */
   async reverse(coords: LatLng, signal?: AbortSignal): Promise<string | null> {
     const url =
       `${NOMINATIM_REVERSE}?format=json&zoom=17` +
@@ -30,14 +53,22 @@ export const geocodingService = {
     });
     if (!res.ok) return null;
     const row = (await res.json()) as { display_name?: string };
-    if (!row.display_name) return null;
-    return row.display_name.split(',').slice(0, 2).join(',').trim();
+    return row.display_name ? shortLabel(row.display_name) : null;
   },
 
-  async search(query: string, signal?: AbortSignal): Promise<GeocodeResult[]> {
+  /** `near` only ranks: places around it come first, but a search for
+   *  another city still finds it. */
+  async search(
+    query: string,
+    near?: LatLng | null,
+    signal?: AbortSignal,
+  ): Promise<GeocodeResult[]> {
     const q = query.trim();
     if (q.length < 3) return [];
-    const url = `${NOMINATIM}?format=json&limit=5&addressdetails=0&q=${encodeURIComponent(q)}`;
+    const box = near
+      ? `&viewbox=${near.longitude - 0.4},${near.latitude + 0.3},${near.longitude + 0.4},${near.latitude - 0.3}`
+      : '';
+    const url = `${NOMINATIM}?format=json&limit=5&addressdetails=0${box}&q=${encodeURIComponent(q)}`;
     const res = await fetch(url, {
       headers: {
         // Nominatim asks for a descriptive User-Agent, but browsers refuse
@@ -53,12 +84,14 @@ export const geocodingService = {
       lat: string;
       lon: string;
     }>;
-    return rows.map((row) => ({
-      label: row.display_name,
-      coords: {
-        latitude: Number(row.lat),
-        longitude: Number(row.lon),
-      },
-    }));
+    return rows.map((row) => {
+      const { name, rest } = splitDisplayName(row.display_name);
+      return {
+        label: shortLabel(row.display_name),
+        name,
+        detail: rest.slice(0, 4).join(', '),
+        coords: { latitude: Number(row.lat), longitude: Number(row.lon) },
+      };
+    });
   },
 };

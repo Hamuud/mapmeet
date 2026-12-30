@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState, type MutableRefObject } from 'react';
 import { Pressable, Text, View } from 'react-native';
 
 import { useT } from '@/i18n';
@@ -12,16 +12,36 @@ type Props = {
   value: string[];
   onChange: (tags: string[]) => void;
   error?: string;
+  /** Holds a word that has been typed but not added yet, so the form can
+   *  include it on submit instead of dropping what the person can see. */
+  pendingRef?: MutableRefObject<string>;
 };
 
 /** Chip-style multi-tag input. Enter, space, or comma commits the
  *  current draft; Backspace on an empty draft removes the previous chip.
  *  We normalize (lowercase + dash) inside `appendTag` so what the user
  *  sees is what actually lands in Postgres. */
-export function TagsField({ value, onChange, error }: Props) {
+export function TagsField({ value, onChange, error, pendingRef }: Props) {
   const t = useT();
   const toast = useToast();
-  const [draft, setDraft] = useState('');
+  const [draft, setDraftState] = useState('');
+  const setDraft = (text: string) => {
+    setDraftState(text);
+    if (pendingRef) pendingRef.current = text;
+  };
+
+  // Folding the field away keeps the word too.
+  const latest = useRef({ value, draft, onChange });
+  latest.current = { value, draft, onChange };
+  useEffect(
+    () => () => {
+      const l = latest.current;
+      const next = appendTag(l.value, l.draft);
+      if (next !== l.value) l.onChange(next);
+      if (pendingRef) pendingRef.current = '';
+    },
+    [pendingRef],
+  );
   const atMax = value.length >= 5;
 
   const commit = (raw: string) => {
@@ -43,7 +63,7 @@ export function TagsField({ value, onChange, error }: Props) {
       return;
     }
     if (value.includes(normalized)) {
-      toast.show(`"${normalized}" is already on the list.`, 'info');
+      toast.show(t('tags.duplicate', { tag: normalized }), 'info');
       setDraft('');
       return;
     }

@@ -2,9 +2,9 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { useEffect, useRef, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import {
+  Keyboard,
   KeyboardAvoidingView,
   Platform,
-  Pressable,
   ScrollView,
   Text,
   useWindowDimensions,
@@ -14,6 +14,8 @@ import {
 import { Icon } from '@/components/ui/Icon';
 import { BottomSheet, sheetKeyboardOffset } from '@/components/ui/BottomSheet';
 import { PrimaryButton } from '@/components/ui/PrimaryButton';
+import { ConfirmationDialog } from '@/components/ui/ConfirmationDialog';
+import { IconButton } from '@/components/ui/IconButton';
 import { StepProgress } from '@/components/ui/StepProgress';
 import { useToast } from '@/components/ui/Toast';
 import { currentBcp47, useT } from '@/i18n';
@@ -24,20 +26,26 @@ import {
   parseDailyLimitError,
   type EventQuota,
 } from '@/services/events.service';
+import { friendshipsService } from '@/services/friendships.service';
+import { invitesService } from '@/services/invites.service';
 import { useEventsStore } from '@/store/events.store';
 import { useModerationStore } from '@/store/moderation.store';
 import { useScrollLockStore } from '@/store/scrollLock.store';
-import { canRepeatEvents, canStylePin, dailyEventLimit } from '@/utils/roles';
+import { isEventPast } from '@/utils/eventTime';
+import { canRepeatEvents, dailyEventLimit } from '@/utils/roles';
+import { appendTag } from '@/utils/tags';
 import { eventSchema, type EventInput } from '@/utils/validators';
-import type { LatLng } from '@/types';
+import type { EventWithCreator, LatLng, ProfileRef } from '@/types';
 
-import { StepBasics } from './create/StepBasics';
-import { StepDetails } from './create/StepDetails';
-import { StepFinish } from './create/StepFinish';
-import { StepStyle } from './create/StepStyle';
+import { CreatedPanel, type SentInvite } from './create/CreatedPanel';
+import { isoDate } from './create/dates';
+import { StepReview } from './create/StepReview';
+import { StepWhat } from './create/StepWhat';
 import { StepWhen } from './create/StepWhen';
 import { StepWhere } from './create/StepWhere';
-import { buildSteps, stepIndex } from './create/types';
+import { StepWho } from './create/StepWho';
+import { STEPS, stepIndex } from './create/types';
+import { InviteSheet } from './InviteSheet';
 
 const HEIGHT_PCT = 0.92;
 
@@ -51,26 +59,25 @@ type Props = {
   onCoordsChange: (coords: LatLng | null) => void;
   /** Close the sheet and put the map in "next tap places the pin" mode. */
   onRequestPickLocation: () => void;
+  /** From the finish screen: show the new event on the map. */
+  onViewEvent: (eventId: string) => void;
+  /** From the finish screen: go to the new event's chat. */
+  onOpenChat: (eventId: string) => void;
 };
 
-function todayISO(): string {
-  const d = new Date();
-  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(
-    d.getDate(),
-  ).padStart(2, '0')}`;
-}
-
-function roundedHourISO(): string {
-  const d = new Date();
-  d.setMinutes(d.getMinutes() < 30 ? 30 : 0, 0, 0);
-  if (d.getMinutes() === 0) d.setHours(d.getHours() + 1);
-  return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
+/** A start people might really pick: the next full hour that is at least
+ *  an hour away, and 10:00 tomorrow once today is nearly over. */
+function defaultStart(): { date: string; time: string } {
+  const hour = new Date().getHours() + 2;
+  if (hour > 22) return { date: isoDate(1), time: '10:00' };
+  return { date: isoDate(0), time: `${String(Math.max(hour, 9)).padStart(2, '0')}:00` };
 }
 
 /** Built fresh on every reset rather than frozen at module load — the
  *  app can sit open past midnight, and a default date of "yesterday"
  *  produces an event that is filtered off the map the moment it exists. */
 function makeDefaults(): EventInput {
+  const start = defaultStart();
   return {
     title: '',
     description: '',
@@ -78,8 +85,8 @@ function makeDefaults(): EventInput {
     latitude: 0,
     longitude: 0,
     address: null,
-    event_date: todayISO(),
-    event_time: roundedHourISO(),
+    event_date: start.date,
+    event_time: start.time,
     max_participants: null,
     visibility: 'public',
     pin_color: null,
@@ -102,45 +109,50 @@ function formatSlotTime(iso: string): string {
   });
 }
 
-/** "Pin an event" — a five-step wizard rather than one long form.
- *
- *  The single-screen version asked for eleven fields at once and read as
- *  a chore; each step now asks one question (what / details / when /
- *  where / who), validates only its own fields, and the last one reads
- *  the whole thing back before it goes live.
- *
- *  Premium and staff accounts get a sixth step, Style, right after
- *  Basics — hence `buildSteps` rather than a module constant. Everyone
- *  else never sees it, and the DB drops the columns if they arrive from
- *  an account that isn't entitled.
+/** Create an event: five screens with one question each, then a finish
+ *  screen that says it worked and offers what people do next.
  *
  *  Two bits of state deserve the explanation:
  *
  *  - `step` survives the sheet closing, because the location step can
- *    close it deliberately: "Pick on map" hands the map a tap handler
- *    and the map reopens us afterwards. `pickingRef` is how we tell that
- *    round trip apart from a real dismissal, which does reset.
- *  - The form is reset on genuine close. The parent already throws away
- *    `pendingCoords` there, so keeping half a draft around only meant
- *    reopening onto a stale title with no pin. */
+ *    close it deliberately: "Choose on the map" hands the map a tap
+ *    handler and the map reopens us afterwards. `pickingRef` is how we
+ *    tell that round trip apart from a real dismissal, which does reset.
+ *  - The form is reset on genuine close, so closing asks first once there
+ *    is something to lose. */
 export function CreateEventSheet({
   open,
   onClose,
   pendingCoords,
   onCoordsChange,
   onRequestPickLocation,
+  onViewEvent,
+  onOpenChat,
 }: Props) {
   const t = useT();
   const toast = useToast();
   const { session } = useAuth();
   const upsertEvent = useEventsStore((s) => s.upsertEvent);
   const role = useModerationStore((s) => s.role);
-  const steps = buildSteps(canStylePin(role));
-  const whereStep = stepIndex(steps, 'where');
+  const viewerId = session?.user.id ?? null;
 
   const [step, setStep] = useState(0);
+  // Friends to ask. They are picked before the event exists, so this is a
+  // plain list until the event is created and the invitations go out.
+  const [friends, setFriends] = useState<ProfileRef[] | null>(null);
+  const [invited, setInvited] = useState<ProfileRef[]>([]);
+  const [created, setCreated] = useState<{
+    event: EventWithCreator;
+    invites: SentInvite[];
+  } | null>(null);
+  const [confirmDiscard, setConfirmDiscard] = useState(false);
+  const [inviteOpen, setInviteOpen] = useState(false);
+  // Fixing one answer from the review: the next tap returns there instead
+  // of walking through every step again.
+  const [fixing, setFixing] = useState(false);
   const [quota, setQuota] = useState<EventQuota | null>(null);
   const pickingRef = useRef(false);
+  const pendingTag = useRef('');
   const scrollRef = useRef<ScrollView>(null);
   const { height: winHeight } = useWindowDimensions();
   const keepFieldVisible = useFocusedFieldVisible(scrollRef);
@@ -186,7 +198,29 @@ export function CreateEventSheet({
     if (pickingRef.current) return;
     reset(makeDefaults());
     setStep(0);
+    setFixing(false);
+    setInvited([]);
+    setCreated(null);
+    setInviteOpen(false);
   }, [open, reset]);
+
+  // Ready before the step that needs it. An empty list on failure: the
+  // step then points to the invite link, which still works.
+  useEffect(() => {
+    if (!open || !viewerId) return;
+    let alive = true;
+    friendshipsService
+      .listFriends(viewerId)
+      .then((rows) => {
+        if (alive) setFriends(rows.map((r) => r.other));
+      })
+      .catch(() => {
+        if (alive) setFriends((prev) => prev ?? []);
+      });
+    return () => {
+      alive = false;
+    };
+  }, [open, viewerId]);
 
   // How many markers are left in the rolling 24h window. Re-read on
   // every open rather than cached: the window slides, and the account
@@ -207,21 +241,15 @@ export function CreateEventSheet({
     };
   }, [open]);
 
-  // The moderation store refreshes in the background, so the wizard can
-  // lose its Style step mid-flight if an admin revokes premium while the
-  // sheet is open. Rare, but it would otherwise leave `step` pointing
-  // past the end and the header reading "Step 6 of 5".
-  useEffect(() => {
-    setStep((s) => Math.min(s, steps.length - 1));
-  }, [steps.length]);
-
   const goToStep = (next: number) => {
+    Keyboard.dismiss();
     setStep(next);
     // A step change is a new screen, not a scroll — jump, don't glide.
     scrollRef.current?.scrollTo({ y: 0, animated: false });
   };
 
-  const current = steps[step] ?? steps[0]!;
+  const current = STEPS[step] ?? STEPS[0]!;
+  const following = STEPS[step + 1];
 
   // null for staff (no cap) and while the quota call is in flight.
   const remaining =
@@ -233,14 +261,25 @@ export function CreateEventSheet({
     if (!ok) return;
     // zod can't catch this: (0, 0) is a perfectly valid coordinate, so
     // "never picked a location" has to be checked by hand.
-    if (step === whereStep) {
+    if (current.id === 'where') {
       const { latitude, longitude } = getValues();
       if (!latitude || !longitude) {
         toast.show(t('createEvent.pickLocationFirst'), 'error');
         return;
       }
     }
-    goToStep(Math.min(step + 1, steps.length - 1));
+    // The map hides an event an hour after it starts, so one in the past
+    // would be created and never seen. The step says why in red.
+    if (current.id === 'when' && isEventPast(getValues())) {
+      toast.show(t('createEvent.pastBlocked'), 'error');
+      return;
+    }
+    if (fixing) {
+      setFixing(false);
+      goToStep(STEPS.length - 1);
+      return;
+    }
+    goToStep(Math.min(step + 1, STEPS.length - 1));
   };
 
   const goBack = () => goToStep(Math.max(step - 1, 0));
@@ -249,16 +288,41 @@ export function CreateEventSheet({
     // Tell the close effect this dismissal is ours, so the draft and the
     // current step survive the trip out to the map.
     pickingRef.current = true;
+    Keyboard.dismiss();
     onRequestPickLocation();
+  };
+
+  const toggleFriend = (friend: ProfileRef) =>
+    setInvited((prev) =>
+      prev.some((f) => f.id === friend.id)
+        ? prev.filter((f) => f.id !== friend.id)
+        : [...prev, friend],
+    );
+
+  /** Every way out of the sheet: the ×, the backdrop, a swipe down, the
+   *  Android back button. */
+  const requestClose = () => {
+    if (isSubmitting) return;
+    Keyboard.dismiss();
+    if (created) {
+      onViewEvent(created.event.id);
+      return;
+    }
+    if (getValues('title').trim()) {
+      setConfirmDiscard(true);
+      return;
+    }
+    onClose();
   };
 
   const onSubmit = async (values: EventInput) => {
     if (!session) return;
     if (!values.latitude || !values.longitude) {
       toast.show(t('createEvent.pickLocationFirst'), 'error');
-      goToStep(whereStep);
+      goToStep(stepIndex('where'));
       return;
     }
+    const tags = appendTag(values.tags, pendingTag.current);
     try {
       const inserted = await eventsService.create({
         creator_id: session.user.id,
@@ -275,7 +339,8 @@ export function CreateEventSheet({
         pin_color: values.pin_color,
         pin_effect: values.pin_effect,
         pin_effect_emoji: values.pin_effect_emoji,
-        tags: values.tags,
+        // Left out when empty, so the row takes the table's default.
+        ...(tags.length > 0 ? { tags } : null),
       });
       // Auto-join the creator — they're always attending their own event, and
       // seeing an active "Join" button for it in the preview was confusing.
@@ -294,7 +359,7 @@ export function CreateEventSheet({
         }
       }
 
-      upsertEvent({
+      const event: EventWithCreator = {
         ...inserted,
         creator: {
           id: session.user.id,
@@ -312,11 +377,19 @@ export function CreateEventSheet({
         },
         participant_count: 1,
         is_joined: true,
+      };
+      upsertEvent(event);
+
+      // The event is safe by now. An invitation that doesn't go through is
+      // shown next to that friend on the finish screen, not as a failure.
+      const { sent } = await invitesService.sendToFriends(
+        event.id,
+        invited.map((f) => f.id),
+      );
+      setCreated({
+        event,
+        invites: invited.map((friend) => ({ friend, ok: sent.includes(friend.id) })),
       });
-      toast.show(t('createEvent.created'), 'success');
-      reset(makeDefaults());
-      setStep(0);
-      onClose();
     } catch (e) {
       // The cap is enforced by a DB trigger, so it can fire even when the
       // pre-flight said there was room — two devices, or a window that
@@ -339,48 +412,45 @@ export function CreateEventSheet({
     }
   };
 
-  const isLast = step === steps.length - 1;
+  const isLast = !following;
 
   return (
-    <BottomSheet open={open} onClose={onClose} heightPct={HEIGHT_PCT} desktopRail>
+    <>
+    <BottomSheet open={open} onClose={requestClose} heightPct={HEIGHT_PCT} desktopRail>
       <KeyboardAvoidingView
         behavior={Platform.OS === 'ios' ? 'padding' : undefined}
         keyboardVerticalOffset={sheetKeyboardOffset(winHeight, HEIGHT_PCT)}
         className="flex-1"
       >
-        {/* Sticky header — always visible even as the step scrolls, so
-            the user knows where they are and can bail out with the ×. */}
+        {/* Always visible, however far the step scrolls: where you are,
+            and the way out. */}
         <View className="gap-3 pb-3">
           <View className="flex-row items-center justify-between">
-            <Text className="text-[22px] font-bold leading-7 text-text-light dark:text-text-dark">
-              {t('createEvent.title')}
+            <Text className="text-[17px] font-semibold text-text-light dark:text-text-dark">
+              {created ? '' : t('createEvent.title')}
             </Text>
-            <Pressable
-              onPress={onClose}
+            <IconButton
+              icon="close"
+              onPress={requestClose}
               accessibilityLabel={t('common.close')}
-              hitSlop={10}
-              className="h-11 w-11 items-center justify-center rounded-full bg-elevated-light dark:bg-elevated-dark"
-            >
-              <Icon name="close" size={20} />
-            </Pressable>
+            />
           </View>
 
-          {atLimit ? null : (
+          {atLimit || created ? null : (
             <StepProgress
               index={step}
-              total={steps.length}
-              label={t('createEvent.stepOf', { n: step + 1, total: steps.length })}
+              total={STEPS.length}
+              label={t('createEvent.stepOf', { n: step + 1, total: STEPS.length })}
               stepName={t(current.name)}
               onJump={goToStep}
               jumpLabel={(n) => t('createEvent.goToStep', { n })}
             />
           )}
 
-          {/* Only ever shown to a capped account with room left. Staff
-              see nothing, and an account at zero gets the panel below
-              instead of a counter reading "0 left". */}
-          {remaining !== null && !atLimit && quota?.max != null ? (
-            <Text className="text-xs text-muted-light dark:text-muted-dark">
+          {/* Only for a capped account, and only once it is about to
+              matter. A counter on every event is one more thing to read. */}
+          {remaining === 1 && !created && quota?.max != null ? (
+            <Text className="text-[13px] text-muted-light dark:text-muted-dark">
               {t('createEvent.quotaLeft', {
                 count: remaining,
                 total: quota.max,
@@ -389,7 +459,15 @@ export function CreateEventSheet({
           ) : null}
         </View>
 
-        {atLimit ? (
+        {created ? (
+          <CreatedPanel
+            event={created.event}
+            invites={created.invites}
+            onOpenChat={() => onOpenChat(created.event.id)}
+            onInvite={() => setInviteOpen(true)}
+            onViewOnMap={() => onViewEvent(created.event.id)}
+          />
+        ) : atLimit ? (
           <LimitPanel
             limit={quota?.max ?? 0}
             resetsAt={quota?.resetsAt ?? null}
@@ -418,11 +496,9 @@ export function CreateEventSheet({
               // choosing a brightness.
               scrollEnabled={!scrollLocked}
             >
-              {/* Keyed off the step's id, not its index — the Style step
-                  shifts every index after it by one. */}
-              {current.id === 'basics' ? <StepBasics form={form} /> : null}
-              {current.id === 'style' ? <StepStyle form={form} /> : null}
-              {current.id === 'details' ? <StepDetails form={form} /> : null}
+              {current.id === 'what' ? (
+                <StepWhat form={form} onNext={() => void goNext()} />
+              ) : null}
               {current.id === 'when' ? <StepWhen form={form} /> : null}
               {current.id === 'where' ? (
                 <StepWhere
@@ -431,46 +507,93 @@ export function CreateEventSheet({
                   onRequestPickLocation={requestPickLocation}
                 />
               ) : null}
-              {current.id === 'finish' ? (
-                <StepFinish form={form} steps={steps} onJump={goToStep} />
+              {current.id === 'who' ? (
+                <StepWho
+                  form={form}
+                  friends={friends}
+                  invited={invited}
+                  onToggleFriend={toggleFriend}
+                />
+              ) : null}
+              {current.id === 'review' ? (
+                <StepReview
+                  form={form}
+                  invited={invited}
+                  pendingTag={pendingTag}
+                  onJump={(n) => {
+                    setFixing(true);
+                    goToStep(n);
+                  }}
+                />
               ) : null}
             </ScrollView>
 
-            {/* Docked footer — the primary action stays under the thumb no
-                matter how long the step is. */}
+            {/* Docked footer: one big button that says where it leads. The
+                first step has nothing to go back to, so it stands alone. */}
             <View className="flex-row gap-3 pt-3">
+              {step > 0 && !fixing ? (
+                <PrimaryButton
+                  label={t('common.back')}
+                  variant="secondary"
+                  size="lg"
+                  onPress={goBack}
+                  disabled={isSubmitting}
+                />
+              ) : null}
               <View className="flex-1">
                 <PrimaryButton
-                  label={step === 0 ? t('common.cancel') : t('common.back')}
-                  variant="secondary"
-                  onPress={step === 0 ? onClose : goBack}
-                  disabled={isSubmitting}
+                  label={
+                    fixing
+                      ? t('createEvent.saveChange')
+                      : following
+                      ? t('createEvent.next', { step: t(following.next) })
+                      : t('createEvent.submit')
+                  }
+                  variant="accent"
+                  size="lg"
+                  onPress={isLast ? handleSubmit(onSubmit) : () => void goNext()}
+                  loading={isSubmitting}
                   fullWidth
                 />
-              </View>
-              <View className="flex-[1.4]">
-                {isLast ? (
-                  <PrimaryButton
-                    label={t('createEvent.submit')}
-                    variant="accent"
-                    onPress={handleSubmit(onSubmit)}
-                    loading={isSubmitting}
-                    fullWidth
-                  />
-                ) : (
-                  <PrimaryButton
-                    label={t('common.continue')}
-                    variant="accent"
-                    onPress={goNext}
-                    fullWidth
-                  />
-                )}
               </View>
             </View>
           </>
         )}
       </KeyboardAvoidingView>
+
+      <ConfirmationDialog
+        open={confirmDiscard}
+        title={t('createEvent.discardTitle')}
+        message={t('createEvent.discardMessage')}
+        confirmLabel={t('createEvent.discard')}
+        cancelLabel={t('createEvent.keepEditing')}
+        destructive
+        onConfirm={() => {
+          setConfirmDiscard(false);
+          onClose();
+        }}
+        onCancel={() => setConfirmDiscard(false)}
+      />
     </BottomSheet>
+
+    <InviteSheet
+      open={open && inviteOpen}
+      event={created?.event ?? null}
+      viewerId={viewerId}
+      onClose={() => setInviteOpen(false)}
+      onInvited={(friend) =>
+        setCreated((prev) =>
+          prev && {
+            ...prev,
+            invites: [
+              ...prev.invites.filter((i) => i.friend.id !== friend.id),
+              { friend, ok: true },
+            ],
+          },
+        )
+      }
+    />
+    </>
   );
 }
 

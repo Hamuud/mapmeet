@@ -26,3 +26,11 @@ export function appendTag(list: string[], raw: string): string[] {
   if (!normalized || list.includes(normalized) || list.length >= 5) return list;
   return [...list, normalized];
 }
+
+/** What the database stores when a host adds no tags. */
+export const DEFAULT_TAG = 'general';
+
+/** Tags worth showing: the ones a person actually typed. */
+export function shownTags(tags: string[] | null | undefined): string[] {
+  return (tags ?? []).filter((tag) => tag !== DEFAULT_TAG);
+}

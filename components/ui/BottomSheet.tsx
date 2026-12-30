@@ -1,5 +1,15 @@
 import { useFocusEffect } from 'expo-router';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useId,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type ReactNode,
+} from 'react';
 import type { LayoutChangeEvent } from 'react-native';
 
 import { useThemeColors } from '@/hooks/useThemeColors';
@@ -85,7 +95,26 @@ export function sheetKeyboardOffset(winHeight: number, heightPct: number): numbe
   return winHeight - Math.round(winHeight * heightPct) + HANDLE_PX + 12;
 }
 
-export function BottomSheet({
+/** Where a sheet inside a sheet draws itself.
+ *
+ *  Sheets are in-tree and clip their content, so one opened from inside
+ *  another used to be cut off at the first one's edges: the event's share
+ *  sheet lost its whole top half. An inner sheet now hands itself to the
+ *  outer one, which draws it beside its own panel, over the full screen. */
+const SheetHost = createContext<((id: string, node: ReactNode) => void) | null>(null);
+
+export function BottomSheet(props: Props) {
+  const host = useContext(SheetHost);
+  const id = useId();
+  // Every render, so the hosted copy always has the latest children.
+  useLayoutEffect(() => {
+    host?.(id, <SheetView {...props} />);
+  });
+  useEffect(() => () => host?.(id, null), [host, id]);
+  return host ? null : <SheetView {...props} />;
+}
+
+function SheetView({
   open,
   onClose,
   children,
@@ -95,6 +124,17 @@ export function BottomSheet({
   desktopWidth = 900,
 }: Props) {
   const t = useT();
+  const [inner, setInner] = useState<Record<string, ReactNode>>({});
+  const hostInner = useCallback(
+    (id: string, node: ReactNode) => setInner((prev) => ({ ...prev, [id]: node })),
+    [],
+  );
+  const body = <SheetHost.Provider value={hostInner}>{children}</SheetHost.Provider>;
+  const innerSheets = Object.entries(inner).map(([id, node]) => (
+    <SheetHost.Provider key={id} value={null}>
+      {node}
+    </SheetHost.Provider>
+  ));
   const isWeb = Platform.OS === 'web';
   const { height: winHeight, width: winWidth } = useWindowDimensions();
   const sheetHeightPx = Math.round(winHeight * heightPct);
@@ -240,6 +280,9 @@ export function BottomSheet({
     return () => sub.remove();
   }, [open, onClose]);
 
+  // The responder is created once, so it reaches onClose through a ref.
+  const onCloseRef = useRef(onClose);
+  onCloseRef.current = onClose;
   const panResponder = useRef(
     PanResponder.create({
       onStartShouldSetPanResponder: () => true,
@@ -248,15 +291,13 @@ export function BottomSheet({
         if (g.dy > 0) dragY.setValue(g.dy);
       },
       onPanResponderRelease: (_, g) => {
-        if (g.dy > 100 || g.vy > 0.6) {
-          onClose();
-        } else {
-          Animated.spring(dragY, {
-            toValue: 0,
-            useNativeDriver: true,
-            bounciness: 0,
-          }).start();
-        }
+        if (g.dy > 100 || g.vy > 0.6) onCloseRef.current();
+        // Also after onClose: the screen may ask first and stay open.
+        Animated.spring(dragY, {
+          toValue: 0,
+          useNativeDriver: true,
+          bounciness: 0,
+        }).start();
       },
     }),
   ).current;
@@ -313,8 +354,9 @@ export function BottomSheet({
                 'transform 260ms cubic-bezier(0.22, 0.9, 0.35, 1), opacity 200ms ease',
             } as any}
           >
-            <View className="flex-1 px-5 py-6">{children}</View>
+            <View className="flex-1 px-5 py-6">{body}</View>
           </View>
+          {innerSheets}
         </View>
       );
     }
@@ -365,9 +407,10 @@ export function BottomSheet({
             className={autoHeight ? 'px-5' : 'flex-1 px-5'}
             style={bottomPad}
           >
-            {children}
+            {body}
           </View>
         </View>
+        {innerSheets}
       </View>
     );
   }
@@ -430,7 +473,7 @@ export function BottomSheet({
               <View className="h-[5px] w-9 rounded-full bg-text-light/20 dark:bg-text-dark/25" />
             </View>
             <View className="px-5" style={bottomPad}>
-              {children}
+              {body}
             </View>
           </View>
         ) : (
@@ -445,11 +488,12 @@ export function BottomSheet({
               <View className="h-[5px] w-9 rounded-full bg-text-light/20 dark:bg-text-dark/25" />
             </View>
             <View className="flex-1 px-5" style={bottomPad}>
-              {children}
+              {body}
             </View>
           </>
         )}
       </Animated.View>
+      {innerSheets}
     </View>
   );
 }

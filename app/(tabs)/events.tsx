@@ -41,6 +41,12 @@ function openMapWithEvent(id: string) {
   router.navigate('/(tabs)/map');
 }
 
+/** Tapping an event opens it: the pin on the map, with its card. */
+function openEvent(id: string) {
+  useEventsStore.getState().selectEvent(id);
+  openMapWithEvent(id);
+}
+
 function goToMap() {
   router.navigate('/(tabs)/map');
 }
@@ -357,7 +363,7 @@ function MyEventsBody() {
                 <EventCard
                   event={item.event}
                   distanceLabel={formatDistance(item.km)}
-                  onPress={() => openMapWithEvent(item.event.id)}
+                  onPress={() => openEvent(item.event.id)}
                 />
                 <View className="flex-row flex-wrap items-center gap-2">
                   <JoinButton
@@ -436,7 +442,7 @@ function MyEventsBody() {
                   // the camera to an empty spot. The trailing glyph says
                   // which of the two a tap will do.
                   onPress={() =>
-                    tab === 'past' ? setPastEvent(item) : openMapWithEvent(item.id)
+                    tab === 'past' ? setPastEvent(item) : openEvent(item.id)
                   }
                   trailing={tab === 'past' ? <PastAffordance /> : undefined}
                     status={tab === 'past' ? t('events.ended') : undefined}

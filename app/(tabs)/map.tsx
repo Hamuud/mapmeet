@@ -312,6 +312,18 @@ function MapScreenBody() {
     setPickMode(false);
   };
 
+  /** From the finish screen: close, and fly to the new pin. A filter or a
+   *  search that would hide it is cleared, because "see it on the map"
+   *  must not end on a map without it. */
+  const showCreated = (id: string) => {
+    closeCreate();
+    if (!visibleEvents.some((e) => e.id === id)) {
+      setQuery('');
+      setFilter('all');
+    }
+    focusEvent(id);
+  };
+
   const handleDirections = useCallback(
     (target: EventWithCreator) => {
       selectEvent(null);
@@ -520,6 +532,11 @@ function MapScreenBody() {
         pendingCoords={pendingCoords}
         onCoordsChange={setPendingCoords}
         onRequestPickLocation={armPickMode}
+        onViewEvent={showCreated}
+        onOpenChat={(id) => {
+          closeCreate();
+          router.navigate({ pathname: '/chat/[id]', params: { id } });
+        }}
       />
 
       <EditEventSheet

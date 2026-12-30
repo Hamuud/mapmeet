@@ -1,4 +1,13 @@
+import { dmsService } from './dms.service';
 import { supabase } from './supabase';
+import type { ProfileRef } from '@/types';
+
+/** Someone the viewer has invited to an event from inside the app. */
+export type Invitee = ProfileRef & { invited_at: string };
+
+/** Which event a token belongs to. Tokens never change hands, so each is
+ *  looked up at most once per session. */
+const eventByToken = new Map<string, string | null>();
 
 export type InvitePreview = {
   event_id: string;
@@ -23,7 +32,101 @@ export const invitesService = {
       p_event_id: eventId,
     });
     if (error) throw error;
-    return data as string;
+    const token = data as string;
+    eventByToken.set(token, eventId);
+    return token;
+  },
+
+  /** Invite friends to an event: each gets a card in their direct chat
+   *  with you, with an Accept button on it. Returns who it reached, so
+   *  the caller can say so — one blocked or failed send must not hide
+   *  that the others went through. */
+  async sendToFriends(
+    eventId: string,
+    friendIds: string[],
+  ): Promise<{ sent: string[]; failed: string[] }> {
+    const sent: string[] = [];
+    const failed: string[] = [];
+    if (friendIds.length === 0) return { sent, failed };
+    let token: string;
+    try {
+      token = await this.create(eventId);
+    } catch {
+      return { sent, failed: [...friendIds] };
+    }
+    for (const id of friendIds) {
+      try {
+        await dmsService.sendInvite(id, token);
+        sent.push(id);
+      } catch {
+        failed.push(id);
+      }
+    }
+    return { sent, failed };
+  },
+
+  /** Friends the viewer has already invited to this event, newest first.
+   *
+   *  Read back from the invitation cards themselves: they are the only
+   *  record of who was asked, and reading your own chats needs no extra
+   *  access. `since` is when the event was created. */
+  async listInvitees(
+    eventId: string,
+    viewerId: string,
+    since: string,
+  ): Promise<Invitee[]> {
+    const { data, error } = await supabase
+      .from('dm_messages')
+      .select('dm_id, event_invite_token, created_at')
+      .eq('sender_id', viewerId)
+      .eq('type', 'invite')
+      .gte('created_at', since)
+      .order('created_at', { ascending: false })
+      .limit(100);
+    if (error) throw error;
+    const rows = (data ?? []) as {
+      dm_id: string;
+      event_invite_token: string | null;
+      created_at: string;
+    }[];
+
+    const unknown = [
+      ...new Set(
+        rows
+          .map((r) => r.event_invite_token)
+          .filter((tok): tok is string => !!tok && !eventByToken.has(tok)),
+      ),
+    ];
+    await Promise.all(
+      unknown.map(async (tok) => {
+        const preview = await this.preview(tok);
+        eventByToken.set(tok, preview?.event_id ?? null);
+      }),
+    );
+
+    const invitedAt = new Map<string, string>();
+    for (const r of rows) {
+      if (!r.event_invite_token) continue;
+      if (eventByToken.get(r.event_invite_token) !== eventId) continue;
+      if (!invitedAt.has(r.dm_id)) invitedAt.set(r.dm_id, r.created_at);
+    }
+    if (invitedAt.size === 0) return [];
+
+    const { data: rooms, error: roomsError } = await supabase
+      .from('dms')
+      .select(
+        `id,
+         a:user_a (id, username, display_name, avatar_url, role),
+         b:user_b (id, username, display_name, avatar_url, role)`,
+      )
+      .in('id', [...invitedAt.keys()]);
+    if (roomsError) throw roomsError;
+    return ((rooms ?? []) as unknown as { id: string; a: ProfileRef; b: ProfileRef }[])
+      .map((room) => ({
+        ...(room.a.id === viewerId ? room.b : room.a),
+        invited_at: invitedAt.get(room.id)!,
+      }))
+      .sort((x, y) => y.invited_at.localeCompare(x.invited_at));
   },
 
   /** Read the event details for an invite link (no auth needed beyond

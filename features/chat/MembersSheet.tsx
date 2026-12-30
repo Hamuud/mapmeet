@@ -11,7 +11,8 @@ import { ConfirmationDialog } from '@/components/ui/ConfirmationDialog';
 import { useToast } from '@/components/ui/Toast';
 import { eventsService } from '@/services/events.service';
 import { messagesService } from '@/services/messages.service';
-import type { EventWithCreator } from '@/types';
+import { WaitingList } from '@/features/events/AttendeesSheet';
+import type { EventWithCreator, ProfileRef } from '@/types';
 
 type Member = {
   id: string;
@@ -24,6 +25,9 @@ type Props = {
   event: EventWithCreator;
   open: boolean;
   viewerId: string | null;
+  /** Friends the viewer invited who can't read the chat yet. */
+  waiting?: ProfileRef[];
+  onInvite?: () => void;
   onClose: () => void;
 };
 
@@ -31,7 +35,14 @@ type Props = {
  *  gets a Remove button per member (with confirmation). Removal goes
  *  through the host-only `remove_participant` RPC — the DB trigger
  *  posts the "<name> was removed" system message. */
-export function MembersSheet({ event, open, viewerId, onClose }: Props) {
+export function MembersSheet({
+  event,
+  open,
+  viewerId,
+  waiting = [],
+  onInvite,
+  onClose,
+}: Props) {
   const t = useT();
   const toast = useToast();
   const isHost = viewerId === event.creator_id;
@@ -69,7 +80,7 @@ export function MembersSheet({ event, open, viewerId, onClose }: Props) {
     <>
       <BottomSheet open={open} onClose={onClose} heightPct={0.7} autoHeight>
         <Text className="text-lg font-bold text-text-light dark:text-text-dark">
-          Members · {members.length}
+          {t('room.members')} · {members.length}
         </Text>
         <ScrollView
           className="mt-3"
@@ -118,6 +129,17 @@ export function MembersSheet({ event, open, viewerId, onClose }: Props) {
             );
           })}
         </ScrollView>
+        <WaitingList people={waiting} />
+        {onInvite ? (
+          <View className="pt-3">
+            <PrimaryButton
+              label={t('invite.title')}
+              leftIcon={<Icon name="person-add-outline" size={16} tone="inverse" />}
+              onPress={onInvite}
+              fullWidth
+            />
+          </View>
+        ) : null}
       </BottomSheet>
 
       <ConfirmationDialog

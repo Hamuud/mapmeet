@@ -232,6 +232,7 @@ export default function YouScreen() {
   // the tab navigator — and a second live MapView — over the one that
   // is already mounted.
   const openOnMap = (event: EventWithCreator) => {
+    useEventsStore.getState().selectEvent(event.id);
     focusEvent(event.id);
     router.navigate('/(tabs)/map');
   };

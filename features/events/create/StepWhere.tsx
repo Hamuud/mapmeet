@@ -1,11 +1,15 @@
-import { Text, View } from 'react-native';
+import { useEffect, useState } from 'react';
+import { ActivityIndicator, Text, View } from 'react-native';
 
 import { AddressField } from '@/components/events/AddressField';
 import { Icon } from '@/components/ui/Icon';
 import { PrimaryButton } from '@/components/ui/PrimaryButton';
 import { useToast } from '@/components/ui/Toast';
-import { useT, useTMaybe } from '@/i18n';
 import { useLocation } from '@/hooks/useLocation';
+import { useThemeColors } from '@/hooks/useThemeColors';
+import { useT } from '@/i18n';
+import { geocodingService } from '@/services/geocoding.service';
+import { distanceKm } from '@/utils/distance';
 import type { LatLng } from '@/types';
 
 import { StepHeading } from './StepHeading';
@@ -18,122 +22,126 @@ type Props = StepProps & {
   onRequestPickLocation: () => void;
 };
 
-/** Step 4 — where it happens.
+/** Close enough to call it "where you are now". */
+const HERE_KM = 0.05;
+
+/** Step 3 — where it happens.
  *
- *  This is the one step that can leave the sheet: "Pick on map" closes
- *  it, arms pick mode, and the map reopens it once the user taps. The
- *  wizard keeps its position while that happens, so they come back to
- *  this step with the pin filled in. */
-export function StepWhere({
-  form,
-  onCoordsChange,
-  onRequestPickLocation,
-}: Props) {
+ *  The chosen place comes first, named rather than given as coordinates,
+ *  then the three ways to change it. "Choose on the map" is the one thing
+ *  here that leaves the sheet; the map brings you back to this step. */
+export function StepWhere({ form, onCoordsChange, onRequestPickLocation }: Props) {
+  const c = useThemeColors();
   const t = useT();
-  const te = useTMaybe();
   const toast = useToast();
-  const { coords: currentCoords, request } = useLocation();
-  const {
-    setValue,
-    watch,
-    formState: { errors },
-  } = form;
+  const { coords: here, request } = useLocation();
+  const { getValues, setValue, watch } = form;
+  const [locating, setLocating] = useState(false);
+  const [naming, setNaming] = useState(false);
 
   const latitude = watch('latitude');
   const longitude = watch('longitude');
   const address = watch('address');
   const hasPin = !!latitude && !!longitude;
+  const isHere = hasPin && !!here && distanceKm(here, { latitude, longitude }) < HERE_KM;
 
-  const useCurrentLocation = async () => {
-    await request();
-    if (currentCoords) {
-      setValue('latitude', currentCoords.latitude);
-      setValue('longitude', currentCoords.longitude);
-      // Coords no longer come from the address search — clear the stale
-      // venue label rather than displaying an address the pin left.
-      setValue('address', null);
-      onCoordsChange(currentCoords);
-      toast.show(t('createEvent.pinnedToLocation'), 'success');
-    }
+  // A pin from the map or from GPS has no name yet. Saving the one we
+  // find means guests get "Dolores Park" too, not just this screen.
+  useEffect(() => {
+    if (!hasPin || address) return;
+    const controller = new AbortController();
+    setNaming(true);
+    geocodingService
+      .reverse({ latitude, longitude }, controller.signal)
+      .then((label) => {
+        if (controller.signal.aborted) return;
+        if (label && !getValues('address')) setValue('address', label);
+        setNaming(false);
+      })
+      .catch(() => {
+        if (!controller.signal.aborted) setNaming(false);
+      });
+    return () => controller.abort();
+  }, [hasPin, latitude, longitude, address, getValues, setValue]);
+
+  const place = (coords: LatLng, label: string | null) => {
+    setValue('latitude', coords.latitude);
+    setValue('longitude', coords.longitude);
+    setValue('address', label);
+    onCoordsChange(coords);
+  };
+
+  const useMyLocation = async () => {
+    setLocating(true);
+    const found = await request();
+    setLocating(false);
+    if (found) place(found, null);
+    else toast.show(t('createEvent.locationUnavailable'), 'error');
   };
 
   return (
     <View className="gap-5">
-      <StepHeading
-        title={t('createEvent.whereTitle')}
-        hint={t('createEvent.whereHint')}
-      />
+      <StepHeading title={t('createEvent.whereTitle')} />
 
-      {/* Pin state — the answer to "did that work?", so it sits above
-          the controls rather than buried under them. */}
       <View
-        className={[
-          'flex-row items-center gap-3 rounded-2xl border p-4',
-          hasPin
-            ? 'border-accent-400/40 bg-accent-400/5'
-            : 'border-transparent bg-elevated-light dark:bg-elevated-dark',
-        ].join(' ')}
+        accessibilityLiveRegion="polite"
+        className="flex-row items-center gap-3 rounded-2xl bg-elevated-light p-4 dark:bg-elevated-dark"
       >
         <Icon
           name={hasPin ? 'location' : 'location-outline'}
-          size={18}
+          size={24}
           tone={hasPin ? 'accent' : 'muted'}
         />
-        <View className="flex-1">
+        <View className="flex-1 gap-0.5">
+          <Text className="text-[13px] text-ink2-light dark:text-ink2-dark">
+            {t(
+              !hasPin
+                ? 'createEvent.noPlaceHint'
+                : isHere
+                  ? 'createEvent.placeIsHere'
+                  : 'createEvent.placeChosen',
+            )}
+          </Text>
           <Text
-            className="text-[13px] font-semibold text-text-light dark:text-text-dark"
+            className="text-[17px] font-semibold leading-[22px] text-text-light dark:text-text-dark"
             numberOfLines={2}
           >
-            {hasPin ? (address ?? t('createEvent.pinDropped')) : t('createEvent.noPin')}
+            {!hasPin
+              ? t('createEvent.noPlace')
+              : (address ??
+                t(naming ? 'createEvent.findingAddress' : 'createEvent.pointOnMap'))}
           </Text>
-          {hasPin ? (
-            <Text className="mt-0.5 text-[12px] text-muted-light dark:text-muted-dark">
-              {latitude.toFixed(5)}, {longitude.toFixed(5)}
-            </Text>
-          ) : null}
         </View>
+        {naming && !address ? <ActivityIndicator size="small" color={c.brandText} /> : null}
       </View>
 
-      {/* Address search — also captures the human-readable venue label
-          so chats/peeks can show "Library" instead of raw coordinates. */}
-      <AddressField
-        onSelect={(hit) => {
-          setValue('latitude', hit.coords.latitude);
-          setValue('longitude', hit.coords.longitude);
-          setValue('address', hit.label);
-          onCoordsChange(hit.coords);
-          toast.show(t('createEvent.pinnedToAddress'), 'success');
-        }}
-      />
-
-      {/* Stacked full-width so labels never wrap — side-by-side they
-          each broke onto two lines inside the 380px desktop rail. */}
-      <View className="gap-2">
+      <View className="gap-2.5">
+        <Text className="text-[13px] font-semibold text-ink2-light dark:text-ink2-dark">
+          {t(hasPin ? 'createEvent.changePlace' : 'createEvent.choosePlace')}
+        </Text>
+        <AddressField
+          near={here}
+          onSelect={(hit) => place(hit.coords, hit.label)}
+        />
         <PrimaryButton
           label={t('createEvent.pickOnMap')}
           variant="secondary"
-          leftIcon={<Icon name="map" size={15} tone="brand" />}
+          leftIcon={<Icon name="map-outline" size={18} tone="brand" />}
           onPress={onRequestPickLocation}
           fullWidth
         />
-        <PrimaryButton
-          label={t('createEvent.useMyLocation')}
-          variant="secondary"
-          leftIcon={<Icon name="navigate" size={15} tone="brand" />}
-          onPress={useCurrentLocation}
-          fullWidth
-        />
+        {/* Nothing to offer when that is already the answer. */}
+        {isHere ? null : (
+          <PrimaryButton
+            label={t('createEvent.useMyLocation')}
+            variant="secondary"
+            leftIcon={<Icon name="navigate-outline" size={18} tone="brand" />}
+            onPress={useMyLocation}
+            loading={locating}
+            fullWidth
+          />
+        )}
       </View>
-
-      <Text className="text-[11px] leading-snug text-muted-light dark:text-muted-dark">
-        {t('createEvent.longPressTip')}
-      </Text>
-
-      {errors.latitude?.message || errors.longitude?.message ? (
-        <Text className="text-xs text-danger-light dark:text-danger-dark">
-          {te(errors.latitude?.message) ?? te(errors.longitude?.message)}
-        </Text>
-      ) : null}
     </View>
   );
 }

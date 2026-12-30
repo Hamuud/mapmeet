@@ -237,9 +237,9 @@ export type Database = {
           event_time: string;
           max_participants?: number | null;
           visibility?: 'public' | 'private';
-          // Required at the type level so the compiler stops us from
-          // shipping an event without at least one tag.
-          tags: string[];
+          // Leave out rather than send an empty list: the column's own
+          // default keeps the event reachable through tag filters.
+          tags?: string[];
           pin_color?: PinColor | null;
           pin_effect?: PinEffect | null;
           pin_effect_emoji?: string[] | null;

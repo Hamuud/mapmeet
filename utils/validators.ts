@@ -119,9 +119,9 @@ export const eventSchema = z.object({
     .max(3)
     .nullable()
     .default(null),
+  // Optional. Left empty, the row gets the table's own default tag.
   tags: z
     .array(z.string().regex(TAG_REGEX, 'validation.tagFormat'))
-    .min(1, 'validation.tagMin')
     .max(5, 'validation.tagMax'),
   /** Premium only, and not a column: the event is created first and
    *  `set_event_repeat` turns it into a series afterwards. The server

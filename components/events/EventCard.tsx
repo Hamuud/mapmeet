@@ -5,6 +5,7 @@ import { Icon } from '@/components/ui/Icon';
 import { Avatar } from '@/components/ui/Avatar';
 import { Badge } from '@/components/ui/Badge';
 import { formatEventDate, formatEventTime } from '@/utils/format';
+import { shownTags } from '@/utils/tags';
 import type { EventWithCreator } from '@/types';
 
 type Props = {
@@ -24,7 +25,7 @@ export function EventCard({ event, distanceLabel, status, onPress, trailing }: P
     display_name: t('card.unknownHost'),
     avatar_url: null,
   };
-  const tags = Array.isArray(event.tags) ? event.tags : [];
+  const tags = shownTags(event.tags);
 
   return (
     <Pressable

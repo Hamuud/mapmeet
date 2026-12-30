@@ -4,9 +4,10 @@ import { IconButton } from '@/components/ui/IconButton';
 import { Icon } from '@/components/ui/Icon';
 import { Avatar } from '@/components/ui/Avatar';
 import { BottomSheet } from '@/components/ui/BottomSheet';
+import { PrimaryButton } from '@/components/ui/PrimaryButton';
 import { VerifiedBadge } from '@/components/ui/VerifiedBadge';
 import { useT } from '@/i18n';
-import type { EventAttendee } from '@/types';
+import type { EventAttendee, ProfileRef } from '@/types';
 
 type Props = {
   open: boolean;
@@ -19,6 +20,10 @@ type Props = {
    *  user that everyone had chosen to be unlisted. */
   failed?: boolean;
   viewerId: string | null;
+  /** Friends the viewer invited who haven't answered. */
+  waiting?: ProfileRef[];
+  /** Omitted when the viewer can't invite, or the event is over. */
+  onInvite?: () => void;
   onClose: () => void;
   onViewProfile: (attendee: EventAttendee) => void;
 };
@@ -37,6 +42,8 @@ export function AttendeesSheet({
   total,
   failed = false,
   viewerId,
+  waiting = [],
+  onInvite,
   onClose,
   onViewProfile,
 }: Props) {
@@ -111,7 +118,51 @@ export function AttendeesSheet({
             {t('attendees.hidden', { count: hidden })}
           </Text>
         ) : null}
+
+        <WaitingList people={waiting} />
+
+        {/* "Who's going" is where people look for a way to add someone. */}
+        {onInvite ? (
+          <PrimaryButton
+            label={t('invite.title')}
+            leftIcon={<Icon name="person-add-outline" size={16} tone="inverse" />}
+            onPress={onInvite}
+            fullWidth
+          />
+        ) : null}
       </View>
     </BottomSheet>
+  );
+}
+
+/** People asked but not in yet. Shared with the chat's member list, so
+ *  "1 going" is never the only trace of an invitation. */
+export function WaitingList({ people }: { people: ProfileRef[] }) {
+  const t = useT();
+  if (people.length === 0) return null;
+  return (
+    <View>
+      {people.map((p) => (
+        <View key={p.id} className="flex-row items-center gap-3 px-1 py-2">
+          <View style={{ opacity: 0.5 }}>
+            <Avatar name={p.display_name} uri={p.avatar_url} size="sm" />
+          </View>
+          <View className="flex-1">
+            <Text
+              className="text-[15px] font-semibold text-text-light dark:text-text-dark"
+              numberOfLines={1}
+            >
+              {p.display_name}
+            </Text>
+            <Text className="text-xs text-muted-light dark:text-muted-dark" numberOfLines={1}>
+              @{p.username}
+            </Text>
+          </View>
+          <Text className="text-[13px] text-ink2-light dark:text-ink2-dark">
+            {t('invite.waitingTag')}
+          </Text>
+        </View>
+      ))}
+    </View>
   );
 }

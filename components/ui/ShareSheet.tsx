@@ -1,29 +1,21 @@
-import { useEffect, useState } from 'react';
-import { Linking, Platform, Pressable, ScrollView, Share, Text, View } from 'react-native';
+import { Linking, Platform, Pressable, Share, Text, View } from 'react-native';
 
 import { useT } from '@/i18n';
 import { Icon, type IconName } from '@/components/ui/Icon';
-import { Avatar } from '@/components/ui/Avatar';
 import { BottomSheet } from '@/components/ui/BottomSheet';
 import { PrimaryButton } from '@/components/ui/PrimaryButton';
 import { useToast } from '@/components/ui/Toast';
-import { friendshipsService, type FriendRow } from '@/services/friendships.service';
 
-type Props = {
-  open: boolean;
-  onClose: () => void;
-  /** The 24h link to share. When null the sheet shows a minting state. */
+type LinkProps = {
+  /** The 24h link to share. When null, a minting state is shown. */
   url: string | null;
   /** Human headline that precedes the link, e.g. `🎉 Join "Movie night"`. */
   text: string;
   /** Used as the OS-share sheet title on the "More" fallback. */
   title: string;
-  /** Enables the in-app friends row. Given a friend's id, deliver the
-   *  invite to them (events send it as an acceptable DM card). */
-  onSendToFriend?: (friendId: string) => Promise<void>;
-  /** Whose friends to list — the signed-in user. */
-  viewerId?: string | null;
 };
+
+type Props = LinkProps & { open: boolean; onClose: () => void };
 
 /** Open an http(s) link in a new tab (web) or the system browser
  *  (native); open a custom scheme (viber://) by navigating to it so the
@@ -43,53 +35,18 @@ function openExternal(target: string) {
   void Linking.openURL(target).catch(() => {});
 }
 
-/** Reusable "share this link" sheet used for both event and group invite
- *  links. One-tap forwarding to Telegram / WhatsApp / Viber, a Copy that
- *  puts the raw link on the clipboard (web) or opens the OS sheet
- *  (native), plus a catch-all "More" for every other channel. The caller
- *  mints the token and hands us a ready URL, so this stays presentational
- *  and link-source-agnostic. */
-export function ShareSheet({
-  open,
-  onClose,
+/** Every way to send a link out of the app: Telegram, WhatsApp, Viber,
+ *  copy, and the system sheet for the rest. The caller mints the token
+ *  and hands us a ready URL, so this knows nothing about what it shares. */
+export function ShareLinkOptions({
   url,
   text,
   title,
-  onSendToFriend,
-  viewerId,
-}: Props) {
+  onDone,
+}: LinkProps & { onDone: () => void }) {
   const t = useT();
   const toast = useToast();
   const message = url ? `${text}\n${url}` : text;
-
-  // In-app friend sharing: avatars on top, names beneath, one tap to send.
-  const [friends, setFriends] = useState<FriendRow[]>([]);
-  const [sentTo, setSentTo] = useState<Set<string>>(new Set());
-  const [sendingTo, setSendingTo] = useState<string | null>(null);
-
-  useEffect(() => {
-    if (!open) return;
-    setSentTo(new Set());
-    setSendingTo(null);
-    if (!onSendToFriend || !viewerId) return;
-    friendshipsService
-      .listFriends(viewerId)
-      .then(setFriends)
-      .catch(() => setFriends([]));
-  }, [open, onSendToFriend, viewerId]);
-
-  const handleSendToFriend = async (friendId: string) => {
-    if (!onSendToFriend || sendingTo || sentTo.has(friendId)) return;
-    setSendingTo(friendId);
-    try {
-      await onSendToFriend(friendId);
-      setSentTo((prev) => new Set(prev).add(friendId));
-    } catch (e) {
-      toast.show(e instanceof Error ? e.message : t('share.sendFailed'), 'error');
-    } finally {
-      setSendingTo(null);
-    }
-  };
 
   const channels: {
     key: string;
@@ -135,7 +92,7 @@ export function ShareSheet({
     } catch {
       toast.show(url, 'info');
     }
-    onClose();
+    onDone();
   };
 
   const handleMore = async () => {
@@ -154,77 +111,11 @@ export function ShareSheet({
     } catch {
       /* user dismissed the share sheet */
     }
-    onClose();
+    onDone();
   };
 
   return (
-    <BottomSheet open={open} onClose={onClose} autoHeight>
-      <View className="gap-4 pb-2">
-        <View className="gap-0.5">
-          <Text className="text-[22px] font-bold leading-7 text-text-light dark:text-text-dark">
-            {t('share.title')}
-          </Text>
-          <Text className="mt-1 text-[15px] leading-5 text-ink2-light dark:text-ink2-dark">
-            {t('share.hint')}
-          </Text>
-        </View>
-
-        {/* Friends — avatars on top, names beneath. One tap sends the
-            invite straight into their DMs. */}
-        {onSendToFriend && friends.length > 0 ? (
-          <View className="gap-2">
-            <Text className="text-[13px] font-semibold text-muted-light dark:text-muted-dark">
-              {t('share.sendToFriend')}
-            </Text>
-            <ScrollView horizontal showsHorizontalScrollIndicator={false}>
-              <View className="flex-row gap-3 pr-2">
-                {friends.map((f) => {
-                  const sent = sentTo.has(f.other.id);
-                  const sending = sendingTo === f.other.id;
-                  return (
-                    <Pressable
-                      key={f.other.id}
-                      onPress={() => void handleSendToFriend(f.other.id)}
-                      disabled={sent || !!sendingTo || !url}
-                      accessibilityLabel={t('share.sendTo', { name: f.other.display_name })}
-                      className="w-[68px] items-center gap-1.5 active:opacity-70"
-                      style={{ opacity: url ? 1 : 0.4 }}
-                    >
-                      <View>
-                        <Avatar
-                          name={f.other.display_name}
-                          uri={f.other.avatar_url}
-                          size="lg"
-                        />
-                        {sent ? (
-                          <View className="absolute -bottom-0.5 -right-0.5 h-6 w-6 items-center justify-center rounded-full border-2 border-panel-light bg-success-light dark:border-panel-dark">
-                            <Icon name="checkmark" size={13} tone="white" />
-                          </View>
-                        ) : sending ? (
-                          <View className="absolute -bottom-0.5 -right-0.5 h-6 w-6 items-center justify-center rounded-full border-2 border-panel-light bg-brand-500 dark:border-panel-dark">
-                            <Icon name="ellipsis-horizontal" size={13} tone="white" />
-                          </View>
-                        ) : null}
-                      </View>
-                      <Text
-                        className={[
-                          'text-center text-[11px]',
-                          sent
-                            ? 'font-semibold text-success-light dark:text-success-dark'
-                            : 'text-text-light dark:text-text-dark',
-                        ].join(' ')}
-                        numberOfLines={1}
-                      >
-                        {sent ? t('share.sent') : (f.other.display_name.split(/\s+/)[0] ?? f.other.display_name)}
-                      </Text>
-                    </Pressable>
-                  );
-                })}
-              </View>
-            </ScrollView>
-          </View>
-        ) : null}
-
+      <View className="gap-4">
         {/* Social channels */}
         <View className="flex-row justify-around">
           {channels.map((c) => (
@@ -234,7 +125,7 @@ export function ShareSheet({
               onPress={() => {
                 if (!url) return;
                 openExternal(c.href(url));
-                onClose();
+                onDone();
               }}
               accessibilityLabel={t('share.via', { app: c.label })}
               className="items-center gap-1.5 active:opacity-70"
@@ -272,6 +163,25 @@ export function ShareSheet({
             fullWidth
           />
         </View>
+      </View>
+  );
+}
+
+/** The same options as a sheet of their own, for a group's invite link. */
+export function ShareSheet({ open, onClose, ...link }: Props) {
+  const t = useT();
+  return (
+    <BottomSheet open={open} onClose={onClose} autoHeight>
+      <View className="gap-4 pb-2">
+        <View className="gap-1">
+          <Text className="text-[22px] font-bold leading-7 text-text-light dark:text-text-dark">
+            {t('share.title')}
+          </Text>
+          <Text className="text-[15px] leading-5 text-ink2-light dark:text-ink2-dark">
+            {t('share.hint')}
+          </Text>
+        </View>
+        <ShareLinkOptions {...link} onDone={onClose} />
       </View>
     </BottomSheet>
   );

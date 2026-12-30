@@ -20,13 +20,11 @@ import { Badge } from '@/components/ui/Badge';
 import { PosterImage } from '@/components/ui/PosterImage';
 import { PrimaryButton } from '@/components/ui/PrimaryButton';
 import { ConfirmationDialog } from '@/components/ui/ConfirmationDialog';
-import { ShareSheet } from '@/components/ui/ShareSheet';
 import { useToast } from '@/components/ui/Toast';
 import { useAuth } from '@/hooks/useAuth';
+import { inviteeNames, useInvitees } from '@/hooks/useInvitees';
 import { useVenue } from '@/hooks/useVenue';
-import { dmsService } from '@/services/dms.service';
 import { eventsService } from '@/services/events.service';
-import { invitesService } from '@/services/invites.service';
 import { useEventsStore } from '@/store/events.store';
 import { useAuthWallStore } from '@/store/authWall.store';
 import { useModerationStore } from '@/store/moderation.store';
@@ -40,6 +38,7 @@ import type { EventWithCreator, LatLng } from '@/types';
 import { ReportSheet } from '@/features/moderation/ReportSheet';
 import { isEventLive } from '@/utils/eventTime';
 import { AttendeesSheet } from './AttendeesSheet';
+import { InviteSheet } from './InviteSheet';
 import { TellFriendSheet } from './TellFriendSheet';
 import type { EventAttendee } from '@/types';
 
@@ -141,11 +140,7 @@ export function EventPreviewBody({
   const [attendees, setAttendees] = useState<EventAttendee[]>([]);
   const [loadingAttendees, setLoadingAttendees] = useState(false);
   const [attendeesFailed, setAttendeesFailed] = useState(false);
-  const [shareUrl, setShareUrl] = useState<string | null>(null);
-  // Kept alongside the URL: sending to a friend posts the token itself,
-  // not the link.
-  const [shareToken, setShareToken] = useState<string | null>(null);
-  const [shareOpen, setShareOpen] = useState(false);
+  const [inviteOpen, setInviteOpen] = useState(false);
   const [attendeesOpen, setAttendeesOpen] = useState(false);
   const [tellFriendOpen, setTellFriendOpen] = useState(false);
   const [reportOpen, setReportOpen] = useState(false);
@@ -165,6 +160,12 @@ export function EventPreviewBody({
   // the host or someone who's joined (create_event_invite enforces this).
   const canShare =
     !!session && (event.visibility !== 'private' || isCreator || event.is_joined);
+  const isMember = !!session && (isCreator || event.is_joined);
+  const canInvite = canShare && !isPast;
+  const { waiting, reload: reloadInvitees } = useInvitees(
+    event,
+    session?.user.id ?? null,
+  );
 
   useEffect(() => {
     let cancelled = false;
@@ -316,23 +317,6 @@ export function EventPreviewBody({
     }
   };
 
-  // Mint a 24h invite link, then open the share sheet. Opening first with
-  // a null url shows the sheet's "Creating link…" state so the tap is
-  // instant even while the RPC is in flight.
-  const handleShare = async () => {
-    setShareUrl(null);
-    setShareToken(null);
-    setShareOpen(true);
-    try {
-      const token = await invitesService.create(event.id);
-      setShareToken(token);
-      setShareUrl(invitesService.shareUrl(token));
-    } catch (e) {
-      setShareOpen(false);
-      toast.show(e instanceof Error ? e.message : t('preview.inviteFailed'), 'error');
-    }
-  };
-
   return (
     <View className="gap-4">
       {/* Poster — imported events ship one; user events don't (yet). */}
@@ -359,6 +343,7 @@ export function EventPreviewBody({
               tone="primary"
               label={`${formatEventDate(event.event_date)} · ${formatEventTime(event.event_time)}`}
             />
+            {isCreator ? <Badge tone="neutral" label={t('preview.hosting')} /> : null}
             {event.visibility === 'private' ? (
               <Badge tone="neutral" label={t('preview.private')} />
             ) : null}
@@ -454,7 +439,48 @@ export function EventPreviewBody({
         }}
       />
 
-      {/* Primary actions */}
+      {/* The answer to "did my invitation arrive?", on the event itself
+          rather than only in a chat somewhere else. */}
+      {waiting.length > 0 ? (
+        <View className="-mt-2 flex-row items-center gap-1.5">
+          <Icon name="mail-outline" size={16} tone="muted" />
+          <Text className="flex-1 text-[13px] leading-[18px] text-ink2-light dark:text-ink2-dark">
+            {t('invite.waiting', { names: inviteeNames(waiting) })}
+          </Text>
+        </View>
+      ) : null}
+
+      {/* What people going do next: bring someone, and talk. By name and
+          full size, because a share glyph never told anyone "invite". */}
+      {isMember && (canInvite || onOpenChat) ? (
+        <View className="flex-row gap-2">
+          {canInvite ? (
+            <View className="flex-1">
+              <PrimaryButton
+                label={t('invite.title')}
+                leftIcon={<Icon name="person-add-outline" size={16} tone="inverse" />}
+                onPress={() => setInviteOpen(true)}
+                fullWidth
+              />
+            </View>
+          ) : null}
+          {onOpenChat ? (
+            <View className={canInvite ? '' : 'flex-1'}>
+              <PrimaryButton
+                label={t('sheet.chat')}
+                variant="secondary"
+                leftIcon={<Icon name="chatbubbles-outline" size={16} tone="brand" />}
+                onPress={() => onOpenChat(event)}
+                fullWidth
+              />
+            </View>
+          ) : null}
+        </View>
+      ) : null}
+
+      {/* Deciding whether to go. The host already has; their Directions
+          sits with the other icons below. */}
+      {isCreator ? null : (
       <View className="flex-row gap-2">
         <View className="flex-1">
           {hasExactLocation ? (
@@ -479,14 +505,7 @@ export function EventPreviewBody({
           )}
         </View>
         <View style={{ flex: 1.2 }}>
-          {isCreator ? (
-            <View className="h-11 flex-row items-center justify-center gap-2 rounded-full bg-brand-500/10 dark:bg-brand-300/20">
-              <Icon name="star" size={13} tone="brand" />
-              <Text className="text-[15px] font-semibold text-brand-500 dark:text-brand-300">
-                {t('preview.hosting')}
-              </Text>
-            </View>
-          ) : event.is_joined ? (
+          {event.is_joined ? (
             <PrimaryButton
               label={t('preview.joined')}
               variant="secondary"
@@ -514,6 +533,7 @@ export function EventPreviewBody({
           )}
         </View>
       </View>
+      )}
 
       {/* "I'm here" — the one secondary action that stays full width,
           because it only exists inside the three-hour window around the
@@ -547,6 +567,14 @@ export function EventPreviewBody({
           icons says that. Captions stay, because a shield glyph on its
           own does not tell anyone it means "tell a friend where I am". */}
       <View className="flex-row items-start justify-around gap-1 pt-1">
+        {isCreator && hasExactLocation && onDirections ? (
+          <SheetAction
+            icon="navigate-outline"
+            label={t('preview.directions')}
+            onPress={() => onDirections(event)}
+          />
+        ) : null}
+
         {!isPast ? (
           <SheetAction
             icon="calendar-outline"
@@ -564,19 +592,12 @@ export function EventPreviewBody({
           />
         ) : null}
 
-        {canShare ? (
+        {/* Members have the big button above. */}
+        {canInvite && !isMember ? (
           <SheetAction
-            icon="share-social-outline"
-            label={t('sheet.share')}
-            onPress={handleShare}
-          />
-        ) : null}
-
-        {onOpenChat && (isCreator || event.is_joined) ? (
-          <SheetAction
-            icon="chatbubbles-outline"
-            label={t('sheet.chat')}
-            onPress={() => onOpenChat(event)}
+            icon="person-add-outline"
+            label={t('invite.title')}
+            onPress={() => setInviteOpen(true)}
           />
         ) : null}
 
@@ -696,8 +717,6 @@ export function EventPreviewBody({
         targetLabel={event.title}
       />
 
-      {/* Share: friends in-app (invite lands as an acceptable DM card),
-          or out via Telegram / WhatsApp / Viber / Copy. */}
       {/* Who's going, in full. Uses the list already fetched above, so
           opening it is instant and costs no request. */}
       <AttendeesSheet
@@ -706,6 +725,15 @@ export function EventPreviewBody({
         total={event.participant_count}
         failed={attendeesFailed}
         viewerId={session?.user.id ?? null}
+        waiting={waiting}
+        onInvite={
+          canInvite
+            ? () => {
+                setAttendeesOpen(false);
+                setInviteOpen(true);
+              }
+            : undefined
+        }
         onClose={() => setAttendeesOpen(false)}
         onViewProfile={(a) => {
           setAttendeesOpen(false);
@@ -716,17 +744,14 @@ export function EventPreviewBody({
         }}
       />
 
-      <ShareSheet
-        open={shareOpen}
-        onClose={() => setShareOpen(false)}
-        url={shareUrl}
-        text={t('preview.inviteText', { emoji: event.emoji, title: event.title })}
-        title={event.title}
+      {/* Friends in the app (the invitation lands as a card in your chat
+          with them), or anyone else by link. */}
+      <InviteSheet
+        open={inviteOpen}
+        event={event}
         viewerId={session?.user.id ?? null}
-        onSendToFriend={async (friendId) => {
-          if (!shareToken) throw new Error(t('preview.inviteNotReady'));
-          await dmsService.sendInvite(friendId, shareToken);
-        }}
+        onClose={() => setInviteOpen(false)}
+        onInvited={() => void reloadInvitees()}
       />
     </View>
   );

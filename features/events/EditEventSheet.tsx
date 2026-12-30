@@ -31,6 +31,7 @@ import { useModerationStore } from '@/store/moderation.store';
 import { useScrollLockStore } from '@/store/scrollLock.store';
 import { canStylePin, canStylePinFreeform } from '@/utils/roles';
 import { eventSchema, type EventInput } from '@/utils/validators';
+import { appendTag, DEFAULT_TAG, shownTags } from '@/utils/tags';
 import type { EventWithCreator } from '@/types';
 
 const HEIGHT_PCT = 0.9;
@@ -95,10 +96,11 @@ export function EditEventSheet({ event, open, onClose }: Props) {
       pin_color: event.pin_color ?? null,
       pin_effect: event.pin_effect ?? 'none',
       pin_effect_emoji: event.pin_effect_emoji ?? null,
-      tags: event.tags ?? [],
+      tags: shownTags(event.tags),
     });
   }, [event, reset]);
 
+  const pendingTag = useRef('');
   const emoji = watch('emoji');
   const visibility = watch('visibility');
   const tags = watch('tags');
@@ -108,6 +110,7 @@ export function EditEventSheet({ event, open, onClose }: Props) {
 
   const onSubmit = async (values: EventInput) => {
     if (!event) return;
+    const tagsToSave = appendTag(values.tags, pendingTag.current);
     try {
       const updated = await eventsService.update(event.id, {
         title: values.title,
@@ -122,7 +125,7 @@ export function EditEventSheet({ event, open, onClose }: Props) {
         pin_color: values.pin_color,
         pin_effect: values.pin_effect,
         pin_effect_emoji: values.pin_effect_emoji,
-        tags: values.tags,
+        tags: tagsToSave.length > 0 ? tagsToSave : [DEFAULT_TAG],
       });
       patchEvent(event.id, updated);
       toast.show(t('editEvent.saved'), 'success');
@@ -207,6 +210,7 @@ export function EditEventSheet({ event, open, onClose }: Props) {
             value={tags ?? []}
             onChange={(next) => setValue('tags', next, { shouldValidate: true })}
             error={te(errors.tags?.message)}
+            pendingRef={pendingTag}
           />
 
           {/* Premium pin styling. Edit isn't a wizard, so it gets the

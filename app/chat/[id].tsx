@@ -29,12 +29,14 @@ import { PrimaryButton } from '@/components/ui/PrimaryButton';
 import { useToast } from '@/components/ui/Toast';
 import { DirectionsSheet } from '@/features/events/DirectionsSheet';
 import { EventPreviewBody } from '@/features/events/EventPreviewBody';
+import { InviteSheet } from '@/features/events/InviteSheet';
 import { MembersSheet } from '@/features/chat/MembersSheet';
 import { PollComposerSheet } from '@/features/chat/PollComposerSheet';
 import { PollResultsSheet } from '@/features/chat/PollResultsSheet';
 import { useVoiceRecorder } from '@/features/chat/useVoiceRecorder';
 import { useAuth } from '@/hooks/useAuth';
 import { useChat } from '@/hooks/useChat';
+import { inviteeNames, useInvitees } from '@/hooks/useInvitees';
 import { useLocation } from '@/hooks/useLocation';
 import { useVenue } from '@/hooks/useVenue';
 import { messagesService } from '@/services/messages.service';
@@ -42,6 +44,7 @@ import { pollsService } from '@/services/polls.service';
 import { useEventsStore } from '@/store/events.store';
 import { useModerationStore } from '@/store/moderation.store';
 import { usePreferencesStore } from '@/store/preferences.store';
+import { isEventPast } from '@/utils/eventTime';
 import { formatEventDate, formatEventTime } from '@/utils/format';
 import { goBack } from '@/utils/nav';
 import type { EventWithCreator, MessageWithSender, PollDetails } from '@/types';
@@ -71,6 +74,8 @@ export default function ChatRoomScreen() {
 
   const [eventOpen, setEventOpen] = useState(false);
   const [membersOpen, setMembersOpen] = useState(false);
+  const [inviteOpen, setInviteOpen] = useState(false);
+  const { waiting, reload: reloadInvitees } = useInvitees(event, viewerId);
   const [pollOpen, setPollOpen] = useState(false);
   const [pollDetails, setPollDetails] = useState<Map<string, PollDetails>>(new Map());
   const [resultsTarget, setResultsTarget] = useState<MessageWithSender | null>(null);
@@ -250,6 +255,11 @@ export default function ChatRoomScreen() {
     );
   }
 
+  const canInvite = !isEventPast(event);
+  // Writing to an empty room without knowing it is the one thing this
+  // screen must not let happen.
+  const alone = canInvite && event.participant_count <= 1;
+
   return (
     <SafeAreaView className="flex-1 bg-surface-light dark:bg-surface-dark" edges={['top']}>
       <ScreenColumn>
@@ -308,8 +318,8 @@ export default function ChatRoomScreen() {
                 <View className="flex-1" style={{ transform: [{ scaleY: -1 }] }}>
                   <EmptyState
                     emoji="👋"
-                    title={t('room.sayHi')}
-                    description={t('room.sayHiHint')}
+                    title={t('room.eventChatTitle')}
+                    description={t('room.eventChatHint')}
                   />
                 </View>
               ) : null
@@ -330,6 +340,22 @@ export default function ChatRoomScreen() {
               covers the top edge (the keyboard needs to butt straight up
               against the input), so fold the bottom inset in here. */}
           <View style={{ paddingBottom: insets.bottom }}>
+            {alone ? (
+              <View className="mx-4 mb-2 flex-row items-center gap-3 rounded-2xl bg-elevated-light py-2.5 pl-4 pr-2.5 dark:bg-elevated-dark">
+                <Text className="flex-1 text-[13px] leading-[18px] text-ink2-light dark:text-ink2-dark">
+                  {t('room.onlyYou')}
+                  {waiting.length > 0
+                    ? ` ${t('room.waiting', { names: inviteeNames(waiting) })}`
+                    : ''}
+                </Text>
+                <PrimaryButton
+                  label={t('invite.add')}
+                  size="sm"
+                  variant="secondary"
+                  onPress={() => setInviteOpen(true)}
+                />
+              </View>
+            ) : null}
             <MessageInput
               onTyping={extras.notifyTyping}
               onSend={handleSend}
@@ -433,7 +459,24 @@ export default function ChatRoomScreen() {
         event={event}
         open={membersOpen}
         viewerId={viewerId}
+        waiting={waiting}
+        onInvite={
+          canInvite
+            ? () => {
+                setMembersOpen(false);
+                setInviteOpen(true);
+              }
+            : undefined
+        }
         onClose={() => setMembersOpen(false)}
+      />
+
+      <InviteSheet
+        open={inviteOpen}
+        event={event}
+        viewerId={viewerId}
+        onClose={() => setInviteOpen(false)}
+        onInvited={() => void reloadInvitees()}
       />
 
       <PollComposerSheet

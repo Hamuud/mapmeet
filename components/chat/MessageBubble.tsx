@@ -17,6 +17,7 @@ import { PrimaryButton } from '@/components/ui/PrimaryButton';
 import { Icon } from '@/components/ui/Icon';
 import { Avatar } from '@/components/ui/Avatar';
 import { VerifiedBadge } from '@/components/ui/VerifiedBadge';
+import { useEventsStore } from '@/store/events.store';
 import { invitesService, type InvitePreview } from '@/services/invites.service';
 import { formatEventDate, formatEventTime } from '@/utils/format';
 import type { MessageWithSender, PollDetails } from '@/types';
@@ -360,7 +361,7 @@ export function MessageBubble({
             📍 {message.latitude?.toFixed(5)}, {message.longitude?.toFixed(5)}
           </Text>
         ) : message.type === 'invite' && message.event_invite_token ? (
-          <InviteCard token={message.event_invite_token} isOwn={false} />
+          <InviteCard token={message.event_invite_token} mine={isOwn} />
         ) : message.type === 'poll' && message.poll ? (
           <PollCard
             poll={message.poll}
@@ -508,11 +509,16 @@ export function MessageBubble({
  *  token, then lets the recipient accept in place — accepting joins the
  *  event and drops them into its chat. Expired or revoked tokens degrade
  *  to a plain "invite unavailable" line rather than a broken card. */
-function InviteCard({ token, isOwn }: { token: string; isOwn: boolean }) {
+function InviteCard({ token, mine }: { token: string; mine: boolean }) {
   const t = useT();
+  const focusEvent = useEventsStore((s) => s.focusEvent);
+  const selectEvent = useEventsStore((s) => s.selectEvent);
   const [preview, setPreview] = useState<InvitePreview | null>(null);
   const [state, setState] = useState<'loading' | 'ready' | 'gone'>('loading');
   const [joining, setJoining] = useState(false);
+  const joined = useEventsStore((s) =>
+    s.events.some((e) => e.id === preview?.event_id && e.is_joined),
+  );
 
   useEffect(() => {
     let cancelled = false;
@@ -546,6 +552,12 @@ function InviteCard({ token, isOwn }: { token: string; isOwn: boolean }) {
 
   const expired = preview.expired;
 
+  const openEvent = () => {
+    focusEvent(preview.event_id);
+    selectEvent(preview.event_id);
+    router.navigate('/(tabs)/map');
+  };
+
   const handleAccept = async () => {
     if (joining || expired) return;
     setJoining(true);
@@ -568,21 +580,13 @@ function InviteCard({ token, isOwn }: { token: string; isOwn: boolean }) {
         </View>
         <View className="flex-1">
           <Text
-            className={
-              isOwn
-                ? 'text-[14px] font-bold text-surface-light dark:text-surface-dark'
-                : 'text-[14px] font-bold text-text-light dark:text-text-dark'
-            }
+            className="text-[14px] font-bold text-text-light dark:text-text-dark"
             numberOfLines={2}
           >
             {preview.event_title}
           </Text>
           <Text
-            className={
-              isOwn
-                ? 'text-[11px] text-surface-light/70 dark:text-surface-dark/70'
-                : 'text-[12px] text-muted-light dark:text-muted-dark'
-            }
+            className="text-[12px] text-muted-light dark:text-muted-dark"
             numberOfLines={1}
           >
             {formatEventDate(preview.event_date)} ·{' '}
@@ -593,30 +597,53 @@ function InviteCard({ token, isOwn }: { token: string; isOwn: boolean }) {
 
       {preview.event_address ? (
         <Text
-          className={
-            isOwn
-              ? 'text-[11px] text-surface-light/70 dark:text-surface-dark/70'
-              : 'text-[12px] text-muted-light dark:text-muted-dark'
-          }
+          className="text-[12px] text-muted-light dark:text-muted-dark"
           numberOfLines={1}
         >
           📍 {preview.event_address}
         </Text>
       ) : null}
 
-      <PrimaryButton
-        label={
-          expired
-            ? t('bubble.inviteExpired')
-            : joining
-              ? t('bubble.joining')
-              : t('bubble.acceptInvite')
-        }
-        size="sm"
-        disabled={expired || joining}
-        onPress={handleAccept}
-        fullWidth
-      />
+      {/* Your own invitation has nothing to accept: it says what it is and
+          leads back to the event. */}
+      {mine ? (
+        <>
+          <Text className="text-[12px] text-ink2-light dark:text-ink2-dark">
+            {t('bubble.inviteSent')}
+          </Text>
+          <PrimaryButton
+            label={t('bubble.openEvent')}
+            size="sm"
+            variant="secondary"
+            onPress={openEvent}
+            fullWidth
+          />
+        </>
+      ) : joined ? (
+        <PrimaryButton
+          label={t('bubble.openChat')}
+          size="sm"
+          variant="secondary"
+          onPress={() =>
+            router.navigate({ pathname: '/chat/[id]', params: { id: preview.event_id } })
+          }
+          fullWidth
+        />
+      ) : (
+        <PrimaryButton
+          label={
+            expired
+              ? t('bubble.inviteExpired')
+              : joining
+                ? t('bubble.joining')
+                : t('bubble.acceptInvite')
+          }
+          size="sm"
+          disabled={expired || joining}
+          onPress={handleAccept}
+          fullWidth
+        />
+      )}
     </View>
   );
 }

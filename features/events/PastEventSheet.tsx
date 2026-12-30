@@ -4,6 +4,7 @@ import { Icon } from '@/components/ui/Icon';
 import { Avatar } from '@/components/ui/Avatar';
 import { BottomSheet } from '@/components/ui/BottomSheet';
 import { useT } from '@/i18n';
+import { shownTags } from '@/utils/tags';
 import type { EventWithCreator } from '@/types';
 
 type Props = {
@@ -24,7 +25,7 @@ type Props = {
 export function PastEventSheet({ event, onClose }: Props) {
   const t = useT();
   const description = event?.description?.trim();
-  const tags = Array.isArray(event?.tags) ? event.tags : [];
+  const tags = shownTags(event?.tags);
 
   return (
     <BottomSheet open={!!event} onClose={onClose} heightPct={0.7} autoHeight>

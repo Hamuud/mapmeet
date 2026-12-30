@@ -66,6 +66,7 @@ export default function DmRoomScreen() {
   const [other, setOther] = useState<Profile | null>(null);
   const [dmId, setDmId] = useState<string | null>(null);
   const [messages, setMessages] = useState<MessageWithSender[]>([]);
+  const [loaded, setLoaded] = useState(false);
   const [friendship, setFriendship] = useState<FriendshipState>('none');
   const [replyingTo, setReplyingTo] = useState<MessageWithSender | null>(null);
   const [actionTarget, setActionTarget] = useState<MessageWithSender | null>(null);
@@ -84,6 +85,7 @@ export default function DmRoomScreen() {
 
   const refetch = useCallback(async (id: string) => {
     setMessages(await dmsService.listMessages(id));
+    setLoaded(true);
     void dmsService.markRead(id).catch(() => {});
   }, []);
 
@@ -378,6 +380,9 @@ export default function DmRoomScreen() {
               );
             }}
             ListEmptyComponent={
+              // An empty list and one still on its way are not the same
+              // thing: "Say hi" over an invitation looked like it was lost.
+              !loaded ? null : (
               <View className="flex-1" style={{ transform: [{ scaleY: -1 }] }}>
                 <EmptyState
                   emoji="👋"
@@ -389,6 +394,7 @@ export default function DmRoomScreen() {
                   }
                 />
               </View>
+              )
             }
           />
 
