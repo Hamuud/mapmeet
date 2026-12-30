@@ -3,7 +3,7 @@ import { Controller } from 'react-hook-form';
 import { Pressable, Text, View } from 'react-native';
 
 import { Icon } from '@/components/ui/Icon';
-import { DateTimeField } from '@/components/ui/DateTimeField';
+import { WhenPicker } from '@/components/events/WhenPicker';
 import { currentBcp47, useT, useTMaybe } from '@/i18n';
 import { formatEventTime } from '@/utils/format';
 import { isEventPast } from '@/utils/eventTime';
@@ -104,39 +104,15 @@ export function StepWhen({ form }: StepProps) {
         })}
       </View>
 
-      <View className="flex-row gap-3">
-        <View className="flex-1">
-          <Controller
-            control={control}
-            name="event_date"
-            render={({ field: { value, onChange } }) => (
-              <DateTimeField
-                mode="date"
-                min={isoDate(0)}
-                label={t('createEvent.dateOther')}
-                value={value}
-                onChange={onChange}
-                error={te(errors.event_date?.message)}
-              />
-            )}
-          />
-        </View>
-        <View className="flex-1">
-          <Controller
-            control={control}
-            name="event_time"
-            render={({ field: { value, onChange } }) => (
-              <DateTimeField
-                mode="time"
-                label={t('createEvent.startTime')}
-                value={value}
-                onChange={onChange}
-                error={te(errors.event_time?.message)}
-              />
-            )}
-          />
-        </View>
-      </View>
+      <WhenPicker
+        date={date}
+        time={time}
+        onDate={(v) => setValue('event_date', v, { shouldValidate: true })}
+        onTime={(v) => setValue('event_time', v, { shouldValidate: true })}
+        min={isoDate(0)}
+        dateError={te(errors.event_date?.message)}
+        timeError={te(errors.event_time?.message)}
+      />
 
       <View
         accessibilityLiveRegion="polite"

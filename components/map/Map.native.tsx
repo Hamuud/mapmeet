@@ -112,7 +112,17 @@ export const Map = forwardRef<MapRef, MapProps>(function Map(
     [initialCenter],
   );
 
-  const clusters = useCluster(events, region);
+  // The selected event is never folded into a cluster: whoever opened it
+  // has to be able to see which pin it is.
+  const selectedEvent = useMemo(
+    () => events.find((e) => e.id === selectedEventId) ?? null,
+    [events, selectedEventId],
+  );
+  const others = useMemo(
+    () => (selectedEvent ? events.filter((e) => e !== selectedEvent) : events),
+    [events, selectedEvent],
+  );
+  const clusters = useCluster(others, region);
 
   return (
     <MapView
@@ -178,11 +188,24 @@ export const Map = forwardRef<MapRef, MapProps>(function Map(
             key={c.id}
             event={c.event}
             coordinate={c.coordinate}
-            selected={selectedEventId === c.event.id}
+            selected={false}
             onPress={onMarkerPress}
           />
         ),
       )}
+
+      {selectedEvent ? (
+        <EventMarker
+          key={`selected:${selectedEvent.id}`}
+          event={selectedEvent}
+          coordinate={{
+            latitude: selectedEvent.latitude,
+            longitude: selectedEvent.longitude,
+          }}
+          selected
+          onPress={onMarkerPress}
+        />
+      ) : null}
     </MapView>
   );
 });
@@ -214,6 +237,7 @@ function EventMarker({
       coordinate={coordinate}
       anchor={{ x: 0.5, y: 0.5 }}
       onPress={() => onPress?.(event.id)}
+      zIndex={selected ? 998 : undefined}
       tracksViewChanges={animated}
     >
       <MapMarker

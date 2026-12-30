@@ -108,7 +108,8 @@ function MyEventsBody() {
   useEffect(() => {
     if (tab !== 'nearby' || !coords) return;
     const dLat = radius / 111;
-    const dLng = radius / (111 * Math.max(0.01, Math.cos((coords.latitude * Math.PI) / 180)));
+    const dLng =
+      radius / (111 * Math.max(0.01, Math.cos((coords.latitude * Math.PI) / 180)));
     void syncViewport(
       {
         minLat: coords.latitude - dLat,
@@ -178,9 +179,7 @@ function MyEventsBody() {
   const past = useMemo(() => {
     if (!profile) return [];
     return valid
-      .filter(
-        (e) => (e.creator_id === profile.id || e.is_joined) && isEventPast(e, now),
-      )
+      .filter((e) => (e.creator_id === profile.id || e.is_joined) && isEventPast(e, now))
       .sort((a, b) =>
         `${b.event_date}T${b.event_time}`.localeCompare(
           `${a.event_date}T${a.event_time}`,
@@ -205,10 +204,7 @@ function MyEventsBody() {
       }
       patchEvent(event.id, {
         is_joined: !wasJoined,
-        participant_count: Math.max(
-          0,
-          event.participant_count + (wasJoined ? -1 : 1),
-        ),
+        participant_count: Math.max(0, event.participant_count + (wasJoined ? -1 : 1)),
       });
       try {
         if (wasJoined) await eventsService.leave(event.id, profile.id);
@@ -271,7 +267,10 @@ function MyEventsBody() {
   if (isGuest) return <GuestGate reason="events" />;
 
   return (
-    <SafeAreaView className="flex-1 bg-surface-light dark:bg-surface-dark" edges={['top']}>
+    <SafeAreaView
+      className="flex-1 bg-surface-light dark:bg-surface-dark"
+      edges={['top']}
+    >
       <ScreenColumn>
         <View className="flex-row items-center justify-between px-5 pt-2">
           <Text
@@ -379,25 +378,25 @@ function MyEventsBody() {
               )
             }
             renderItem={({ item }) => (
-              <View className="gap-2">
-                <EventCard
-                  event={item.event}
-                  distanceLabel={formatDistance(item.km)}
-                  onPress={() => openEvent(item.event.id)}
-                />
-                <View className="flex-row flex-wrap items-center gap-2">
-                  <JoinButton
-                    event={item.event}
-                    viewerId={profile?.id ?? null}
-                    onToggle={() => void handleJoinToggle(item.event)}
-                  />
-                  <ActionChip
-                    icon="location"
-                    label={t('events.viewOnMap')}
-                    onPress={() => openMapWithEvent(item.event.id)}
-                  />
-                </View>
-              </View>
+              <EventCard
+                event={item.event}
+                distanceLabel={formatDistance(item.km)}
+                onPress={() => openEvent(item.event.id)}
+                footer={
+                  <>
+                    <JoinButton
+                      event={item.event}
+                      viewerId={profile?.id ?? null}
+                      onToggle={() => void handleJoinToggle(item.event)}
+                    />
+                    <ActionChip
+                      icon="location"
+                      label={t('events.viewOnMap')}
+                      onPress={() => openMapWithEvent(item.event.id)}
+                    />
+                  </>
+                }
+              />
             )}
           />
         ) : (
@@ -454,76 +453,74 @@ function MyEventsBody() {
               />
             }
             renderItem={({ item }) => (
-              <View className="gap-2">
-                <EventCard
-                  event={item}
-                  // A finished event has nothing to show on the map — its
-                  // pin is gone — so it opens a recap instead of flying
-                  // the camera to an empty spot. The trailing glyph says
-                  // which of the two a tap will do.
-                  onPress={() =>
-                    tab === 'past' ? setPastEvent(item) : openEvent(item.id)
-                  }
-                  trailing={tab === 'past' ? <PastAffordance /> : undefined}
-                    status={tab === 'past' ? t('events.ended') : undefined}
-                />
-                {tab === 'created' ? (
-                  <View className="flex-row flex-wrap items-center gap-2">
-                    {/* The card itself opens the event on the map. */}
-                    <ActionChip
-                      icon="chatbubbles-outline"
-                      label={t('sheet.chat')}
-                      onPress={() => openChat(item.id)}
-                    />
-                    <ActionChip
-                      icon="create-outline"
-                      label={t('events.edit')}
-                      onPress={() => setEditEvent(item)}
-                    />
-                    <ActionChip
-                      icon="trash-outline"
-                      label={t('common.delete')}
-                      onPress={() => setPendingDelete(item)}
-                    />
-                  </View>
-                ) : tab === 'past' ? (
+              <EventCard
+                event={item}
+                // A finished event has nothing to show on the map — its
+                // pin is gone — so it opens a recap instead of flying
+                // the camera to an empty spot. The trailing glyph says
+                // which of the two a tap will do.
+                onPress={() => (tab === 'past' ? setPastEvent(item) : openEvent(item.id))}
+                trailing={tab === 'past' ? <PastAffordance /> : undefined}
+                status={tab === 'past' ? t('events.ended') : undefined}
+                footer={
+                  tab === 'created' ? (
+                    <>
+                      {/* The card itself opens the event on the map. */}
+                      <ActionChip
+                        icon="chatbubbles-outline"
+                        label={t('sheet.chat')}
+                        onPress={() => openChat(item.id)}
+                      />
+                      <ActionChip
+                        icon="create-outline"
+                        label={t('events.edit')}
+                        onPress={() => setEditEvent(item)}
+                      />
+                      <ActionChip
+                        icon="trash-outline"
+                        label={t('common.delete')}
+                        onPress={() => setPendingDelete(item)}
+                      />
+                    </>
+                  ) : tab === 'past' ? (
                     // Only your own can be deleted; the rest need no row.
                     profile && item.creator_id === profile.id ? (
-                      <View className="flex-row">
+                      <>
                         <ActionChip
                           icon="trash-outline"
                           label={t('common.delete')}
                           tone="danger"
                           onPress={() => setPendingDelete(item)}
                         />
-                      </View>
+                      </>
                     ) : null
                   ) : tab === 'saved' ? (
-                  // The saved list is where someone finally decides, so the
-                  // Join button belongs here rather than a map trip away.
-                  <View className="flex-row flex-wrap items-center gap-2">
-                    <JoinButton
-                      event={item}
-                      viewerId={profile?.id ?? null}
-                      onToggle={() => void handleJoinToggle(item)}
-                    />
-                    <ActionChip
-                      icon="bookmark"
-                      label={t('saved.remove')}
-                      onPress={() => void handleUnsave(item)}
-                    />
-                  </View>
-                ) : (
-                  <View className="flex-row items-center">
-                    {/* The card itself opens the event on the map. */}
-                    <ActionChip
-                      icon="chatbubbles-outline"
-                      label={t('sheet.chat')}
-                      onPress={() => openChat(item.id)}
-                    />
-                  </View>
-                )}
-              </View>
+                    // The saved list is where someone finally decides, so the
+                    // Join button belongs here rather than a map trip away.
+                    <>
+                      <JoinButton
+                        event={item}
+                        viewerId={profile?.id ?? null}
+                        onToggle={() => void handleJoinToggle(item)}
+                      />
+                      <ActionChip
+                        icon="bookmark"
+                        label={t('saved.remove')}
+                        onPress={() => void handleUnsave(item)}
+                      />
+                    </>
+                  ) : (
+                    <>
+                      {/* The card itself opens the event on the map. */}
+                      <ActionChip
+                        icon="chatbubbles-outline"
+                        label={t('sheet.chat')}
+                        onPress={() => openChat(item.id)}
+                      />
+                    </>
+                  )
+                }
+              />
             )}
           />
         )}
@@ -568,8 +565,7 @@ function JoinButton({
   const t = useT();
   const isCreator = !!viewerId && event.creator_id === viewerId;
   const isFull =
-    event.max_participants != null &&
-    event.participant_count >= event.max_participants;
+    event.max_participants != null && event.participant_count >= event.max_participants;
 
   if (isCreator) {
     return <StatusChip icon="star" label={t('events.hosting')} />;
@@ -609,17 +605,13 @@ function PastAffordance() {
 /** Same shape as ActionChip but inert — "Ended" states a fact about the
  *  event, it isn't something you can do. Rendering it as a Pressable
  *  that swallowed the tap made it look like a broken button. */
-function StatusChip({
-  icon,
-  label,
-}: {
-  icon: IconName;
-  label: string;
-}) {
+function StatusChip({ icon, label }: { icon: IconName; label: string }) {
   return (
     <View className="h-9 flex-row items-center gap-1.5 px-2">
       <Icon name={icon} size={16} tone="muted" />
-      <Text className="text-[13px] font-semibold text-muted-light dark:text-muted-dark">{label}</Text>
+      <Text className="text-[13px] font-semibold text-muted-light dark:text-muted-dark">
+        {label}
+      </Text>
     </View>
   );
 }
@@ -637,11 +629,7 @@ function ActionChip({ icon, label, onPress, tone = 'default' }: ActionChipProps)
       ].join(' ')}
       hitSlop={4}
     >
-      <Icon
-        name={icon}
-        size={16}
-        tone={isDanger ? 'danger' : 'text'}
-      />
+      <Icon name={icon} size={16} tone={isDanger ? 'danger' : 'text'} />
       <Text
         className={[
           'text-[13px] font-semibold',

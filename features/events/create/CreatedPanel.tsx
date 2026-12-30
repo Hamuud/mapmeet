@@ -50,7 +50,8 @@ export function CreatedPanel({
             {t('createEvent.doneTitle')}
           </Text>
           <Text className="text-center text-[15px] leading-5 text-ink2-light dark:text-ink2-dark">
-            {t(isPrivate ? 'createEvent.donePrivate' : 'createEvent.donePublic')}
+            {t(isPrivate ? 'createEvent.donePrivate' : 'createEvent.donePublic')}{' '}
+            {t('createEvent.doneWhere')}
           </Text>
         </View>
 

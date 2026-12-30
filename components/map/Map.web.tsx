@@ -524,6 +524,8 @@ export const Map = forwardRef<MapRef, MapProps>(function Map(
    *  newer sync pass while an older one is mid-await — the older pass
    *  must not mutate the DOM with stale geometry. */
   const clusterSyncTokenRef = useRef(0);
+  const selectedIdRef = useRef(selectedEventId);
+  selectedIdRef.current = selectedEventId;
   const userMarkerRef = useRef<maplibregl.Marker | null>(null);
   const pendingMarkerRef = useRef<maplibregl.Marker | null>(null);
   const onMarkerPressRef = useRef(onMarkerPress);
@@ -849,7 +851,9 @@ export const Map = forwardRef<MapRef, MapProps>(function Map(
         }
       }
       for (const [id, marker] of markersRef.current) {
-        marker.getElement().style.display = clusteredIds.has(id) ? 'none' : 'flex';
+        // The selected event keeps its own pin even inside a cluster.
+        marker.getElement().style.display =
+          clusteredIds.has(id) && id !== selectedIdRef.current ? 'none' : 'flex';
       }
     };
 

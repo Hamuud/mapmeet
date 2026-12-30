@@ -133,14 +133,18 @@ function MapScreenBody() {
       return;
     }
     const t = setTimeout(() => {
+      // With its card open, the lower part of a phone's map is covered:
+      // aim below the pin, so the pin ends up in the part you can see.
+      const covered = !isDesktop && selectedEventId === target.id;
+      const shift = covered ? 0.0065 * Math.cos((target.latitude * Math.PI) / 180) : 0;
       mapRef.current?.animateTo(
-        { latitude: target.latitude, longitude: target.longitude },
+        { latitude: target.latitude - shift, longitude: target.longitude },
         15,
       );
       focusEvent(null);
     }, 250);
     return () => clearTimeout(t);
-  }, [focusedEventId, events, focusEvent]);
+  }, [focusedEventId, events, focusEvent, selectedEventId, isDesktop]);
 
   // Hosting needs an identity; browsing does not. Guests get the map
   // and the previews, and meet the wall here.
@@ -325,12 +329,14 @@ function MapScreenBody() {
   /** From the finish screen: close, and fly to the new pin. A filter or a
    *  search that would hide it is cleared, because "see it on the map"
    *  must not end on a map without it. */
-  const showCreated = (id: string) => {
+  const showCreated = (id: string, openCard: boolean) => {
     closeCreate();
     if (!visibleEvents.some((e) => e.id === id)) {
       setQuery('');
       setFilter('all');
     }
+    // Its card says which event this is, even where several share a spot.
+    if (openCard) selectEvent(id);
     focusEvent(id);
   };
 
@@ -492,7 +498,7 @@ function MapScreenBody() {
                 {t('map.dropPinHint')}
               </Text>
             </GlassSurface>
-            <CreateFab onPress={openCreate} label={t('map.createEvent')} />
+            <CreateFab onPress={openCreate} label={t('events.new')} />
           </View>
         </>
       ) : (
@@ -511,7 +517,7 @@ function MapScreenBody() {
             }}
             accessibilityLabel={t('map.recenter')}
           />
-          <CreateFab onPress={openCreate} label={t('map.createEvent')} />
+          <CreateFab onPress={openCreate} label={t('events.new')} />
         </View>
       )}
 
@@ -542,7 +548,8 @@ function MapScreenBody() {
         pendingCoords={pendingCoords}
         onCoordsChange={setPendingCoords}
         onRequestPickLocation={armPickMode}
-        onViewEvent={showCreated}
+        onViewEvent={(id) => showCreated(id, true)}
+        onDone={(id) => showCreated(id, false)}
         onOpenChat={(id) => {
           closeCreate();
           router.navigate({ pathname: '/chat/[id]', params: { id } });
@@ -585,16 +592,18 @@ function MapScreenBody() {
   );
 }
 
-/** The app's one orange button. */
+/** The app's one orange button. It has words because a bare + didn't tell
+ *  first-time users what it adds. */
 function CreateFab({ onPress, label }: { onPress: () => void; label: string }) {
   return (
     <Pressable
       onPress={onPress}
       accessibilityRole="button"
       accessibilityLabel={label}
-      className="h-[58px] w-[58px] items-center justify-center rounded-full bg-accent-400 shadow-lg shadow-accent-400/40 active:opacity-80"
+      className="h-[56px] flex-row items-center justify-center gap-1.5 rounded-full bg-accent-500 pl-4 pr-5 shadow-lg shadow-black/30 active:opacity-80"
     >
-      <Icon name="add" size={30} tone="white" />
+      <Icon name="add" size={26} tone="white" />
+      <Text className="text-[17px] font-semibold text-white">{label}</Text>
     </Pressable>
   );
 }

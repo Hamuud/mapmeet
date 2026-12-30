@@ -18,7 +18,7 @@ import { TagsField } from '@/components/events/TagsField';
 import { Icon } from '@/components/ui/Icon';
 import { Toggle } from '@/components/ui/Toggle';
 import { BottomSheet, sheetKeyboardOffset } from '@/components/ui/BottomSheet';
-import { DateTimeField } from '@/components/ui/DateTimeField';
+import { WhenPicker } from '@/components/events/WhenPicker';
 import { Input } from '@/components/ui/Input';
 import { PrimaryButton } from '@/components/ui/PrimaryButton';
 import { useToast } from '@/components/ui/Toast';
@@ -252,38 +252,18 @@ export function EditEventSheet({ event, open, onClose }: Props) {
             </View>
           ) : null}
 
-          <View className="flex-row gap-3">
-            <View className="flex-1">
-              <Controller
-                control={control}
-                name="event_date"
-                render={({ field: { value, onChange } }) => (
-                  <DateTimeField
-                    mode="date"
-                    label={t('createEvent.date')}
-                    value={value}
-                    onChange={onChange}
-                    error={te(errors.event_date?.message)}
-                  />
-                )}
-              />
-            </View>
-            <View className="flex-1">
-              <Controller
-                control={control}
-                name="event_time"
-                render={({ field: { value, onChange } }) => (
-                  <DateTimeField
-                    mode="time"
-                    label={t('createEvent.time')}
-                    value={value}
-                    onChange={onChange}
-                    error={te(errors.event_time?.message)}
-                  />
-                )}
-              />
-            </View>
-          </View>
+          <WhenPicker
+            date={watch('event_date')}
+            time={watch('event_time')}
+            onDate={(v) =>
+              setValue('event_date', v, { shouldDirty: true, shouldValidate: true })
+            }
+            onTime={(v) =>
+              setValue('event_time', v, { shouldDirty: true, shouldValidate: true })
+            }
+            dateError={te(errors.event_date?.message)}
+            timeError={te(errors.event_time?.message)}
+          />
 
           <Controller
             control={control}

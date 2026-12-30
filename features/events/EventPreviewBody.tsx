@@ -37,6 +37,7 @@ import type { EventWithCreator, LatLng } from '@/types';
 
 import { ReportSheet } from '@/features/moderation/ReportSheet';
 import { isEventLive } from '@/utils/eventTime';
+import { isJustMe } from '@/utils/going';
 import { AttendeesSheet } from './AttendeesSheet';
 import { InviteSheet } from './InviteSheet';
 import { TellFriendSheet } from './TellFriendSheet';
@@ -52,6 +53,8 @@ type Props = {
   /** Members only: jump straight into the event's group chat. Omitted
    *  by callers already inside the chat (the pinned-event sheet). */
   onOpenChat?: (event: EventWithCreator) => void;
+  /** Shows a close button, where the container has none of its own. */
+  onClose?: () => void;
   /** Called after a successful DB deletion so parent can refresh
    *  local state / close the peek. Delete confirmation lives with the
    *  parent (BottomSheet in the mobile case, panel header on desktop),
@@ -73,6 +76,7 @@ export function EventPreviewBody({
   onDelete,
   onViewHost,
   onOpenChat,
+  onClose,
 }: Props) {
   const t = useT();
   const toast = useToast();
@@ -359,7 +363,8 @@ export function EventPreviewBody({
                 )}
               />
             ) : null}
-            {distanceLabel ? (
+            {/* How far it is only helps someone deciding whether to go. */}
+            {distanceLabel && !isCreator ? (
               <Badge tone="neutral" label={t('preview.awayFrom', { d: distanceLabel })} />
             ) : null}
           </View>
@@ -381,15 +386,24 @@ export function EventPreviewBody({
             vertical space, and the actions below are already three deep.
             Hidden for the host (it's in their Created list) and for
             anything already over. */}
-        {!isCreator && !isPast ? (
-          <IconButton
-            icon={isSaved ? 'bookmark' : 'bookmark-outline'}
-            tone={isSaved ? 'brand' : 'text'}
-            selected={isSaved}
-            onPress={() => void handleToggleSaved()}
-            accessibilityLabel={isSaved ? t('saved.remove') : t('saved.add')}
-          />
-        ) : null}
+        <View className="gap-2 self-start">
+          {onClose ? (
+            <IconButton
+              icon="close"
+              onPress={onClose}
+              accessibilityLabel={t('common.close')}
+            />
+          ) : null}
+          {!isCreator && !isPast ? (
+            <IconButton
+              icon={isSaved ? 'bookmark' : 'bookmark-outline'}
+              tone={isSaved ? 'brand' : 'text'}
+              selected={isSaved}
+              onPress={() => void handleToggleSaved()}
+              accessibilityLabel={isSaved ? t('saved.remove') : t('saved.add')}
+            />
+          ) : null}
+        </View>
       </View>
 
       {/* Venue — the searched address label, or a reverse-geocoded
@@ -431,6 +445,7 @@ export function EventPreviewBody({
       <AttendeesRow
         attendees={attendees}
         total={event.participant_count}
+        onlyMe={isJustMe(event)}
         loading={loadingAttendees}
         maxParticipants={event.max_participants}
         onPress={() => {
@@ -457,7 +472,11 @@ export function EventPreviewBody({
           {canInvite ? (
             <View style={{ flex: 1.6 }}>
               <PrimaryButton
-                label={t('invite.title')}
+                label={t(
+                  waiting.length > 0 || event.participant_count > 1
+                    ? 'createEvent.inviteMore'
+                    : 'invite.title',
+                )}
                 leftIcon={<Icon name="person-add-outline" size={16} tone="inverse" />}
                 onPress={() => setInviteOpen(true)}
                 fullWidth
@@ -584,14 +603,6 @@ export function EventPreviewBody({
           />
         ) : null}
 
-        {session && event.is_joined && !isPast ? (
-          <SheetAction
-            icon="shield-checkmark-outline"
-            label={t('sheet.tellFriend')}
-            onPress={() => setTellFriendOpen(true)}
-          />
-        ) : null}
-
         {/* Members have the big button above. */}
         {canInvite && !isMember ? (
           <SheetAction
@@ -683,6 +694,22 @@ export function EventPreviewBody({
         }}
         onCancel={() => setConfirmStopRepeat(false)}
       />
+
+      {/* A whole line rather than an icon: nobody could tell from two
+          words under a shield what it would send, or to whom. */}
+      {session && event.is_joined && !isPast ? (
+        <Pressable
+          onPress={() => setTellFriendOpen(true)}
+          accessibilityRole="button"
+          className="min-h-[48px] flex-row items-center gap-3 rounded-2xl bg-elevated-light px-4 active:opacity-70 dark:bg-elevated-dark"
+        >
+          <Icon name="shield-checkmark-outline" size={20} tone="muted" />
+          <Text className="flex-1 text-[15px] text-text-light dark:text-text-dark">
+            {t('tellFriend.action')}
+          </Text>
+          <Icon name="chevron-forward" size={16} tone="muted" />
+        </Pressable>
+      ) : null}
 
       {/* Reporting the event itself, not its host. One tap from the
           thing that is wrong, rather than a detour through the profile of
@@ -890,12 +917,15 @@ function DescriptionBlock({ text }: { text: string }) {
 function AttendeesRow({
   attendees,
   total,
+  onlyMe,
   loading,
   maxParticipants,
   onPress,
 }: {
   attendees: EventAttendee[];
   total: number;
+  /** The viewer is the one person going. */
+  onlyMe: boolean;
   loading: boolean;
   maxParticipants: number | null;
   onPress: () => void;
@@ -937,7 +967,9 @@ function AttendeesRow({
         <Text className="text-[15px] text-ink2-light dark:text-ink2-dark">
           {loading && attendees.length === 0
             ? t('common.loading')
-            : t('preview.going', { count: total })}
+            : onlyMe
+              ? t('preview.onlyYou')
+              : t('preview.going', { count: total })}
           {maxParticipants ? t('preview.cap', { n: maxParticipants }) : ''}
         </Text>
         <Icon name="chevron-forward" size={16} tone="muted" />

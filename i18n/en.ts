@@ -249,7 +249,6 @@ export const en = {
   'map.tapToPin': 'Tap the map to pin the event',
   'map.newEventHere': 'New event here',
   'map.dropPinHint': 'Drop a pin to create',
-  'map.createEvent': 'Create event',
   'map.recenter': 'Recenter',
 
   // ── Events tab ────────────────────────────────────────────────────
@@ -298,9 +297,9 @@ export const en = {
 
   // ── Compact action row on the event sheet ─────────────────────────
   'sheet.calendar': 'Calendar',
-  'sheet.tellFriend': 'Safety message',
   'sheet.share': 'Share',
   'sheet.chat': 'Chat',
+  'preview.onlyYou': 'Just you so far',
   'sheet.tickets': 'Tickets',
   'sheet.host': 'Host',
 
@@ -309,7 +308,7 @@ export const en = {
   'checkin.arrived': 'You checked in',
   'checkin.done': 'Checked in — the chat knows you arrived.',
   'checkin.failed': 'Could not check in. Try again.',
-  'tellFriend.action': 'Tell a friend where I am',
+  'tellFriend.action': 'Let a friend know where you\'ll be',
   'tellFriend.title': 'Tell a friend',
   'tellFriend.subtitle': 'Send someone the details and when you expect to be back. They get an ordinary message — nothing is shared with anyone else.',
   'tellFriend.backBy': 'Back by',
@@ -513,7 +512,6 @@ export const en = {
   'createEvent.stepReview': 'Check',
   'createEvent.whatTitle': 'What are you planning?',
   'createEvent.pickEmoji': 'Pick an emoji for it',
-  'createEvent.dateOther': 'Date',
   'createEvent.startTime': 'Start time',
   'createEvent.pastBlocked': 'This time has already passed. Choose a later one.',
   'createEvent.noPlace': 'No place yet',
@@ -533,7 +531,7 @@ export const en = {
   'createEvent.privateTitle': 'Only people I invite',
   'createEvent.privateBody': 'Nobody else sees it.',
   'createEvent.inviteFriends': 'Invite friends (optional)',
-  'createEvent.inviteWhen': 'They get the invitation in Chat as soon as you create the event.',
+  'createEvent.inviteWhen': 'They get the invitation as a message from you, as soon as you create the event.',
   'createEvent.inviteLater': 'You can also invite people later, from the event.',
   'createEvent.reviewTitle': 'Check your event',
   'createEvent.reviewHint': 'It isn\'t created yet. Tap anything to change it.',
@@ -549,6 +547,7 @@ export const en = {
   'createEvent.doneTitle': 'Your event is ready',
   'createEvent.donePublic': "It's on the map, and anyone can join.",
   'createEvent.donePrivate': 'Only you and the people you invite can see it.',
+  'createEvent.doneWhere': 'You can always find it under Events.',
   'createEvent.inviteSent': 'Invited',
   'createEvent.inviteFailed': 'Not sent',
   'createEvent.inviteNext':
@@ -561,7 +560,7 @@ export const en = {
   'createEvent.discard': 'Discard',
   'createEvent.keepEditing': 'Keep editing',
   'createEvent.pinPreview': 'This is how it looks on the map',
-  'createEvent.pinPreviewPrivate': 'Your pin on the map. The lock means private.',
+  'createEvent.pinPreviewPrivate': 'Your pin. Strangers won\'t see it.',
   'createEvent.today': 'Today',
   'createEvent.tomorrow': 'Tomorrow',
   'createEvent.startsAt': '{date} at {time}',
@@ -676,7 +675,7 @@ export const en = {
   'emoji.pick': 'Pick {emoji}',
   'emoji.more': 'More emoji',
   'emoji.typeOwn': 'Or type your own',
-  'address.searchPlaceholder': 'Search address',
+  'address.searchPlaceholder': 'Place or address',
   'address.clear': 'Clear',
   'address.noResults': 'Nothing found. Try adding the city, or choose on the map.',
   'address.failed': "Search isn't working right now. Choose on the map instead.",
@@ -686,9 +685,9 @@ export const en = {
   'tags.max': 'Up to 5 tags per event.',
   'tags.duplicate': "You've already added “{tag}”.",
   'tags.remove': 'Remove {tag}',
-  'tags.placeholderEmpty': 'e.g. coffee, кава, 咖啡',
+  'tags.placeholderEmpty': 'e.g. music, food, football',
   'tags.placeholderMore': 'Add another',
-  'tags.hint': 'Press space after each word to add it.',
+  'tags.hint': 'Words people can find it by. Press space after each one.',
   'card.unknownHost': 'Unknown',
 
   // ── Chat rooms ────────────────────────────────────────────────────
@@ -793,6 +792,7 @@ export const en = {
   'invite.byLink': 'Invite with a link',
   'invite.searchPlaceholder': 'Name or @username',
   'invite.add': 'Invite',
+  'invite.addMore': 'Invite more',
   'invite.added': 'Added',
   'invite.sent': 'Invited',
   'invite.joined': 'Going',

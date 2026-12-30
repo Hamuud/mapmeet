@@ -2,9 +2,10 @@ import DateTimePicker from '@react-native-community/datetimepicker';
 import { useState } from 'react';
 import { Platform, Pressable, Text, View } from 'react-native';
 
-import { currentBcp47, useT } from '@/i18n';
+import { useT } from '@/i18n';
 import { useThemeColors } from '@/hooks/useThemeColors';
 import { Icon } from '@/components/ui/Icon';
+import { displayPart, fromDate, toDate } from '@/utils/dateParts';
 
 export type DateTimeFieldProps = {
   mode: 'date' | 'time';
@@ -15,34 +16,6 @@ export type DateTimeFieldProps = {
   min?: string;
   error?: string;
 };
-
-function toDate(mode: 'date' | 'time', value: string): Date {
-  if (mode === 'date') {
-    const [y, m, d] = value.split('-').map(Number);
-    if (!y || !m || !d) return new Date();
-    return new Date(y, m - 1, d);
-  }
-  const [h, mi] = value.split(':').map(Number);
-  const d = new Date();
-  d.setHours(h ?? 0, mi ?? 0, 0, 0);
-  return d;
-}
-
-function serialize(mode: 'date' | 'time', d: Date): string {
-  if (mode === 'date') {
-    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(
-      d.getDate(),
-    ).padStart(2, '0')}`;
-  }
-  return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
-}
-
-function display(mode: 'date' | 'time', value: string): string {
-  const d = toDate(mode, value);
-  return mode === 'date'
-    ? d.toLocaleDateString(currentBcp47(), { weekday: 'short', month: 'short', day: 'numeric' })
-    : d.toLocaleTimeString(currentBcp47(), { hour: 'numeric', minute: '2-digit' });
-}
 
 /** iOS draws its own compact control, so there the control is the field.
  *  Android shows the value and opens the system dialog on tap. */
@@ -55,7 +28,7 @@ export function DateTimeField({ mode, label, value, onChange, min, error }: Date
 
   const picker = (
     <DateTimePicker
-      value={toDate(mode, value || serialize(mode, new Date()))}
+      value={toDate(mode, value || fromDate(mode, new Date()))}
       mode={mode}
       minimumDate={mode === 'date' && min ? toDate('date', min) : undefined}
       display={ios ? 'compact' : 'default'}
@@ -63,7 +36,7 @@ export function DateTimeField({ mode, label, value, onChange, min, error }: Date
       accessibilityLabel={label}
       onChange={(_, d) => {
         if (!ios) setOpen(false);
-        if (d) onChange(serialize(mode, d));
+        if (d) onChange(fromDate(mode, d));
       }}
     />
   );
@@ -95,7 +68,7 @@ export function DateTimeField({ mode, label, value, onChange, min, error }: Date
       ) : (
         <Pressable onPress={() => setOpen(true)} className={`${box} px-4`}>
           <Text className="text-base text-text-light dark:text-text-dark">
-            {value ? display(mode, value) : empty}
+            {value ? displayPart(mode, value) : empty}
           </Text>
         </Pressable>
       )}

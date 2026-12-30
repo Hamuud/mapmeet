@@ -59,8 +59,10 @@ type Props = {
   onCoordsChange: (coords: LatLng | null) => void;
   /** Close the sheet and put the map in "next tap places the pin" mode. */
   onRequestPickLocation: () => void;
-  /** From the finish screen: show the new event on the map. */
+  /** From the finish screen: open the new event on the map. */
   onViewEvent: (eventId: string) => void;
+  /** The finish screen was closed: just leave the map at the new pin. */
+  onDone: (eventId: string) => void;
   /** From the finish screen: go to the new event's chat. */
   onOpenChat: (eventId: string) => void;
 };
@@ -127,6 +129,7 @@ export function CreateEventSheet({
   onCoordsChange,
   onRequestPickLocation,
   onViewEvent,
+  onDone,
   onOpenChat,
 }: Props) {
   const t = useT();
@@ -312,7 +315,7 @@ export function CreateEventSheet({
     if (isSubmitting) return;
     Keyboard.dismiss();
     if (created) {
-      onViewEvent(created.event.id);
+      onDone(created.event.id);
       return;
     }
     if (getValues('title').trim()) {
@@ -434,11 +437,19 @@ export function CreateEventSheet({
               <Text className="text-[17px] font-semibold text-text-light dark:text-text-dark">
                 {created ? '' : t('createEvent.title')}
               </Text>
-              <IconButton
-                icon="close"
-                onPress={requestClose}
-                accessibilityLabel={t('common.close')}
-              />
+              {created ? (
+                <PrimaryButton
+                  label={t('common.done')}
+                  variant="ghost"
+                  onPress={requestClose}
+                />
+              ) : (
+                <IconButton
+                  icon="close"
+                  onPress={requestClose}
+                  accessibilityLabel={t('common.close')}
+                />
+              )}
             </View>
 
             {atLimit || created ? null : (

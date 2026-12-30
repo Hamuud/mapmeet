@@ -67,6 +67,7 @@ export function EventPreviewSheet({
             onDelete={() => setConfirmDelete(true)}
             onViewHost={onViewHost}
             onOpenChat={onOpenChat}
+            onClose={onClose}
           />
         ) : null}
       </BottomSheet>

@@ -111,7 +111,11 @@ export function FriendPicker({ friends, stateOf, onPress, mode = 'select' }: Pro
               friend={f}
               state={stateOf(f)}
               mode={mode}
-              onPress={() => onPress(f)}
+              onPress={() => {
+                onPress(f);
+                // Found and picked: the search has done its job.
+                if (mode === 'select') setQuery('');
+              }}
             />
           ))}
         </View>

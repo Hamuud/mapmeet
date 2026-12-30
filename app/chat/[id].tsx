@@ -46,6 +46,7 @@ import { useModerationStore } from '@/store/moderation.store';
 import { usePreferencesStore } from '@/store/preferences.store';
 import { isEventPast } from '@/utils/eventTime';
 import { formatEventDate, formatEventTime } from '@/utils/format';
+import { isJustMe } from '@/utils/going';
 import { goBack } from '@/utils/nav';
 import type { EventWithCreator, MessageWithSender, PollDetails } from '@/types';
 
@@ -349,7 +350,7 @@ export default function ChatRoomScreen() {
                     : ''}
                 </Text>
                 <PrimaryButton
-                  label={t('invite.add')}
+                  label={t(waiting.length > 0 ? 'invite.addMore' : 'invite.add')}
                   size="sm"
                   variant="secondary"
                   onPress={() => setInviteOpen(true)}
@@ -379,11 +380,13 @@ export default function ChatRoomScreen() {
           onBack={() => goBack('/(tabs)/chat')}
           avatar={<GroupAvatar emoji={event.emoji} size={34} radius={12} />}
           title={event.title}
-          subtitle={`${formatEventDate(event.event_date)} · ${formatEventTime(event.event_time)} · ${t(
-            'preview.going',
-            { count: event.participant_count },
-          )}${event.max_participants ? ` / ${event.max_participants}` : ''}`}
-          detail={venue}
+          subtitle={`${formatEventDate(event.event_date)} · ${formatEventTime(event.event_time)} · ${
+            isJustMe(event)
+              ? t('preview.onlyYou')
+              : t('preview.going', { count: event.participant_count })
+          }${event.max_participants ? ` / ${event.max_participants}` : ''}`}
+          // One narrow line: the first part names the place.
+          detail={venue?.split(',')[0]}
           onPressTitle={() => setEventOpen(true)}
           titleLabel={t('room.eventDetails')}
           onHeight={setHeaderHeight}

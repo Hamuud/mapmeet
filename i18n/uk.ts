@@ -250,7 +250,6 @@ export const uk: Record<TranslationKey, Phrase> = {
   'map.tapToPin': 'Торкніться карти, щоб позначити місце події',
   'map.newEventHere': 'Нова подія тут',
   'map.dropPinHint': 'Поставте позначку, щоб створити подію',
-  'map.createEvent': 'Створити подію',
   'map.recenter': 'Моє місце',
 
   // ── Events tab ────────────────────────────────────────────────────
@@ -299,9 +298,9 @@ export const uk: Record<TranslationKey, Phrase> = {
 
   // ── Compact action row on the event sheet ─────────────────────────
   'sheet.calendar': 'Календар',
-  'sheet.tellFriend': 'Повідомити близьких',
   'sheet.share': 'Поділитися',
   'sheet.chat': 'Чат',
+  'preview.onlyYou': 'Поки лише ви',
   'sheet.tickets': 'Квитки',
   'sheet.host': 'Організатор',
 
@@ -310,7 +309,7 @@ export const uk: Record<TranslationKey, Phrase> = {
   'checkin.arrived': 'Ви відмітилися',
   'checkin.done': 'Готово — у чаті знають, що ви на місці.',
   'checkin.failed': 'Не вдалося відмітитися. Спробуйте ще раз.',
-  'tellFriend.action': 'Сказати другові, де я',
+  'tellFriend.action': 'Повідомити друга, де ви будете',
   'tellFriend.title': 'Повідомити друга',
   'tellFriend.subtitle': 'Надішліть комусь деталі та час, коли плануєте повернутися. Це звичайне повідомлення — більше ніхто його не побачить.',
   'tellFriend.backBy': 'Повернуся до',
@@ -520,7 +519,6 @@ export const uk: Record<TranslationKey, Phrase> = {
   'createEvent.stepReview': 'Перевірка',
   'createEvent.whatTitle': 'Що плануєте?',
   'createEvent.pickEmoji': 'Оберіть емодзі',
-  'createEvent.dateOther': 'Дата',
   'createEvent.startTime': 'Початок',
   'createEvent.pastBlocked': 'Цей час уже минув. Оберіть пізніший.',
   'createEvent.noPlace': 'Місце ще не обрано',
@@ -540,7 +538,7 @@ export const uk: Record<TranslationKey, Phrase> = {
   'createEvent.privateTitle': 'Лише ті, кого я запрошу',
   'createEvent.privateBody': 'Більше ніхто її не бачить.',
   'createEvent.inviteFriends': 'Запросити друзів (необов’язково)',
-  'createEvent.inviteWhen': 'Запрошення надійде їм у чат, щойно ви створите подію.',
+  'createEvent.inviteWhen': 'Вони отримають запрошення як повідомлення від вас, щойно ви створите подію.',
   'createEvent.inviteLater': 'Запросити можна й пізніше, з картки події.',
   'createEvent.reviewTitle': 'Перевірте подію',
   'createEvent.reviewHint': 'Подію ще не створено. Натисніть на рядок, щоб змінити.',
@@ -556,6 +554,7 @@ export const uk: Record<TranslationKey, Phrase> = {
   'createEvent.doneTitle': 'Подію створено',
   'createEvent.donePublic': 'Вона на карті, приєднатися може будь-хто.',
   'createEvent.donePrivate': 'Її бачите лише ви та ті, кого ви запросите.',
+  'createEvent.doneWhere': 'Її завжди можна знайти на вкладці «Події».',
   'createEvent.inviteSent': 'Запрошено',
   'createEvent.inviteFailed': 'Не надіслано',
   'createEvent.inviteNext':
@@ -568,7 +567,7 @@ export const uk: Record<TranslationKey, Phrase> = {
   'createEvent.discard': 'Не створювати',
   'createEvent.keepEditing': 'Продовжити',
   'createEvent.pinPreview': 'Так це виглядає на карті',
-  'createEvent.pinPreviewPrivate': 'Ваша позначка на карті. Замок означає, що подія приватна.',
+  'createEvent.pinPreviewPrivate': 'Ваша позначка. Сторонні її не побачать.',
   'createEvent.today': 'Сьогодні',
   'createEvent.tomorrow': 'Завтра',
   'createEvent.startsAt': '{date} о {time}',
@@ -683,7 +682,7 @@ export const uk: Record<TranslationKey, Phrase> = {
   'emoji.pick': 'Обрати {emoji}',
   'emoji.more': 'Більше емодзі',
   'emoji.typeOwn': 'Або введіть своє',
-  'address.searchPlaceholder': 'Пошук адреси',
+  'address.searchPlaceholder': 'Місце або адреса',
   'address.clear': 'Очистити',
   'address.noResults': 'Нічого не знайдено. Додайте місто або оберіть на карті.',
   'address.failed': 'Пошук зараз не працює. Оберіть місце на карті.',
@@ -693,9 +692,9 @@ export const uk: Record<TranslationKey, Phrase> = {
   'tags.max': 'Не більше 5 тегів на подію.',
   'tags.duplicate': 'Тег «{tag}» уже додано.',
   'tags.remove': 'Прибрати {tag}',
-  'tags.placeholderEmpty': 'напр. кава, прогулянка, кіно',
+  'tags.placeholderEmpty': 'напр. музика, їжа, футбол',
   'tags.placeholderMore': 'Додати ще',
-  'tags.hint': 'Після кожного слова натисніть пробіл, щоб додати його.',
+  'tags.hint': 'Слова, за якими подію можна знайти. Після кожного натисніть пробіл.',
   'card.unknownHost': 'Невідомо',
 
   // ── Chat rooms ────────────────────────────────────────────────────
@@ -801,6 +800,7 @@ export const uk: Record<TranslationKey, Phrase> = {
   'invite.byLink': 'Запросити за посиланням',
   'invite.searchPlaceholder': 'Ім’я або @нік',
   'invite.add': 'Запросити',
+  'invite.addMore': 'Запросити ще',
   'invite.added': 'Додано',
   'invite.sent': 'Запрошено',
   'invite.joined': 'Іде',
