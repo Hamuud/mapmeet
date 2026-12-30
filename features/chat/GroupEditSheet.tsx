@@ -175,6 +175,8 @@ export function GroupEditSheet({
               <Pressable
                 key={e}
                 onPress={() => setEmoji(e)}
+                accessibilityRole="button"
+                accessibilityState={{ selected: e === emoji }}
                 accessibilityLabel={e}
                 className={[
                   'h-11 flex-1 items-center justify-center rounded-xl border',
@@ -201,7 +203,7 @@ export function GroupEditSheet({
               maxLength={64}
               autoCapitalize="none"
               autoCorrect={false}
-              className="text-lg text-text-light outline-none dark:text-text-dark"
+              className="text-[18px] text-text-light outline-none dark:text-text-dark"
             />
           </View>
         </View>

@@ -167,6 +167,8 @@ export default function SettingsScreen() {
               </View>
               <Pressable
                 onPress={() => router.navigate('/profile-edit')}
+                accessibilityRole="button"
+                hitSlop={8}
                 className="rounded-full bg-elevated-light px-3 py-1.5 dark:bg-elevated-dark"
               >
                 <Text className="text-xs font-semibold text-text-light dark:text-text-dark">
@@ -259,6 +261,8 @@ export default function SettingsScreen() {
                     <Pressable
                       key={opt}
                       onPress={() => setAppearance(opt)}
+                      accessibilityRole="button"
+                      accessibilityState={{ selected: appearance === opt }}
                       className={[
                         'h-8 justify-center rounded-full px-3',
                         appearance === opt
@@ -397,12 +401,14 @@ export default function SettingsScreen() {
                   setLocale(code);
                   setLangOpen(false);
                 }}
+                accessibilityRole="button"
+                accessibilityState={{ selected: active }}
                 accessibilityLabel={LOCALE_LABEL[code]}
                 className={[
                   'flex-row items-center justify-between rounded-2xl border px-4 py-3',
                   active
                     ? 'border-brand-500 bg-brand-500/10 dark:border-brand-300 dark:bg-brand-300/20'
-                    : 'border-border-light dark:border-border-dark',
+                    : 'border-transparent bg-elevated-light dark:bg-elevated-dark',
                 ].join(' ')}
               >
                 <Text className="text-[15px] font-semibold text-text-light dark:text-text-dark">
@@ -438,6 +444,8 @@ export default function SettingsScreen() {
                   setFavoriteReaction(emoji);
                   setReactionOpen(false);
                 }}
+                accessibilityRole="button"
+                accessibilityState={{ selected: emoji === favoriteReaction }}
                 className={[
                   'h-12 w-12 items-center justify-center rounded-full border',
                   active
@@ -475,6 +483,8 @@ export default function SettingsScreen() {
                   setSearchRadiusKm(r);
                   setRadiusOpen(false);
                 }}
+                accessibilityRole="button"
+                accessibilityState={{ selected: active }}
                 className={[
                   'rounded-full border px-4 py-2',
                   active
@@ -593,6 +603,7 @@ function SettingsRow({
   return (
     <Pressable
       onPress={onPress}
+      accessibilityRole="button"
       android_ripple={{ color: 'rgba(0,0,0,0.05)' }}
       style={({ pressed }) => (Platform.OS === 'ios' && pressed ? { opacity: 0.7 } : null)}
     >

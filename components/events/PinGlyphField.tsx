@@ -103,7 +103,7 @@ export function PinGlyphField({ value, onChange }: Props) {
               // several UTF-16 units and must not be chopped mid-pair.
               maxLength={16}
               accessibilityLabel={t('pinStyle.addGlyph')}
-              className="text-lg text-text-light outline-none dark:text-text-dark"
+              className="text-[18px] text-text-light outline-none dark:text-text-dark"
             />
           </View>
 

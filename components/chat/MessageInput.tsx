@@ -144,6 +144,7 @@ export function MessageInput({
           </Text>
           <Pressable
             onPress={onCancelVoice}
+            accessibilityRole="button"
             accessibilityLabel={t('input.cancelRecording')}
             className="h-11 w-11 items-center justify-center rounded-full bg-panel-light active:opacity-60 dark:bg-panel-dark"
           >
@@ -151,6 +152,7 @@ export function MessageInput({
           </Pressable>
           <Pressable
             onPress={onFinishVoice}
+            accessibilityRole="button"
             accessibilityLabel={t('input.sendVoice')}
             className="h-11 w-11 items-center justify-center rounded-full bg-brand-500 active:opacity-80 dark:bg-brand-450"
           >
@@ -162,6 +164,7 @@ export function MessageInput({
           {plusAction ? (
             <Pressable
               onPress={plusAction}
+              accessibilityRole="button"
               accessibilityLabel={
                 !canAttach && onCreatePoll
                   ? t('input.createPoll')
@@ -209,6 +212,7 @@ export function MessageInput({
             <Pressable
               onPress={handleSend}
               disabled={sending}
+              accessibilityRole="button"
               accessibilityLabel={t('input.sendMessage')}
               className="h-11 w-11 items-center justify-center rounded-full bg-brand-500 active:opacity-80 dark:bg-brand-450"
             >
@@ -221,6 +225,7 @@ export function MessageInput({
           ) : (
             <Pressable
               onPress={onStartVoice}
+              accessibilityRole="button"
               accessibilityLabel={t('input.recordVoice')}
               className="h-11 w-11 items-center justify-center rounded-full bg-panel-light active:opacity-60 dark:bg-panel-dark"
             >

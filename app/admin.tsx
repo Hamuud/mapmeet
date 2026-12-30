@@ -405,7 +405,7 @@ export default function AdminScreen() {
                       onPress={() => void removeTag(target, tag)}
                       accessibilityRole="button"
                       accessibilityLabel={t('admin.removeTag', { tag })}
-                      className="flex-row items-center gap-1.5 rounded-xl border border-danger-light dark:border-danger-dark bg-panel-light px-3 py-2 active:opacity-70 dark:bg-panel-dark"
+                      className="flex-row items-center gap-1.5 rounded-xl bg-danger-light/10 px-3 py-2 active:opacity-70 dark:bg-danger-dark/15"
                     >
                       <Text className="text-[13px] font-semibold text-text-light dark:text-text-dark">
                         #{tag}

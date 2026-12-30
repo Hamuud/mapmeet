@@ -503,7 +503,7 @@ export default function GroupRoomScreen() {
                           numberOfLines={1}
                         >
                           {m.display_name}
-                          {m.id === viewerId ? ' (you)' : ''}
+                          {m.id === viewerId ? ` (${t('common.you').toLowerCase()})` : ''}
                         </Text>
                         {memberIsCreator ? (
                           <Icon name="star" size={12} tone="brand" />
@@ -515,13 +515,13 @@ export default function GroupRoomScreen() {
                     </View>
                   </Pressable>
                   {isCreator && !memberIsCreator ? (
-                    <Pressable
-                      onPress={() => setPendingRemove(m)}
-                      className="rounded-full border border-danger-light dark:border-danger-dark px-3 py-1.5 active:opacity-70"
+                    <PrimaryButton
+                      label={t('common.remove')}
+                      variant="destructive-outline"
+                      size="sm"
                       accessibilityLabel={t('group.removeMember', { name: m.display_name })}
-                    >
-                      <Text className="text-xs font-semibold text-danger-light dark:text-danger-dark">{t('common.remove')}</Text>
-                    </Pressable>
+                      onPress={() => setPendingRemove(m)}
+                    />
                   ) : null}
                 </View>
               );

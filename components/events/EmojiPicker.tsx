@@ -68,7 +68,7 @@ export function EmojiPicker({ value, onChange }: Props) {
             maxLength={64}
             autoCapitalize="none"
             autoCorrect={false}
-            className="h-12 rounded-xl border border-border-light bg-panel-light dark:border-border-dark dark:bg-panel-dark px-4 text-lg text-text-light outline-none dark:text-text-dark"
+            className="h-12 rounded-xl border border-border-light bg-panel-light dark:border-border-dark dark:bg-panel-dark px-4 text-[18px] text-text-light outline-none dark:text-text-dark"
           />
         </View>
       </View>
@@ -87,6 +87,8 @@ export function EmojiPicker({ value, onChange }: Props) {
                   ? 'border-brand-500 bg-brand-500/10 dark:border-brand-300 dark:bg-brand-300/20'
                   : 'border-transparent bg-elevated-light dark:bg-elevated-dark',
               ].join(' ')}
+              accessibilityRole="button"
+              accessibilityState={{ selected: active }}
               accessibilityLabel={t('emoji.pick', { emoji: item })}
             >
               <Text style={{ fontSize: 22 }}>{item}</Text>

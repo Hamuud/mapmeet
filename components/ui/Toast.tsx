@@ -71,7 +71,7 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
         <View
           pointerEvents="none"
           className="absolute inset-x-0 items-center px-4"
-          style={{ zIndex: 9999, top: insets.top + 8 }}
+          style={{ zIndex: 9999, top: insets.top + 60 }}
         >
           <Animated.View style={style} accessibilityLiveRegion="polite">
             <GlassSurface

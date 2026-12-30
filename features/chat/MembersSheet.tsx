@@ -6,6 +6,7 @@ import { useT } from '@/i18n';
 import { Icon } from '@/components/ui/Icon';
 import { Avatar } from '@/components/ui/Avatar';
 import { BottomSheet } from '@/components/ui/BottomSheet';
+import { PrimaryButton } from '@/components/ui/PrimaryButton';
 import { ConfirmationDialog } from '@/components/ui/ConfirmationDialog';
 import { useToast } from '@/components/ui/Toast';
 import { eventsService } from '@/services/events.service';
@@ -105,12 +106,13 @@ export function MembersSheet({ event, open, viewerId, onClose }: Props) {
                   </View>
                 </Pressable>
                 {isHost && !memberIsHost ? (
-                  <Pressable
+                  <PrimaryButton
+                    label={t('common.remove')}
+                    variant="destructive-outline"
+                    size="sm"
+                    accessibilityLabel={t('group.removeMember', { name: m.display_name })}
                     onPress={() => setPendingRemove(m)}
-                    className="rounded-full border border-danger-light dark:border-danger-dark px-3 py-1.5"
-                  >
-                    <Text className="text-xs font-semibold text-danger-light dark:text-danger-dark">{t('common.remove')}</Text>
-                  </Pressable>
+                  />
                 ) : null}
               </View>
             );
