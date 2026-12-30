@@ -146,7 +146,8 @@ function FriendRow({
   const on = state === 'selected';
   const settled = state === 'sent' || state === 'joined';
   const label = {
-    idle: t('invite.add'),
+    // Nothing is sent by picking, so the button must not say it is.
+    idle: t(mode === 'send' ? 'invite.add' : 'createEvent.add'),
     selected: t('invite.added'),
     sending: t('invite.add'),
     sent: t('invite.sent'),

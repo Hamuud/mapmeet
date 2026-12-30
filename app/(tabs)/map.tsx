@@ -321,7 +321,11 @@ function MapScreenBody() {
     setCreateOpen(true);
   };
 
+  // Started from the + on My events, so that is where it ends as well.
+  const fromList = useRef(false);
+
   const openCreate = () => {
+    fromList.current = false;
     // Close any other overlay first so we never end up with two sheets
     // fighting for the same bottom position.
     selectEvent(null);
@@ -341,6 +345,7 @@ function MapScreenBody() {
     if (!createRequested) return;
     useEventsStore.getState().requestCreate(false);
     openCreate();
+    fromList.current = true;
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [createRequested]);
 
@@ -348,6 +353,23 @@ function MapScreenBody() {
     setCreateOpen(false);
     setPendingCoords(null);
     setPickMode(false);
+  };
+
+  const cancelCreate = () => {
+    closeCreate();
+    if (fromList.current) router.navigate('/(tabs)/events');
+  };
+
+  /** From the finish screen: back to wherever creating was started. */
+  const leaveCreated = (id: string, openCard: boolean) => {
+    if (!fromList.current) {
+      showCreated(id, openCard);
+      return;
+    }
+    closeCreate();
+    setNewEventId(id);
+    useEventsStore.getState().showInList({ id, open: openCard });
+    router.navigate('/(tabs)/events');
   };
 
   /** From the finish screen: close, and fly to the new pin. A filter or a
@@ -574,16 +596,20 @@ function MapScreenBody() {
 
       <CreateEventSheet
         open={createOpen}
-        onClose={closeCreate}
+        onClose={cancelCreate}
         pendingCoords={pendingCoords}
         onCoordsChange={setPendingCoords}
         onRequestPickLocation={armPickMode}
         onViewEvent={(id) => showCreated(id, true)}
-        onDone={(id) => showCreated(id, false)}
+        onDone={(id) => leaveCreated(id, false)}
         onOpenChat={(id) => {
           // Back from the chat lands on the event, not on a bare map.
-          showCreated(id, true);
+          leaveCreated(id, true);
           router.navigate({ pathname: '/chat/[id]', params: { id } });
+        }}
+        onOpenInvitation={(id, username) => {
+          leaveCreated(id, true);
+          router.navigate({ pathname: '/dm/[username]', params: { username } });
         }}
       />
 

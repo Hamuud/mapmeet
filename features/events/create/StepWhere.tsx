@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type MutableRefObject } from 'react';
 import { ActivityIndicator, Text, View } from 'react-native';
 
 import { AddressField } from '@/components/events/AddressField';
@@ -20,6 +20,9 @@ type Props = StepProps & {
   onCoordsChange: (coords: LatLng | null) => void;
   /** Close the sheet and let the next map tap place the pin. */
   onRequestPickLocation: () => void;
+  /** Set while a search is unfinished; the sheet won't move on then, or
+   *  the event would quietly keep the earlier place. */
+  searchingRef: MutableRefObject<boolean>;
 };
 
 /** Close enough to call it "where you are now". */
@@ -30,7 +33,12 @@ const HERE_KM = 0.05;
  *  The chosen place comes first, named rather than given as coordinates,
  *  then the three ways to change it. "Choose on the map" is the one thing
  *  here that leaves the sheet; the map brings you back to this step. */
-export function StepWhere({ form, onCoordsChange, onRequestPickLocation }: Props) {
+export function StepWhere({
+  form,
+  onCoordsChange,
+  onRequestPickLocation,
+  searchingRef,
+}: Props) {
   const c = useThemeColors();
   const t = useT();
   const toast = useToast();
@@ -38,6 +46,7 @@ export function StepWhere({ form, onCoordsChange, onRequestPickLocation }: Props
   const { getValues, setValue, watch } = form;
   const [locating, setLocating] = useState(false);
   const [naming, setNaming] = useState(false);
+  const [searching, setSearching] = useState(false);
 
   const latitude = watch('latitude');
   const longitude = watch('longitude');
@@ -85,28 +94,36 @@ export function StepWhere({ form, onCoordsChange, onRequestPickLocation }: Props
 
       <View
         accessibilityLiveRegion="polite"
-        className="flex-row items-center gap-3 rounded-2xl bg-elevated-light p-4 dark:bg-elevated-dark"
+        className="min-h-[96px] flex-row items-center gap-3 rounded-2xl bg-elevated-light p-4 dark:bg-elevated-dark"
       >
         <Icon
-          name={hasPin ? 'location' : 'location-outline'}
+          name={searching ? 'search' : hasPin ? 'location' : 'location-outline'}
           size={24}
-          tone={hasPin ? 'accent' : 'muted'}
+          tone={hasPin && !searching ? 'accent' : 'muted'}
         />
         <View className="flex-1 gap-0.5">
           <Text className="text-[13px] text-ink2-light dark:text-ink2-dark">
-            {t(hasPin ? 'createEvent.placeChosen' : 'createEvent.noPlaceHint')}
+            {t(
+              searching
+                ? 'createEvent.placeSearching'
+                : hasPin
+                  ? 'createEvent.placeChosen'
+                  : 'createEvent.noPlaceHint',
+            )}
           </Text>
           <Text
             className="text-[17px] font-semibold leading-[22px] text-text-light dark:text-text-dark"
             numberOfLines={2}
           >
-            {!hasPin
-              ? t('createEvent.noPlace')
-              : (address ??
-                t(naming ? 'createEvent.findingAddress' : 'createEvent.pointOnMap'))}
+            {searching
+              ? t('createEvent.placePickOne')
+              : !hasPin
+                ? t('createEvent.noPlace')
+                : (address ??
+                  t(naming ? 'createEvent.findingAddress' : 'createEvent.pointOnMap'))}
           </Text>
-          {isHere ? (
-            <Text className="text-[13px] text-ink2-light dark:text-ink2-dark">
+          {isHere && !searching ? (
+            <Text className="text-[13px] leading-[18px] text-ink2-light dark:text-ink2-dark">
               {t('createEvent.placeIsHere')}
             </Text>
           ) : null}
@@ -120,7 +137,14 @@ export function StepWhere({ form, onCoordsChange, onRequestPickLocation }: Props
         <Text className="text-[13px] font-semibold text-ink2-light dark:text-ink2-dark">
           {t(hasPin ? 'createEvent.changePlace' : 'createEvent.choosePlace')}
         </Text>
-        <AddressField near={here} onSelect={(hit) => place(hit.coords, hit.label)} />
+        <AddressField
+          near={here}
+          onSelect={(hit) => place(hit.coords, hit.label)}
+          onSearching={(on) => {
+            searchingRef.current = on;
+            setSearching(on);
+          }}
+        />
         <PrimaryButton
           label={t('createEvent.pickOnMap')}
           variant="secondary"

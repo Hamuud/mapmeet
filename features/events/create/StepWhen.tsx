@@ -124,9 +124,9 @@ export function StepWhen({ form }: StepProps) {
         ].join(' ')}
       >
         <Icon
-          name={isPast ? 'alert-circle' : 'checkmark-circle'}
+          name={isPast ? 'alert-circle' : 'calendar'}
           size={22}
-          tone={isPast ? 'danger' : 'success'}
+          tone={isPast ? 'danger' : 'brand'}
         />
         <View className="flex-1 gap-0.5">
           <Text className="text-[15px] font-semibold text-text-light dark:text-text-dark">

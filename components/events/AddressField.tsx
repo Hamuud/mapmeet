@@ -13,13 +13,15 @@ type Props = {
   onSelect: (result: GeocodeResult) => void;
   /** Rank places around here first. */
   near?: LatLng | null;
+  /** True while there is text in the field, so nothing has been chosen. */
+  onSearching?: (on: boolean) => void;
 };
 
 type Status = 'idle' | 'searching' | 'found' | 'none' | 'failed';
 
 /** Place search. Type three letters, tap a match, and it bubbles up;
  *  the form owns the chosen place, so the field empties itself. */
-export function AddressField({ onSelect, near }: Props) {
+export function AddressField({ onSelect, near, onSearching }: Props) {
   const c = useThemeColors();
   const t = useT();
   const [query, setQuery] = useState('');
@@ -27,6 +29,14 @@ export function AddressField({ onSelect, near }: Props) {
   const [status, setStatus] = useState<Status>('idle');
   const nearRef = useRef(near);
   nearRef.current = near;
+
+  const searching = query.trim().length > 0;
+  const onSearchingRef = useRef(onSearching);
+  onSearchingRef.current = onSearching;
+  useEffect(() => {
+    onSearchingRef.current?.(searching);
+    return () => onSearchingRef.current?.(false);
+  }, [searching]);
 
   useEffect(() => {
     const trimmed = query.trim();

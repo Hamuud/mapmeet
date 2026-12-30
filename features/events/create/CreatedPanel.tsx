@@ -1,4 +1,4 @@
-import { ScrollView, Text, View } from 'react-native';
+import { Pressable, ScrollView, Text, View } from 'react-native';
 
 import { Avatar } from '@/components/ui/Avatar';
 import { Icon } from '@/components/ui/Icon';
@@ -15,6 +15,7 @@ type Props = {
   event: EventWithCreator;
   invites: SentInvite[];
   onOpenChat: () => void;
+  onOpenInvitation: (username: string) => void;
   onInvite: () => void;
   onViewOnMap: () => void;
 };
@@ -25,12 +26,14 @@ export function CreatedPanel({
   event,
   invites,
   onOpenChat,
+  onOpenInvitation,
   onInvite,
   onViewOnMap,
 }: Props) {
   const t = useT();
   const isPrivate = event.visibility === 'private';
-  const reached = invites.some((i) => i.ok);
+  const reached = invites.filter((i) => i.ok);
+  const only = reached.length === 1 ? reached[0]!.friend : null;
 
   return (
     <View className="flex-1">
@@ -117,10 +120,22 @@ export function CreatedPanel({
                 </Text>
               </View>
             ))}
-            {reached ? (
+            {reached.length > 0 ? (
               <Text className="mt-1 text-[13px] leading-[18px] text-ink2-light dark:text-ink2-dark">
                 {t('createEvent.inviteNext')}
               </Text>
+            ) : null}
+            {only ? (
+              <Pressable
+                onPress={() => onOpenInvitation(only.username)}
+                accessibilityRole="button"
+                hitSlop={8}
+                className="mt-1 self-start active:opacity-60"
+              >
+                <Text className="text-[13px] font-semibold leading-[18px] text-brand-500 dark:text-brand-300">
+                  {t('invite.whereItIs', { count: 1 })}
+                </Text>
+              </Pressable>
             ) : null}
           </View>
         ) : null}

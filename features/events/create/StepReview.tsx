@@ -162,23 +162,26 @@ export function StepReview({ form, invited, pendingTag, scrollRef, onJump }: Pro
             />
           </Extra>
 
-          <Extra
-            icon="pricetag-outline"
-            title={t('tags.label')}
-            value={v.tags.length > 0 ? v.tags.map((tag) => `#${tag}`).join(' ') : null}
-            open={open === 'tags'}
-            scrollRef={scrollRef}
-            onToggle={() => toggle('tags')}
-            divided
-          >
-            <TagsField
-              value={v.tags}
-              onChange={(next) => setValue('tags', next, { shouldValidate: true })}
-              error={te(errors.tags?.message)}
-              pendingRef={pendingTag}
-              labelled={false}
-            />
-          </Extra>
+          {/* Tags are for being found, and nobody can find a private event. */}
+          {isPrivate && v.tags.length === 0 ? null : (
+            <Extra
+              icon="pricetag-outline"
+              title={t('tags.label')}
+              value={v.tags.length > 0 ? v.tags.map((tag) => `#${tag}`).join(' ') : null}
+              open={open === 'tags'}
+              scrollRef={scrollRef}
+              onToggle={() => toggle('tags')}
+              divided
+            >
+              <TagsField
+                value={v.tags}
+                onChange={(next) => setValue('tags', next, { shouldValidate: true })}
+                error={te(errors.tags?.message)}
+                pendingRef={pendingTag}
+                labelled={false}
+              />
+            </Extra>
+          )}
 
           <Extra
             icon="people-outline"

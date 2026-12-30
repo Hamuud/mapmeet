@@ -65,6 +65,8 @@ type Props = {
   onDone: (eventId: string) => void;
   /** From the finish screen: go to the new event's chat. */
   onOpenChat: (eventId: string) => void;
+  /** From the finish screen: the private chat an invitation went to. */
+  onOpenInvitation: (eventId: string, username: string) => void;
 };
 
 /** A start people might really pick: the next full hour that is at least
@@ -131,6 +133,7 @@ export function CreateEventSheet({
   onViewEvent,
   onDone,
   onOpenChat,
+  onOpenInvitation,
 }: Props) {
   const t = useT();
   const toast = useToast();
@@ -157,6 +160,7 @@ export function CreateEventSheet({
   const [quota, setQuota] = useState<EventQuota | null>(null);
   const pickingRef = useRef(false);
   const pendingTag = useRef('');
+  const placeSearching = useRef(false);
   const scrollRef = useRef<ScrollView>(null);
   const { height: winHeight } = useWindowDimensions();
   const keepFieldVisible = useFocusedFieldVisible(scrollRef);
@@ -267,6 +271,10 @@ export function CreateEventSheet({
     // zod can't catch this: (0, 0) is a perfectly valid coordinate, so
     // "never picked a location" has to be checked by hand.
     if (current.id === 'where') {
+      if (placeSearching.current) {
+        toast.show(t('createEvent.finishSearch'), 'info');
+        return;
+      }
       const { latitude, longitude } = getValues();
       if (!latitude || !longitude) {
         toast.show(t('createEvent.pickLocationFirst'), 'error');
@@ -480,6 +488,9 @@ export function CreateEventSheet({
               event={created.event}
               invites={created.invites}
               onOpenChat={() => onOpenChat(created.event.id)}
+              onOpenInvitation={(username) =>
+                onOpenInvitation(created.event.id, username)
+              }
               onInvite={() => setInviteOpen(true)}
               onViewOnMap={() => onViewEvent(created.event.id)}
             />
@@ -521,6 +532,7 @@ export function CreateEventSheet({
                     form={form}
                     onCoordsChange={onCoordsChange}
                     onRequestPickLocation={requestPickLocation}
+                    searchingRef={placeSearching}
                   />
                 ) : null}
                 {current.id === 'who' ? (

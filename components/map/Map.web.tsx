@@ -284,6 +284,12 @@ function updateMarkerElement(
       : 'rgba(14,14,16,0.8)';
 }
 
+/** From the top of a pin down to the middle of its dot, which is the part
+ *  that has to be on the coordinate. */
+function pinOffset(selected: boolean): [number, number] {
+  return [0, -((selected ? TAG_SIZE_SELECTED : TAG_SIZE) + 4 + 3)];
+}
+
 function buildMarkerElement(
   seed: string,
   emoji: string,
@@ -724,6 +730,7 @@ export const Map = forwardRef<MapRef, MapProps>(function Map(
             event.visibility === 'private',
             pinStyle,
           );
+          existing.setOffset(pinOffset(isSelected));
           existing.setLngLat([event.longitude, event.latitude]);
           continue;
         }
@@ -735,8 +742,11 @@ export const Map = forwardRef<MapRef, MapProps>(function Map(
           pinStyle,
           () => onMarkerPressRef.current?.(event.id),
         );
-        // Center-anchored — the emoji dot IS the coord, not the tip of a pin.
-        const marker = new maplibregl.Marker({ element: el, anchor: 'center' })
+        const marker = new maplibregl.Marker({
+          element: el,
+          anchor: 'top',
+          offset: pinOffset(isSelected),
+        })
           .setLngLat([event.longitude, event.latitude])
           .addTo(map);
         markersRef.current.set(event.id, marker);
@@ -879,7 +889,8 @@ export const Map = forwardRef<MapRef, MapProps>(function Map(
     if (!pendingMarkerRef.current) {
       pendingMarkerRef.current = new maplibregl.Marker({
         element: buildPendingElement(),
-        anchor: 'center',
+        anchor: 'top',
+        offset: pinOffset(false),
       })
         .setLngLat([pendingCoords.longitude, pendingCoords.latitude])
         .addTo(map);

@@ -53,7 +53,7 @@ export function EventCard({
         </View>
 
         <View className="flex-1">
-          <View className="flex-row items-center gap-1.5">
+          <View className="flex-row flex-wrap items-center gap-1.5">
             <Text
               className="shrink text-[13px] font-semibold text-brand-500 dark:text-brand-300"
               numberOfLines={1}

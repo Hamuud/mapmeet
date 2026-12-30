@@ -24,7 +24,7 @@ type Props = StepProps & {
  *
  *  Nothing is sent from here. The event doesn't exist yet, so picking a
  *  friend is a choice you can still undo; the invitations go out with it,
- *  and the line under the list says so. */
+ *  and the line above the list says so before the first tap. */
 export function StepWho({
   form,
   audienceChosen,
@@ -74,6 +74,12 @@ export function StepWho({
         <Text className="text-[13px] font-semibold text-ink2-light dark:text-ink2-dark">
           {t('createEvent.inviteFriends')}
         </Text>
+        {/* Above the buttons, because it answers "does this send now?". */}
+        {friends && friends.length > 0 ? (
+          <Text className="-mt-1 text-[13px] leading-[18px] text-ink2-light dark:text-ink2-dark">
+            {t(invited.length > 0 ? 'createEvent.inviteWhen' : 'createEvent.inviteLater')}
+          </Text>
+        ) : null}
 
         {invited.length > 0 ? (
           <View className="flex-row flex-wrap gap-2">
@@ -100,12 +106,6 @@ export function StepWho({
           stateOf={(f) => (invitedIds.has(f.id) ? 'selected' : 'idle')}
           onPress={onToggleFriend}
         />
-
-        {friends && friends.length > 0 ? (
-          <Text className="text-[13px] leading-[18px] text-ink2-light dark:text-ink2-dark">
-            {t(invited.length > 0 ? 'createEvent.inviteWhen' : 'createEvent.inviteLater')}
-          </Text>
-        ) : null}
       </View>
     </View>
   );

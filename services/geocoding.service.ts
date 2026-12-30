@@ -1,4 +1,5 @@
 import type { LatLng } from '@/types';
+import { distanceKm } from '@/utils/distance';
 
 /** One match from the place search. */
 export type GeocodeResult = {
@@ -44,24 +45,57 @@ function shortLabel(displayName: string): string {
   return [name, ...rest.slice(0, 1)].join(', ').slice(0, MAX_LABEL);
 }
 
+type ReverseRow = {
+  display_name?: string;
+  name?: string;
+  address?: Record<string, string | undefined>;
+};
+
+/** "899 Market Street, South of Market". The street address wins over the
+ *  name of whatever shop is nearest, which may not be what was meant; a
+ *  place without a number, such as a park, goes by its name. */
+function pointLabel({ name, address: a }: ReverseRow): string | null {
+  if (!a) return null;
+  const main =
+    a.house_number && a.road ? `${a.house_number} ${a.road}` : name || a.road || null;
+  if (!main) return null;
+  const area = [a.neighbourhood, a.suburb, a.quarter, a.city, a.town, a.village].find(
+    (x) => x && x !== main,
+  );
+  return [main, area].filter(Boolean).join(', ').slice(0, MAX_LABEL);
+}
+
+/** The map data often holds a place twice, as a park and as a district,
+ *  say. Two rows that read the same leave nothing to choose by. */
+function withoutTwins(rows: GeocodeResult[]): GeocodeResult[] {
+  return rows.filter(
+    (row, i) =>
+      !rows
+        .slice(0, i)
+        .some(
+          (prev) => prev.label === row.label && distanceKm(prev.coords, row.coords) < 1,
+        ),
+  );
+}
+
 export const geocodingService = {
-  /** Coords → short venue label. zoom=17 answers at building/POI
-   *  granularity. */
+  /** Coords → short venue label. zoom=18 answers with the
+   *  building; one step out it is only the nearest big street. */
   async reverse(coords: LatLng, signal?: AbortSignal): Promise<string | null> {
     const key = `${coords.latitude.toFixed(5)},${coords.longitude.toFixed(5)}`;
     const known = nameByPoint.get(key);
     if (known) return known;
     const url =
-      `${NOMINATIM_REVERSE}?format=json&zoom=17` +
+      `${NOMINATIM_REVERSE}?format=json&zoom=18&addressdetails=1` +
       `&lat=${coords.latitude}&lon=${coords.longitude}`;
     const res = await fetch(url, {
       headers: { Accept: 'application/json', 'Accept-Language': 'en' },
       signal,
     });
     if (!res.ok) return null;
-    const row = (await res.json()) as { display_name?: string };
+    const row = (await res.json()) as ReverseRow;
     if (!row.display_name) return null;
-    const label = shortLabel(row.display_name);
+    const label = pointLabel(row) ?? shortLabel(row.display_name);
     nameByPoint.set(key, label);
     return label;
   },
@@ -94,7 +128,7 @@ export const geocodingService = {
       lat: string;
       lon: string;
     }>;
-    return rows.map((row) => {
+    const hits = rows.map((row) => {
       const { name, rest } = splitDisplayName(row.display_name);
       return {
         label: shortLabel(row.display_name),
@@ -103,5 +137,6 @@ export const geocodingService = {
         coords: { latitude: Number(row.lat), longitude: Number(row.lon) },
       };
     });
+    return withoutTwins(hits);
   },
 };

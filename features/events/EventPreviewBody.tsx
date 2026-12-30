@@ -352,9 +352,6 @@ export function EventPreviewBody({
               label={`${formatEventDate(event.event_date)} · ${formatEventTime(event.event_time)}`}
             />
             {isCreator ? <Badge tone="neutral" label={t('preview.hosting')} /> : null}
-            {event.visibility === 'private' ? (
-              <Badge tone="neutral" label={t('preview.private')} />
-            ) : null}
             {event.repeat_every ? (
               <Badge
                 tone="neutral"
@@ -433,6 +430,16 @@ export function EventPreviewBody({
             </Text>
           ) : null}
         </Pressable>
+      ) : null}
+
+      {/* A sentence, not a badge: "who can see this?" is the question. */}
+      {event.visibility === 'private' ? (
+        <View className="-mt-2 flex-row items-center gap-1.5">
+          <Icon name="lock-closed" size={16} tone="muted" />
+          <Text className="flex-1 text-[13px] text-ink2-light dark:text-ink2-dark">
+            {t(isCreator ? 'preview.privateHost' : 'preview.privateGuest')}
+          </Text>
+        </View>
       ) : null}
 
       {/* With one occurrence live at a time, the pattern is on the badge
@@ -522,7 +529,7 @@ export function EventPreviewBody({
           {onOpenChat ? (
             <View className="flex-1">
               <PrimaryButton
-                label={t('sheet.chat')}
+                label={t('preview.chat')}
                 variant="secondary"
                 leftIcon={<Icon name="chatbubbles-outline" size={16} tone="brand" />}
                 onPress={() => onOpenChat(event)}

@@ -97,7 +97,7 @@ export function TagsField({ value, onChange, error, labelled = true, pendingRef 
 
       <View
         className={[
-          'min-h-[48px] flex-row flex-wrap items-center gap-2 rounded-xl border px-4 py-2',
+          'min-h-[48px] flex-row flex-wrap content-center items-center gap-2 rounded-xl border px-4 py-2',
           'bg-panel-light dark:bg-panel-dark',
           error ? 'border-danger-light dark:border-danger-dark' : 'border-border-light dark:border-border-dark',
         ].join(' ')}

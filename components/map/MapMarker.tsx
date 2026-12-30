@@ -1,6 +1,6 @@
 import { Ionicons } from '@expo/vector-icons';
 import { useEffect, useMemo, useRef } from 'react';
-import { Animated, Easing, Text, View } from 'react-native';
+import { Animated, Easing, PixelRatio, Text, View } from 'react-native';
 
 import { Icon } from '@/components/ui/Icon';
 import {
@@ -34,6 +34,23 @@ type Props = {
 
 const TAG_SIZE = 44;
 const TAG_SIZE_SELECTED = 48;
+const DOT_SIZE = 6;
+const GAP = 4;
+/** Fixed, so the pin's height is known without measuring it. */
+const LABEL_HEIGHT = Math.round(18 * PixelRatio.getFontScale());
+
+/** Places a marker so its dot is on the coordinate. The map would centre
+ *  the whole thing, label included, and the dot landed below the finger.
+ *  Apple Maps reads `centerOffset`, Google Maps `anchor`. */
+export function pinPlacement(selected = false, labelled = true) {
+  const tag = selected ? TAG_SIZE_SELECTED : TAG_SIZE;
+  const dot = tag + GAP + DOT_SIZE / 2;
+  const height = tag + GAP + DOT_SIZE + (labelled ? GAP + LABEL_HEIGHT : 0);
+  return {
+    anchor: { x: 0.5, y: dot / height },
+    centerOffset: { x: 0, y: height / 2 - dot },
+  };
+}
 
 /** Pulsing halo behind the tag. */
 function GlowRing({ color, size }: { color: string; size: number }) {
@@ -272,9 +289,14 @@ export function MapMarker({
 
       {/* Point dot */}
       <View
-        style={styled ? { backgroundColor: pinColor } : undefined}
+        style={{
+          marginTop: GAP,
+          width: DOT_SIZE,
+          height: DOT_SIZE,
+          ...(styled ? { backgroundColor: pinColor } : null),
+        }}
         className={[
-          'mt-1 h-1.5 w-1.5 rounded-full',
+          'rounded-full',
           selected
             ? 'bg-text-light dark:bg-text-dark'
             : styled
@@ -285,7 +307,10 @@ export function MapMarker({
         ].join(' ')}
       />
       {title && !compact ? (
-        <View className="mt-1 rounded-full bg-text-light/85 px-2 py-0.5 dark:bg-text-dark/85">
+        <View
+          style={{ marginTop: GAP, height: LABEL_HEIGHT }}
+          className="justify-center rounded-full bg-text-light/85 px-2 dark:bg-text-dark/85"
+        >
           <Text className="text-[11px] font-semibold text-surface-light dark:text-surface-dark" numberOfLines={1}>
             {title}
           </Text>
@@ -302,12 +327,18 @@ export function PendingMarker({ label }: { label: string }) {
     <View className="items-center">
       <View
         className="items-center justify-center rounded-2xl border border-accent-400 bg-accent-400 shadow-lg shadow-black/30"
-        style={{ width: 44, height: 44, borderBottomLeftRadius: 4 }}
+        style={{ width: TAG_SIZE, height: TAG_SIZE, borderBottomLeftRadius: 4 }}
       >
         <Ionicons name="add" size={22} color="#fff" />
       </View>
-      <View className="mt-1 h-1.5 w-1.5 rounded-full bg-accent-400" />
-      <View className="mt-1 rounded-full bg-accent-500 px-2 py-0.5">
+      <View
+        style={{ marginTop: GAP, width: DOT_SIZE, height: DOT_SIZE }}
+        className="rounded-full bg-accent-400"
+      />
+      <View
+        style={{ marginTop: GAP, height: LABEL_HEIGHT }}
+        className="justify-center rounded-full bg-accent-500 px-2"
+      >
         <Text className="text-[11px] font-semibold text-white">{label}</Text>
       </View>
     </View>

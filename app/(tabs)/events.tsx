@@ -1,5 +1,5 @@
 import { router, useFocusEffect } from 'expo-router';
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { FlatList, Pressable, ScrollView, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
@@ -35,6 +35,9 @@ type Tab = 'created' | 'joined' | 'saved' | 'nearby' | 'past';
 
 const RADII_KM = [1, 5, 10, 25, 50] as const;
 type Radius = (typeof RADII_KM)[number];
+
+/** How long a new event is marked as new. */
+const NEW_FOR_MS = 10 * 60_000;
 
 /** Switch to the Map tab and fly to a pin.
  *
@@ -168,6 +171,23 @@ function MyEventsBody() {
       .filter((e) => !isEventPast(e, now))
       .sort(soonestFirst);
   }, [valid, profile, now]);
+
+  // Just created: bring it into view. The list is in date order, so a new
+  // event is rarely at the top.
+  const listRef = useRef<FlatList<EventWithCreator>>(null);
+  const listTarget = useEventsStore((s) => s.listTarget);
+  useEffect(() => {
+    if (!listTarget) return;
+    if (tab !== 'created') {
+      setTab('created');
+      return;
+    }
+    const index = created.findIndex((e) => e.id === listTarget.id);
+    if (index < 0) return;
+    useEventsStore.getState().showInList(null);
+    if (listTarget.open && !isDesktop) setOpenedId(listTarget.id);
+    listRef.current?.scrollToIndex({ index, animated: false, viewOffset: 4 });
+  }, [listTarget, tab, created, isDesktop]);
 
   // Not your own: hosting counts as joining in the data, but nobody would
   // look for their own event here.
@@ -431,6 +451,24 @@ function MyEventsBody() {
           />
         ) : (
           <FlatList
+            ref={listRef}
+            // Rows further down haven't been measured yet: get close, let
+            // them render, then land on the right one.
+            onScrollToIndexFailed={({ index, averageItemLength }) => {
+              listRef.current?.scrollToOffset({
+                offset: index * averageItemLength,
+                animated: false,
+              });
+              setTimeout(
+                () =>
+                  listRef.current?.scrollToIndex({
+                    index,
+                    animated: false,
+                    viewOffset: 4,
+                  }),
+                120,
+              );
+            }}
             data={
               tab === 'created'
                 ? created
@@ -491,7 +529,14 @@ function MyEventsBody() {
                 // which of the two a tap will do.
                 onPress={() => (tab === 'past' ? setPastEvent(item) : openEvent(item.id))}
                 trailing={tab === 'past' ? <PastAffordance /> : undefined}
-                status={tab === 'past' ? t('events.ended') : undefined}
+                status={
+                  tab === 'past'
+                    ? t('events.ended')
+                    : tab === 'created' &&
+                        now.getTime() - Date.parse(item.created_at) < NEW_FOR_MS
+                      ? t('events.justCreated')
+                      : undefined
+                }
                 note={
                   tab === 'created' && waiting[item.id]?.length
                     ? t('invite.waiting', { names: inviteeNames(waiting[item.id]!) })
@@ -510,18 +555,14 @@ function MyEventsBody() {
                         label={t('sheet.chat')}
                         onPress={() => openChat(item.id)}
                       />
-                      <View className="ml-auto flex-row gap-2">
+                      {/* Delete is inside the event: a bin on every row
+                          is a worry, and an accident waiting. */}
+                      <View className="ml-auto">
                         <ActionChip
                           icon="create-outline"
                           label={t('events.edit')}
                           iconOnly
                           onPress={() => setEditEvent(item)}
-                        />
-                        <ActionChip
-                          icon="trash-outline"
-                          label={t('common.delete')}
-                          iconOnly
-                          onPress={() => setPendingDelete(item)}
                         />
                       </View>
                     </>

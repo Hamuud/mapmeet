@@ -34,6 +34,9 @@ type Props = {
 export function PinColorField({ value, onChange, freeform }: Props) {
   const t = useT();
   const custom = isFreeformColor(value);
+  // Folded until asked for: it always has some colour under the cursor,
+  // which looked like a choice nobody had made.
+  const [mixing, setMixing] = useState(custom);
   // What the picker shows when the current selection isn't a free colour
   // — on Standard, or on one of the eight palette keys, which are names
   // rather than hexes. It stays put until the user drags, so opening the
@@ -90,9 +93,7 @@ export function PinColorField({ value, onChange, freeform }: Props) {
               accessibilityLabel={t(PIN_COLOR_LABEL[key])}
               className={[
                 'h-11 w-11 items-center justify-center rounded-2xl border-2',
-                on
-                  ? 'border-text-light dark:border-text-dark'
-                  : 'border-transparent',
+                on ? 'border-text-light dark:border-text-dark' : 'border-transparent',
               ].join(' ')}
               style={{ backgroundColor: PIN_COLORS[key] }}
             >
@@ -104,46 +105,61 @@ export function PinColorField({ value, onChange, freeform }: Props) {
 
       {freeform ? (
         <View className="gap-3 rounded-2xl bg-elevated-light p-3.5 dark:bg-elevated-dark">
-          <Text className="text-[13px] font-semibold text-muted-light dark:text-muted-dark">
-            {t('pinStyle.anyColour')}
-          </Text>
+          <Pressable
+            onPress={() => setMixing((on) => !on)}
+            accessibilityRole="button"
+            accessibilityState={{ expanded: mixing }}
+            hitSlop={10}
+            className="flex-row items-center justify-between active:opacity-60"
+          >
+            <Text className="text-[13px] font-semibold text-ink2-light dark:text-ink2-dark">
+              {t('pinStyle.anyColour')}
+            </Text>
+            <Icon name={mixing ? 'chevron-up' : 'chevron-down'} size={16} tone="muted" />
+          </Pressable>
 
-          {/* Drag, don't type. The grid of pre-mixed swatches this
+          {mixing ? (
+            <>
+              {/* Drag, don't type. The grid of pre-mixed swatches this
               replaces could only ever offer a sample of the space, and
               the hex field below it made picking a colour a matter of
               knowing its code — fine for matching a brand, useless for
               choosing one. The square and strip are the whole gamut. */}
-          <ColorPicker value={pickerValue} onChange={onChange} />
+              <ColorPicker value={pickerValue} onChange={onChange} />
 
-          <View className="flex-row items-center gap-2.5">
-            <View
-              className="h-11 w-11 rounded-xl border border-border-light dark:border-border-dark"
-              style={{ backgroundColor: draftValid ? draft : 'transparent' }}
-            />
-            <View
-              className={[
-                'h-11 flex-1 justify-center rounded-xl border px-3.5',
-                'bg-elevated-light dark:bg-elevated-dark',
-                draftTouched && !draftValid
-                  ? 'border-danger-light dark:border-danger-dark'
-                  : 'border-border-light dark:border-border-dark',
-              ].join(' ')}
-            >
-              <TextField
-                value={draft}
-                onChangeText={commitDraft}
-                placeholder="#7C3AED"
-                autoCapitalize="characters"
-                autoCorrect={false}
-                maxLength={7}
-                accessibilityLabel={t('pinStyle.hexLabel')}
-                className="text-[15px] text-text-light outline-none dark:text-text-dark"
-              />
-            </View>
-          </View>
+              <View className="flex-row items-center gap-2.5">
+                <View
+                  className="h-11 w-11 rounded-xl border border-border-light dark:border-border-dark"
+                  style={{ backgroundColor: draftValid ? draft : 'transparent' }}
+                />
+                <View
+                  className={[
+                    'h-11 flex-1 justify-center rounded-xl border px-3.5',
+                    'bg-elevated-light dark:bg-elevated-dark',
+                    draftTouched && !draftValid
+                      ? 'border-danger-light dark:border-danger-dark'
+                      : 'border-border-light dark:border-border-dark',
+                  ].join(' ')}
+                >
+                  <TextField
+                    value={draft}
+                    onChangeText={commitDraft}
+                    placeholder="#7C3AED"
+                    autoCapitalize="characters"
+                    autoCorrect={false}
+                    maxLength={7}
+                    accessibilityLabel={t('pinStyle.hexLabel')}
+                    className="text-[15px] text-text-light outline-none dark:text-text-dark"
+                  />
+                </View>
+              </View>
 
-          {draftTouched && !draftValid ? (
-            <Text className="text-xs text-danger-light dark:text-danger-dark">{t('pinStyle.hexInvalid')}</Text>
+              {draftTouched && !draftValid ? (
+                <Text className="text-xs text-danger-light dark:text-danger-dark">
+                  {t('pinStyle.hexInvalid')}
+                </Text>
+              ) : null}
+            </>
           ) : null}
         </View>
       ) : null}

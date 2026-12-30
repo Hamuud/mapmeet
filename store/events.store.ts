@@ -43,6 +43,10 @@ type EventsState = {
   createRequested: boolean;
   requestCreate: (on: boolean) => void;
 
+  /** An event My events should bring into view, and maybe open. */
+  listTarget: { id: string; open: boolean } | null;
+  showInList: (target: { id: string; open: boolean } | null) => void;
+
   selectEvent: (id: string | null) => void;
   focusEvent: (id: string | null) => void;
   reset: () => void;
@@ -234,6 +238,8 @@ export const useEventsStore = create<EventsState>((set, get) => ({
 
   createRequested: false,
   requestCreate: (createRequested) => set({ createRequested }),
+  listTarget: null,
+  showInList: (listTarget) => set({ listTarget }),
   selectEvent: (id) => set({ selectedEventId: id }),
   focusEvent: (id) => set({ focusedEventId: id }),
 

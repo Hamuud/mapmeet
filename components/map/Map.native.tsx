@@ -19,7 +19,7 @@ import MapView, {
 } from 'react-native-maps';
 
 import { clusterEmojis } from './clusterEmojis';
-import { MapMarker, PendingMarker } from './MapMarker';
+import { MapMarker, PendingMarker, pinPlacement } from './MapMarker';
 import { useCluster } from './useCluster';
 import type { MapProps, MapRef, MapStyle } from './Map.types';
 import { isAnimatedEffect, resolvePinStyle } from '@/features/events/pinStyle';
@@ -159,7 +159,7 @@ export const Map = forwardRef<MapRef, MapProps>(function Map(
       {pendingCoords ? (
         <Marker
           coordinate={pendingCoords}
-          anchor={{ x: 0.5, y: 0.5 }}
+          {...pinPlacement()}
           tracksViewChanges={false}
           zIndex={999}
         >
@@ -235,7 +235,7 @@ function EventMarker({
   return (
     <Marker
       coordinate={coordinate}
-      anchor={{ x: 0.5, y: 0.5 }}
+      {...pinPlacement(selected, !!event.title)}
       onPress={() => onPress?.(event.id)}
       zIndex={selected ? 998 : undefined}
       tracksViewChanges={animated}
