@@ -1,0 +1,15 @@
+{
+  "compilerOptions": {
+    "allowJs": true,
+    "target": "ES2017",
+    "lib": ["ES2019"],
+    "types": [],
+    "module": "none",
+    "ignoreDeprecations": "5.0",
+    "outFile": "code.js"
+  },
+  "files": [
+    "src/1-kit.js", "src/2-foundations.js", "src/3-navigation.js",
+    "src/4-secondary.js", "src/5-modals.js", "src/6-main.js"
+  ]
+}
