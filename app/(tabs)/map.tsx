@@ -15,7 +15,6 @@ import { SearchBar } from '@/components/events/SearchBar';
 import { useTabBarInset } from '@/components/ui/FloatingTabBar';
 import { GlassSurface } from '@/components/ui/GlassSurface';
 import { IconButton } from '@/components/ui/IconButton';
-import { PrimaryButton } from '@/components/ui/PrimaryButton';
 import { Icon } from '@/components/ui/Icon';
 import { ErrorBoundary } from '@/components/ui/ErrorBoundary';
 import { ClusterPickerSheet } from '@/features/events/ClusterPickerSheet';
@@ -27,6 +26,7 @@ import { DateRangeSheet } from '@/features/events/DateRangeSheet';
 import { filterEvents } from '@/features/events/filterEvents';
 import { EventSuggestions } from '@/features/map/EventSuggestions';
 import { suggestEvents } from '@/features/map/matchEvents';
+import { PickPlacePanel } from '@/features/map/PickPlacePanel';
 import { FALLBACK_CENTER } from '@/features/map/mapDefaults';
 import { MapEventPanel } from '@/features/map/MapEventPanel';
 import { MapSidebar } from '@/features/map/MapSidebar';
@@ -37,6 +37,7 @@ import { useIsDesktop } from '@/hooks/useIsDesktop';
 import { useLocation } from '@/hooks/useLocation';
 import { useAuthWallStore } from '@/store/authWall.store';
 import { useEventsStore } from '@/store/events.store';
+import { useOverlayStore } from '@/store/overlay.store';
 import { useFiltersStore } from '@/store/filters.store';
 import { usePreferencesStore } from '@/store/preferences.store';
 import type { EventWithCreator, LatLng } from '@/types';
@@ -153,6 +154,19 @@ function MapScreenBody() {
   const [createOpen, setCreateOpen] = useState(false);
   const [pendingCoords, setPendingCoords] = useState<LatLng | null>(null);
   const [pickMode, setPickMode] = useState(false);
+  // Where the pin was before picking started, for Cancel.
+  const beforePick = useRef<LatLng | null>(null);
+  // A new event keeps its own named pin after its sheet closes, even where
+  // others share the spot. Until you open something else.
+  const [newEventId, setNewEventId] = useState<string | null>(null);
+
+  // Picking a place is a screen of its own: nothing on it leads elsewhere.
+  useEffect(() => {
+    if (!pickMode) return;
+    const { push, pop } = useOverlayStore.getState();
+    push();
+    return pop;
+  }, [pickMode]);
   const [editEvent, setEditEvent] = useState<EventWithCreator | null>(null);
   const [mapStyle, setMapStyle] = useState<MapStyle>('streets');
   const [clusterEvents, setClusterEvents] = useState<EventWithCreator[] | null>(null);
@@ -288,14 +302,23 @@ function MapScreenBody() {
       return;
     }
     setPendingCoords(c);
-    setPickMode(false);
+    // While picking, a tap only moves the pin: people tap twice, and miss.
+    if (pickMode) return;
     setCreateOpen(true);
     mapRef.current?.animateTo(c);
-  }, [authGuard]);
+  }, [authGuard, pickMode]);
 
   const armPickMode = () => {
+    beforePick.current = pendingCoords;
     setCreateOpen(false);
     setPickMode(true);
+    if (pendingCoords) mapRef.current?.animateTo(pendingCoords, 15);
+  };
+
+  const endPickMode = (keep: boolean) => {
+    if (!keep) setPendingCoords(beforePick.current);
+    setPickMode(false);
+    setCreateOpen(true);
   };
 
   const openCreate = () => {
@@ -303,6 +326,7 @@ function MapScreenBody() {
     // fighting for the same bottom position.
     selectEvent(null);
     if (!authGuard('create')) return;
+    setNewEventId(null);
     setClusterEvents(null);
     setEditEvent(null);
     setDirectionsTarget(null);
@@ -337,6 +361,7 @@ function MapScreenBody() {
     }
     // Its card says which event this is, even where several share a spot.
     if (openCard) selectEvent(id);
+    setNewEventId(id);
     focusEvent(id);
   };
 
@@ -355,11 +380,23 @@ function MapScreenBody() {
         events={visibleEvents}
         initialCenter={coords ?? FALLBACK_CENTER}
         userLocation={coords}
-        selectedEventId={selectedEventId}
+        selectedEventId={selectedEventId ?? newEventId}
         pendingCoords={pendingCoords}
         pickMode={pickMode}
         mapStyle={mapStyle}
         onMarkerPress={(id) => {
+          if (pickMode) {
+            // "Here, where that one is."
+            const there = events.find((e) => e.id === id);
+            if (there) {
+              handlePickLocation({
+                latitude: there.latitude,
+                longitude: there.longitude,
+              });
+            }
+            return;
+          }
+          setNewEventId(null);
           // Close any other sheet before opening the preview — two
           // overlapping sheets rendered fragments in weird positions.
           setCreateOpen(false);
@@ -369,6 +406,16 @@ function MapScreenBody() {
           selectEvent(id);
         }}
         onClusterTap={(list) => {
+          if (pickMode) {
+            const there = list[0];
+            if (there) {
+              handlePickLocation({
+                latitude: there.latitude,
+                longitude: there.longitude,
+              });
+            }
+            return;
+          }
           setCreateOpen(false);
           setEditEvent(null);
           selectEvent(null);
@@ -441,36 +488,17 @@ function MapScreenBody() {
         </View>
       ) : null}
 
-      {/* Pick-mode banner */}
       {pickMode ? (
-        <View
-          pointerEvents="box-none"
-          style={{ paddingTop: insets.top + 8 }}
-          className="absolute inset-x-0 top-0 items-center px-4"
-        >
-          <GlassSurface
-            level="thick"
-            className="h-[52px] w-full max-w-md flex-row items-center gap-3 pl-4 pr-2"
-          >
-            <Icon name="location" size={20} tone="brand" />
-            <Text
-              className="flex-1 text-[15px] font-semibold text-text-light dark:text-text-dark"
-              numberOfLines={2}
-            >
-              {t('map.tapToPin')}
-            </Text>
-            <PrimaryButton
-              label={t('common.cancel')}
-              variant="secondary"
-              size="sm"
-              onPress={() => {
-                if (!authGuard('create')) return;
-                setPickMode(false);
-                setCreateOpen(true);
-              }}
-            />
-          </GlassSurface>
-        </View>
+        <PickPlacePanel
+          coords={pendingCoords}
+          onLocate={
+            coords && !isDesktop
+              ? () => mapRef.current?.animateTo(coords, 15)
+              : undefined
+          }
+          onCancel={() => endPickMode(false)}
+          onConfirm={() => endPickMode(true)}
+        />
       ) : null}
 
       {/* Desktop: style picker and zoom top right, create bottom right. */}
@@ -488,20 +516,22 @@ function MapScreenBody() {
             />
           </View>
 
-          <View
-            pointerEvents="box-none"
-            className="absolute right-5 flex-row items-center gap-3"
-            style={{ bottom: tabBarInset }}
-          >
-            <GlassSurface level="thick" className="h-9 justify-center px-4">
-              <Text className="text-[13px] font-medium text-text-light dark:text-text-dark">
-                {t('map.dropPinHint')}
-              </Text>
-            </GlassSurface>
-            <CreateFab onPress={openCreate} label={t('events.new')} />
-          </View>
+          {pickMode ? null : (
+            <View
+              pointerEvents="box-none"
+              className="absolute right-5 flex-row items-center gap-3"
+              style={{ bottom: tabBarInset }}
+            >
+              <GlassSurface level="thick" className="h-9 justify-center px-4">
+                <Text className="text-[13px] font-medium text-text-light dark:text-text-dark">
+                  {t('map.dropPinHint')}
+                </Text>
+              </GlassSurface>
+              <CreateFab onPress={openCreate} label={t('events.new')} />
+            </View>
+          )}
         </>
-      ) : (
+      ) : pickMode ? null : (
         // Mobile: one column in thumb reach — style, locate, create.
         <View
           pointerEvents="box-none"
@@ -536,8 +566,8 @@ function MapScreenBody() {
         onViewHost={(e) => {
           router.navigate({ pathname: '/user/[username]', params: { username: e.creator.username } });
         }}
+        // The card stays open underneath, so Back returns to it.
         onOpenChat={(e) => {
-          selectEvent(null);
           router.navigate({ pathname: '/chat/[id]', params: { id: e.id } });
         }}
       />
@@ -551,7 +581,8 @@ function MapScreenBody() {
         onViewEvent={(id) => showCreated(id, true)}
         onDone={(id) => showCreated(id, false)}
         onOpenChat={(id) => {
-          closeCreate();
+          // Back from the chat lands on the event, not on a bare map.
+          showCreated(id, true);
           router.navigate({ pathname: '/chat/[id]', params: { id } });
         }}
       />

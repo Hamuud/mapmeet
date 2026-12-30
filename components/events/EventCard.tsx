@@ -14,6 +14,8 @@ type Props = {
   distanceLabel?: string;
   /** A fact about the event, shown beside its date: "Ended". */
   status?: string;
+  /** One line of news about it: who hasn't answered yet. */
+  note?: string;
   onPress?: () => void;
   trailing?: React.ReactNode;
   /** Buttons for this event, inside its card so it is plain which event
@@ -25,6 +27,7 @@ export function EventCard({
   event,
   distanceLabel,
   status,
+  note,
   onPress,
   trailing,
   footer,
@@ -111,6 +114,18 @@ export function EventCard({
               </Text>
             </View>
           </View>
+
+          {note ? (
+            <View className="mt-1 flex-row items-center gap-1.5">
+              <Icon name="mail-outline" size={15} tone="muted" />
+              <Text
+                className="flex-1 text-[13px] text-ink2-light dark:text-ink2-dark"
+                numberOfLines={1}
+              >
+                {note}
+              </Text>
+            </View>
+          ) : null}
 
           {tags.length > 0 ? (
             <View className="mt-2 flex-row flex-wrap gap-1">

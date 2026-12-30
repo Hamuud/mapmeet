@@ -53,6 +53,9 @@ type Props = {
   /** Members only: jump straight into the event's group chat. Omitted
    *  by callers already inside the chat (the pinned-event sheet). */
   onOpenChat?: (event: EventWithCreator) => void;
+  /** Makes the address a link to the pin. Omitted where the map is
+   *  already behind the sheet. */
+  onShowOnMap?: (event: EventWithCreator) => void;
   /** Shows a close button, where the container has none of its own. */
   onClose?: () => void;
   /** Called after a successful DB deletion so parent can refresh
@@ -76,6 +79,7 @@ export function EventPreviewBody({
   onDelete,
   onViewHost,
   onOpenChat,
+  onShowOnMap,
   onClose,
 }: Props) {
   const t = useT();
@@ -409,15 +413,26 @@ export function EventPreviewBody({
       {/* Venue — the searched address label, or a reverse-geocoded
           fallback for events created before addresses were stored. */}
       {venue ? (
-        <View className="flex-row items-center gap-1.5">
+        <Pressable
+          onPress={() => onShowOnMap?.(event)}
+          disabled={!onShowOnMap}
+          accessibilityRole={onShowOnMap ? 'button' : undefined}
+          hitSlop={8}
+          className="flex-row items-center gap-1.5 active:opacity-60"
+        >
           <Icon name="location" size={16} tone="brand" />
           <Text
-            className="flex-1 text-[15px] font-medium text-brand-500 dark:text-brand-300"
+            className="shrink text-[15px] font-medium text-brand-500 dark:text-brand-300"
             numberOfLines={2}
           >
             {venue}
           </Text>
-        </View>
+          {onShowOnMap ? (
+            <Text className="text-[13px] text-ink2-light dark:text-ink2-dark">
+              · {t('preview.showOnMap')}
+            </Text>
+          ) : null}
+        </Pressable>
       ) : null}
 
       {/* With one occurrence live at a time, the pattern is on the badge
@@ -457,12 +472,33 @@ export function EventPreviewBody({
       {/* The answer to "did my invitation arrive?", on the event itself
           rather than only in a chat somewhere else. */}
       {waiting.length > 0 ? (
-        <View className="-mt-2 flex-row items-center gap-1.5">
+        <Pressable
+          // With one friend, straight to the chat that holds it.
+          onPress={() => {
+            const only = waiting.length === 1 ? waiting[0] : null;
+            if (!only) return;
+            router.navigate({
+              pathname: '/dm/[username]',
+              params: { username: only.username },
+            });
+          }}
+          disabled={waiting.length !== 1}
+          accessibilityRole={waiting.length === 1 ? 'button' : undefined}
+          hitSlop={6}
+          className="-mt-2 flex-row items-center gap-1.5 active:opacity-60"
+        >
           <Icon name="mail-outline" size={16} tone="muted" />
           <Text className="flex-1 text-[13px] leading-[18px] text-ink2-light dark:text-ink2-dark">
             {t('invite.waiting', { names: inviteeNames(waiting) })}
+            {'\n'}
+            <Text className="font-semibold text-brand-500 dark:text-brand-300">
+              {t('invite.whereItIs', { count: waiting.length })}
+            </Text>
           </Text>
-        </View>
+          {waiting.length === 1 ? (
+            <Icon name="chevron-forward" size={16} tone="muted" />
+          ) : null}
+        </Pressable>
       ) : null}
 
       {/* What people going do next: bring someone, and talk. By name and

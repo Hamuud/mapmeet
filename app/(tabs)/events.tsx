@@ -1,4 +1,4 @@
-import { router } from 'expo-router';
+import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { FlatList, Pressable, ScrollView, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -14,10 +14,15 @@ import { EmptyState } from '@/components/ui/EmptyState';
 import { ErrorBoundary } from '@/components/ui/ErrorBoundary';
 import { GuestGate } from '@/features/auth/GuestGate';
 import { useToast } from '@/components/ui/Toast';
+import { DirectionsSheet } from '@/features/events/DirectionsSheet';
 import { EditEventSheet } from '@/features/events/EditEventSheet';
+import { EventPreviewSheet } from '@/features/events/EventPreviewSheet';
+import { InviteSheet } from '@/features/events/InviteSheet';
 import { PastEventSheet } from '@/features/events/PastEventSheet';
 import { useT } from '@/i18n';
 import { useAuth } from '@/hooks/useAuth';
+import { inviteeNames, useInviteesByEvent } from '@/hooks/useInvitees';
+import { useIsDesktop } from '@/hooks/useIsDesktop';
 import { useLocation } from '@/hooks/useLocation';
 import { eventsService } from '@/services/events.service';
 import { useEventsStore } from '@/store/events.store';
@@ -41,8 +46,8 @@ function openMapWithEvent(id: string) {
   router.navigate('/(tabs)/map');
 }
 
-/** Tapping an event opens it: the pin on the map, with its card. */
-function openEvent(id: string) {
+/** The pin on the map, with its card open. */
+function openEventOnMap(id: string) {
   useEventsStore.getState().selectEvent(id);
   openMapWithEvent(id);
 }
@@ -88,6 +93,10 @@ function MyEventsBody() {
   const [tab, setTab] = useState<Tab>('created');
   const [radius, setRadius] = useState<Radius>(5);
   const [editEvent, setEditEvent] = useState<EventWithCreator | null>(null);
+  const [openedId, setOpenedId] = useState<string | null>(null);
+  const [inviteTo, setInviteTo] = useState<EventWithCreator | null>(null);
+  const [directionsTo, setDirectionsTo] = useState<EventWithCreator | null>(null);
+  const isDesktop = useIsDesktop();
   const [pastEvent, setPastEvent] = useState<EventWithCreator | null>(null);
   const [pendingDelete, setPendingDelete] = useState<EventWithCreator | null>(null);
 
@@ -144,6 +153,14 @@ function MyEventsBody() {
       .sort((a, b) => a.km - b.km);
   }, [valid, coords, radius, now]);
 
+  // Tapping an event opens it right here, so closing it leaves you in the
+  // list you were reading. A wide screen has the map's side panel for it.
+  const openEvent = (id: string) => {
+    if (isDesktop) openEventOnMap(id);
+    else setOpenedId(id);
+  };
+  const opened = valid.find((e) => e.id === openedId) ?? null;
+
   const created = useMemo(() => {
     if (!profile) return [];
     return valid
@@ -152,12 +169,25 @@ function MyEventsBody() {
       .sort(soonestFirst);
   }, [valid, profile, now]);
 
+  // Not your own: hosting counts as joining in the data, but nobody would
+  // look for their own event here.
   const joined = useMemo(() => {
     return valid
-      .filter((e) => e.is_joined === true)
+      .filter((e) => e.is_joined === true && e.creator_id !== profile?.id)
       .filter((e) => !isEventPast(e, now))
       .sort(soonestFirst);
-  }, [valid, now]);
+  }, [valid, profile, now]);
+
+  const { waiting, reload: reloadInvitees } = useInviteesByEvent(
+    created,
+    profile?.id ?? null,
+  );
+  // Friends are also invited from the map and from chats.
+  useFocusEffect(
+    useCallback(() => {
+      void reloadInvitees();
+    }, [reloadInvitees]),
+  );
 
   /** Bookmarks. Past ones drop out on their own — a saved event that has
    *  already happened is a missed one, and leaving it at the top of the
@@ -462,25 +492,38 @@ function MyEventsBody() {
                 onPress={() => (tab === 'past' ? setPastEvent(item) : openEvent(item.id))}
                 trailing={tab === 'past' ? <PastAffordance /> : undefined}
                 status={tab === 'past' ? t('events.ended') : undefined}
+                note={
+                  tab === 'created' && waiting[item.id]?.length
+                    ? t('invite.waiting', { names: inviteeNames(waiting[item.id]!) })
+                    : undefined
+                }
                 footer={
                   tab === 'created' ? (
                     <>
-                      {/* The card itself opens the event on the map. */}
+                      <ActionChip
+                        icon="person-add-outline"
+                        label={t('invite.add')}
+                        onPress={() => setInviteTo(item)}
+                      />
                       <ActionChip
                         icon="chatbubbles-outline"
                         label={t('sheet.chat')}
                         onPress={() => openChat(item.id)}
                       />
-                      <ActionChip
-                        icon="create-outline"
-                        label={t('events.edit')}
-                        onPress={() => setEditEvent(item)}
-                      />
-                      <ActionChip
-                        icon="trash-outline"
-                        label={t('common.delete')}
-                        onPress={() => setPendingDelete(item)}
-                      />
+                      <View className="ml-auto flex-row gap-2">
+                        <ActionChip
+                          icon="create-outline"
+                          label={t('events.edit')}
+                          iconOnly
+                          onPress={() => setEditEvent(item)}
+                        />
+                        <ActionChip
+                          icon="trash-outline"
+                          label={t('common.delete')}
+                          iconOnly
+                          onPress={() => setPendingDelete(item)}
+                        />
+                      </View>
                     </>
                   ) : tab === 'past' ? (
                     // Only your own can be deleted; the rest need no row.
@@ -511,7 +554,6 @@ function MyEventsBody() {
                     </>
                   ) : (
                     <>
-                      {/* The card itself opens the event on the map. */}
                       <ActionChip
                         icon="chatbubbles-outline"
                         label={t('sheet.chat')}
@@ -531,6 +573,41 @@ function MyEventsBody() {
         open={!!editEvent}
         onClose={() => setEditEvent(null)}
       />
+
+      <EventPreviewSheet
+        event={opened}
+        viewerLocation={coords}
+        onClose={() => setOpenedId(null)}
+        onEdit={(e) => {
+          setOpenedId(null);
+          setEditEvent(e);
+        }}
+        onDirections={(e) => {
+          setOpenedId(null);
+          setDirectionsTo(e);
+        }}
+        onViewHost={(e) =>
+          router.navigate({
+            pathname: '/user/[username]',
+            params: { username: e.creator.username },
+          })
+        }
+        onOpenChat={(e) => openChat(e.id)}
+        onShowOnMap={(e) => {
+          setOpenedId(null);
+          openEventOnMap(e.id);
+        }}
+      />
+
+      <InviteSheet
+        open={!!inviteTo}
+        event={inviteTo}
+        viewerId={profile?.id ?? null}
+        onClose={() => setInviteTo(null)}
+        onInvited={() => void reloadInvitees()}
+      />
+
+      <DirectionsSheet event={directionsTo} onClose={() => setDirectionsTo(null)} />
 
       <PastEventSheet event={pastEvent} onClose={() => setPastEvent(null)} />
 
@@ -593,6 +670,9 @@ type ActionChipProps = {
   label: string;
   onPress: () => void;
   tone?: 'default' | 'danger';
+  /** Just the glyph, for controls that shouldn't compete with the main
+   *  ones. The label is still read out. */
+  iconOnly?: boolean;
 };
 
 /** Trailing glyph on a past-event card. The default is a navigate arrow,
@@ -616,13 +696,22 @@ function StatusChip({ icon, label }: { icon: IconName; label: string }) {
   );
 }
 
-function ActionChip({ icon, label, onPress, tone = 'default' }: ActionChipProps) {
+function ActionChip({
+  icon,
+  label,
+  onPress,
+  tone = 'default',
+  iconOnly = false,
+}: ActionChipProps) {
   const isDanger = tone === 'danger';
   return (
     <Pressable
       onPress={onPress}
+      accessibilityRole="button"
+      accessibilityLabel={label}
       className={[
-        'h-9 flex-row items-center gap-1.5 rounded-full px-3.5 active:opacity-60',
+        'h-9 flex-row items-center gap-1.5 rounded-full active:opacity-60',
+        iconOnly ? 'w-9 justify-center' : 'px-3.5',
         isDanger
           ? 'bg-danger-light/10 dark:bg-danger-dark/15'
           : 'bg-elevated-light dark:bg-elevated-dark',
@@ -630,16 +719,18 @@ function ActionChip({ icon, label, onPress, tone = 'default' }: ActionChipProps)
       hitSlop={4}
     >
       <Icon name={icon} size={16} tone={isDanger ? 'danger' : 'text'} />
-      <Text
-        className={[
-          'text-[13px] font-semibold',
-          isDanger
-            ? 'text-danger-light dark:text-danger-dark'
-            : 'text-text-light dark:text-text-dark',
-        ].join(' ')}
-      >
-        {label}
-      </Text>
+      {iconOnly ? null : (
+        <Text
+          className={[
+            'text-[13px] font-semibold',
+            isDanger
+              ? 'text-danger-light dark:text-danger-dark'
+              : 'text-text-light dark:text-text-dark',
+          ].join(' ')}
+        >
+          {label}
+        </Text>
+      )}
     </Pressable>
   );
 }

@@ -553,7 +553,13 @@ export function CreateEventSheet({
 
               {/* Docked footer: one big button that says where it leads. The
                 first step has nothing to go back to, so it stands alone. */}
-              <View className="flex-row gap-3 pt-3">
+              <View
+                className={[
+                  'flex-row gap-3 pt-3',
+                  // The last step scrolls, so its cut needs an edge.
+                  isLast ? 'border-t border-border-light dark:border-border-dark' : '',
+                ].join(' ')}
+              >
                 {step > 0 && !fixing ? (
                   <PrimaryButton
                     label={t('common.back')}

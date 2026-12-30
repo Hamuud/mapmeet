@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 
 import { eventsService } from '@/services/events.service';
 import { invitesService, type Invitee } from '@/services/invites.service';
@@ -40,6 +40,52 @@ export function useInvitees(event: EventWithCreator | null, viewerId: string | n
   useEffect(() => {
     void reload();
   }, [reload, going]);
+
+  return { waiting, reload };
+}
+
+/** The same answer for a list of the viewer's own events: who has been
+ *  asked to each and hasn't joined. Call `reload` after inviting. */
+export function useInviteesByEvent(events: EventWithCreator[], viewerId: string | null) {
+  const [waiting, setWaiting] = useState<Record<string, Invitee[]>>({});
+  const latest = useRef(events);
+  latest.current = events;
+  // Changes when an event is added or somebody joins one.
+  const key = events.map((e) => `${e.id}:${e.participant_count}`).join(',');
+
+  const reload = useCallback(async () => {
+    const mine = latest.current;
+    if (!viewerId || mine.length === 0) {
+      setWaiting({});
+      return;
+    }
+    try {
+      const since = mine.map((e) => e.created_at).sort()[0]!;
+      const invited = await invitesService.listInviteesByEvent(
+        mine.map((e) => e.id),
+        viewerId,
+        since,
+      );
+      // With nobody but the host in it, everybody asked is still waiting.
+      await Promise.all(
+        mine
+          .filter((e) => invited[e.id] && e.participant_count > 1)
+          .map(async (e) => {
+            const joined = new Set(
+              (await eventsService.listAttendees(e.id, 200)).map((a) => a.id),
+            );
+            invited[e.id] = invited[e.id]!.filter((i) => !joined.has(i.id));
+          }),
+      );
+      setWaiting(invited);
+    } catch {
+      // Keep what is on screen; the event itself matters more.
+    }
+  }, [viewerId]);
+
+  useEffect(() => {
+    void reload();
+  }, [reload, key]);
 
   return { waiting, reload };
 }

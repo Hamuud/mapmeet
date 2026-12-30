@@ -18,6 +18,10 @@ export type GeocodeResult = {
 const NOMINATIM = 'https://nominatim.openstreetmap.org/search';
 const NOMINATIM_REVERSE = 'https://nominatim.openstreetmap.org/reverse';
 
+/** Points already named this session: the map, the form and the event ask
+ *  about the same one within seconds of each other. */
+const nameByPoint = new Map<string, string>();
+
 /** events.address holds 200 characters at most. */
 const MAX_LABEL = 200;
 
@@ -44,6 +48,9 @@ export const geocodingService = {
   /** Coords → short venue label. zoom=17 answers at building/POI
    *  granularity. */
   async reverse(coords: LatLng, signal?: AbortSignal): Promise<string | null> {
+    const key = `${coords.latitude.toFixed(5)},${coords.longitude.toFixed(5)}`;
+    const known = nameByPoint.get(key);
+    if (known) return known;
     const url =
       `${NOMINATIM_REVERSE}?format=json&zoom=17` +
       `&lat=${coords.latitude}&lon=${coords.longitude}`;
@@ -53,7 +60,10 @@ export const geocodingService = {
     });
     if (!res.ok) return null;
     const row = (await res.json()) as { display_name?: string };
-    return row.display_name ? shortLabel(row.display_name) : null;
+    if (!row.display_name) return null;
+    const label = shortLabel(row.display_name);
+    nameByPoint.set(key, label);
+    return label;
   },
 
   /** `near` only ranks: places around it come first, but a search for

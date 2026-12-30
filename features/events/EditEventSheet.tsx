@@ -286,10 +286,10 @@ export function EditEventSheet({ event, open, onClose }: Props) {
           <View className="flex-row items-center justify-between rounded-2xl bg-elevated-light p-4 dark:bg-elevated-dark">
             <View className="flex-1 pr-4">
               <Text className="text-sm font-semibold text-text-light dark:text-text-dark">
-                {t('createEvent.privateEvent')}
+                {t('createEvent.privateTitle')}
               </Text>
               <Text className="text-[15px] leading-5 text-ink2-light dark:text-ink2-dark">
-                {t('createEvent.privateHint')}
+                {t('createEvent.privateBody')}
               </Text>
             </View>
             <Toggle

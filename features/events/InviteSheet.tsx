@@ -35,6 +35,9 @@ export function InviteSheet({ open, event, viewerId, onClose, onInvited }: Props
   const [sending, setSending] = useState<string | null>(null);
   const [linkOpen, setLinkOpen] = useState(false);
   const [url, setUrl] = useState<string | null>(null);
+  // The list never gets shorter while you search, or the rows would slide
+  // down under the finger about to tap one.
+  const [listHeight, setListHeight] = useState(0);
 
   const eventId = event?.id ?? null;
   const since = event?.created_at ?? null;
@@ -44,6 +47,7 @@ export function InviteSheet({ open, event, viewerId, onClose, onInvited }: Props
     let alive = true;
     setLinkOpen(false);
     setUrl(null);
+    setListHeight(0);
     friendshipsService
       .listFriends(viewerId)
       .then((rows) => alive && setFriends(rows.map((r) => r.other)))
@@ -133,7 +137,11 @@ export function InviteSheet({ open, event, viewerId, onClose, onInvited }: Props
         ) : (
           <>
             <ScrollView
-              style={{ maxHeight: Math.round(height * 0.5) }}
+              style={{ maxHeight: Math.round(height * 0.5), minHeight: listHeight }}
+              onLayout={(e) => {
+                const h = Math.floor(e.nativeEvent.layout.height);
+                if (friends) setListHeight((prev) => Math.max(prev, h));
+              }}
               keyboardShouldPersistTaps="handled"
               showsVerticalScrollIndicator={false}
             >
@@ -144,6 +152,14 @@ export function InviteSheet({ open, event, viewerId, onClose, onInvited }: Props
                 onPress={(f) => void invite(f)}
               />
             </ScrollView>
+            {friends && friends.length > 0 ? (
+              <Text
+                accessibilityLiveRegion="polite"
+                className="text-[13px] leading-[18px] text-ink2-light dark:text-ink2-dark"
+              >
+                {t(sent.size > 0 ? 'createEvent.inviteNext' : 'invite.sendsNow')}
+              </Text>
+            ) : null}
             <PrimaryButton
               label={t('invite.byLink')}
               variant="secondary"

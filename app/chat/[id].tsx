@@ -35,7 +35,7 @@ import { PollComposerSheet } from '@/features/chat/PollComposerSheet';
 import { PollResultsSheet } from '@/features/chat/PollResultsSheet';
 import { useVoiceRecorder } from '@/features/chat/useVoiceRecorder';
 import { useAuth } from '@/hooks/useAuth';
-import { useChat } from '@/hooks/useChat';
+import { isPending, useChat } from '@/hooks/useChat';
 import { inviteeNames, useInvitees } from '@/hooks/useInvitees';
 import { useLocation } from '@/hooks/useLocation';
 import { useVenue } from '@/hooks/useVenue';
@@ -68,7 +68,7 @@ export default function ChatRoomScreen() {
 
   const event = useEventsStore((s) => s.events.find((e) => e.id === eventId)) ?? null;
   const venue = useVenue(event);
-  const { messages, status, refetch } = useChat(eventId ?? null, viewerId);
+  const { messages, status, refetch, sendText } = useChat(eventId ?? null, viewerId);
   const recorder = useVoiceRecorder();
   const listRef = useRef<FlatList<MessageWithSender> | null>(null);
   const [searchOpen, setSearchOpen] = useState(false);
@@ -165,7 +165,17 @@ export default function ChatRoomScreen() {
     if (!moderationGuard()) return;
     const replyTo = replyingTo?.id ?? null;
     setReplyingTo(null);
-    await messagesService.sendText(eventId, viewerId, text, replyTo);
+    await sendText(
+      text,
+      {
+        id: viewerId,
+        username: profile?.username ?? '',
+        display_name: profile?.display_name ?? '',
+        avatar_url: profile?.avatar_url ?? null,
+        role: profile?.role ?? 'user',
+      },
+      replyTo,
+    );
   };
 
   const handleStartVoice = async () => {
@@ -301,9 +311,9 @@ export default function ChatRoomScreen() {
                     viewerId={viewerId}
                     favoriteReaction={favoriteReaction}
                     pollDetails={pollDetails.get(item.id) ?? null}
-                    onLongPress={(m) => setActionTarget(m)}
-                    onContextMenu={(m) => setActionTarget(m)}
-                    onReply={(m) => setReplyingTo(m)}
+                    onLongPress={(m) => !isPending(m) && setActionTarget(m)}
+                    onContextMenu={(m) => !isPending(m) && setActionTarget(m)}
+                    onReply={(m) => !isPending(m) && setReplyingTo(m)}
                     onPressAvatar={(sender) =>
                       router.navigate({ pathname: '/user/[username]', params: { username: sender.username } })
                     }
@@ -380,11 +390,14 @@ export default function ChatRoomScreen() {
           onBack={() => goBack('/(tabs)/chat')}
           avatar={<GroupAvatar emoji={event.emoji} size={34} radius={12} />}
           title={event.title}
-          subtitle={`${formatEventDate(event.event_date)} · ${formatEventTime(event.event_time)} · ${
+          // On your own, the line above the message box already says so.
+          subtitle={`${formatEventDate(event.event_date)} · ${formatEventTime(event.event_time)}${
             isJustMe(event)
-              ? t('preview.onlyYou')
-              : t('preview.going', { count: event.participant_count })
-          }${event.max_participants ? ` / ${event.max_participants}` : ''}`}
+              ? ''
+              : ` · ${t('preview.going', { count: event.participant_count })}${
+                  event.max_participants ? ` / ${event.max_participants}` : ''
+                }`
+          }`}
           // One narrow line: the first part names the place.
           detail={venue?.split(',')[0]}
           onPressTitle={() => setEventOpen(true)}

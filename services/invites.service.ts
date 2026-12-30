@@ -66,15 +66,25 @@ export const invitesService = {
   },
 
   /** Friends the viewer has already invited to this event, newest first.
-   *
-   *  Read back from the invitation cards themselves: they are the only
-   *  record of who was asked, and reading your own chats needs no extra
-   *  access. `since` is when the event was created. */
+   *  `since` is when the event was created. */
   async listInvitees(
     eventId: string,
     viewerId: string,
     since: string,
   ): Promise<Invitee[]> {
+    return (await this.listInviteesByEvent([eventId], viewerId, since))[eventId] ?? [];
+  },
+
+  /** The same for several events at once.
+   *
+   *  Read back from the invitation cards themselves: they are the only
+   *  record of who was asked, and reading your own chats needs no extra
+   *  access. */
+  async listInviteesByEvent(
+    eventIds: string[],
+    viewerId: string,
+    since: string,
+  ): Promise<Record<string, Invitee[]>> {
     const { data, error } = await supabase
       .from('dm_messages')
       .select('dm_id, event_invite_token, created_at')
@@ -104,13 +114,19 @@ export const invitesService = {
       }),
     );
 
-    const invitedAt = new Map<string, string>();
+    // event → chat → when. Newest first, so the first one seen wins.
+    const wanted = new Set(eventIds);
+    const invitedAt = new Map<string, Map<string, string>>();
+    const roomIds = new Set<string>();
     for (const r of rows) {
-      if (!r.event_invite_token) continue;
-      if (eventByToken.get(r.event_invite_token) !== eventId) continue;
-      if (!invitedAt.has(r.dm_id)) invitedAt.set(r.dm_id, r.created_at);
+      const eventId = r.event_invite_token && eventByToken.get(r.event_invite_token);
+      if (!eventId || !wanted.has(eventId)) continue;
+      const chats = invitedAt.get(eventId) ?? new Map<string, string>();
+      if (!chats.has(r.dm_id)) chats.set(r.dm_id, r.created_at);
+      invitedAt.set(eventId, chats);
+      roomIds.add(r.dm_id);
     }
-    if (invitedAt.size === 0) return [];
+    if (roomIds.size === 0) return {};
 
     const { data: rooms, error: roomsError } = await supabase
       .from('dms')
@@ -119,14 +135,21 @@ export const invitesService = {
          a:user_a (id, username, display_name, avatar_url, role),
          b:user_b (id, username, display_name, avatar_url, role)`,
       )
-      .in('id', [...invitedAt.keys()]);
+      .in('id', [...roomIds]);
     if (roomsError) throw roomsError;
-    return ((rooms ?? []) as unknown as { id: string; a: ProfileRef; b: ProfileRef }[])
-      .map((room) => ({
-        ...(room.a.id === viewerId ? room.b : room.a),
-        invited_at: invitedAt.get(room.id)!,
-      }))
-      .sort((x, y) => y.invited_at.localeCompare(x.invited_at));
+    const friendIn = new Map(
+      ((rooms ?? []) as unknown as { id: string; a: ProfileRef; b: ProfileRef }[]).map(
+        (room) => [room.id, room.a.id === viewerId ? room.b : room.a],
+      ),
+    );
+    const out: Record<string, Invitee[]> = {};
+    for (const [eventId, chats] of invitedAt) {
+      out[eventId] = [...chats].flatMap(([dmId, invited_at]) => {
+        const friend = friendIn.get(dmId);
+        return friend ? [{ ...friend, invited_at }] : [];
+      });
+    }
+    return out;
   },
 
   /** Read the event details for an invite link (no auth needed beyond

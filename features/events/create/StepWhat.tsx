@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Controller } from 'react-hook-form';
 import { Text, type TextInput, View } from 'react-native';
 
@@ -30,6 +30,10 @@ export function StepWhat({ form, onNext }: Props) {
     formState: { errors },
   } = form;
   const titleRef = useRef<TextInput>(null);
+  // The field keeps its own text and only reports it. Writing every
+  // keystroke back into it can drop a letter when somebody types faster
+  // than the round trip.
+  const [startTitle] = useState(() => getValues('title'));
 
   useEffect(() => {
     // Not when coming back to fix something else. The wait lets the sheet
@@ -54,12 +58,12 @@ export function StepWhat({ form, onNext }: Props) {
       <Controller
         control={control}
         name="title"
-        render={({ field: { value, onChange, onBlur } }) => (
+        render={({ field: { onChange, onBlur } }) => (
           <Input
             ref={titleRef}
             label={t('createEvent.eventTitle')}
             placeholder={t('createEvent.titlePlaceholder')}
-            value={value}
+            defaultValue={startTitle}
             onChangeText={(v) => {
               onChange(v);
               // Red only for as long as it is still wrong.

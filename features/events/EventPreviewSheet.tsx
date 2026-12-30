@@ -17,6 +17,7 @@ type Props = {
   onDirections?: (event: EventWithCreator) => void;
   onViewHost?: (event: EventWithCreator) => void;
   onOpenChat?: (event: EventWithCreator) => void;
+  onShowOnMap?: (event: EventWithCreator) => void;
 };
 
 /** Mobile / narrow-desktop bottom peek sheet. Wraps `EventPreviewBody`
@@ -30,6 +31,7 @@ export function EventPreviewSheet({
   onDirections,
   onViewHost,
   onOpenChat,
+  onShowOnMap,
 }: Props) {
   const t = useT();
   const toast = useToast();
@@ -67,6 +69,7 @@ export function EventPreviewSheet({
             onDelete={() => setConfirmDelete(true)}
             onViewHost={onViewHost}
             onOpenChat={onOpenChat}
+            onShowOnMap={onShowOnMap}
             onClose={onClose}
           />
         ) : null}
