@@ -341,7 +341,7 @@ export default function ChatRoomScreen() {
               against the input), so fold the bottom inset in here. */}
           <View style={{ paddingBottom: insets.bottom }}>
             {alone ? (
-              <View className="mx-4 mb-2 flex-row items-center gap-3 rounded-2xl bg-elevated-light py-2.5 pl-4 pr-2.5 dark:bg-elevated-dark">
+              <View className="mx-4 mb-2 flex-row items-center gap-3 rounded-2xl bg-panel-light py-2.5 pl-4 pr-2.5 dark:bg-panel-dark">
                 <Text className="flex-1 text-[13px] leading-[18px] text-ink2-light dark:text-ink2-dark">
                   {t('room.onlyYou')}
                   {waiting.length > 0

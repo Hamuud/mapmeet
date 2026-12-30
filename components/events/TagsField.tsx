@@ -12,6 +12,8 @@ type Props = {
   value: string[];
   onChange: (tags: string[]) => void;
   error?: string;
+  /** False where the row that opens the field already names it. */
+  labelled?: boolean;
   /** Holds a word that has been typed but not added yet, so the form can
    *  include it on submit instead of dropping what the person can see. */
   pendingRef?: MutableRefObject<string>;
@@ -21,7 +23,7 @@ type Props = {
  *  current draft; Backspace on an empty draft removes the previous chip.
  *  We normalize (lowercase + dash) inside `appendTag` so what the user
  *  sees is what actually lands in Postgres. */
-export function TagsField({ value, onChange, error, pendingRef }: Props) {
+export function TagsField({ value, onChange, error, labelled = true, pendingRef }: Props) {
   const t = useT();
   const toast = useToast();
   const [draft, setDraftState] = useState('');
@@ -82,6 +84,7 @@ export function TagsField({ value, onChange, error, pendingRef }: Props) {
 
   return (
     <View className="w-full">
+      {labelled ? (
       <View className="mb-1.5 flex-row items-center justify-between">
         <Text className="text-[13px] font-semibold text-ink2-light dark:text-ink2-dark">
           {t('tags.label')}
@@ -90,6 +93,7 @@ export function TagsField({ value, onChange, error, pendingRef }: Props) {
           {t('tags.count', { n: value.length })}
         </Text>
       </View>
+      ) : null}
 
       <View
         className={[
@@ -130,6 +134,7 @@ export function TagsField({ value, onChange, error, pendingRef }: Props) {
               }
             }}
             placeholder={value.length === 0 ? t('tags.placeholderEmpty') : t('tags.placeholderMore')}
+            accessibilityLabel={t('tags.label')}
             autoCapitalize="none"
             autoCorrect={false}
             className="min-w-[80px] flex-1 text-[15px] text-text-light outline-none dark:text-text-dark"

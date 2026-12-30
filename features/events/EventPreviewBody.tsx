@@ -455,7 +455,7 @@ export function EventPreviewBody({
       {isMember && (canInvite || onOpenChat) ? (
         <View className="flex-row gap-2">
           {canInvite ? (
-            <View className="flex-1">
+            <View style={{ flex: 1.6 }}>
               <PrimaryButton
                 label={t('invite.title')}
                 leftIcon={<Icon name="person-add-outline" size={16} tone="inverse" />}
@@ -465,7 +465,7 @@ export function EventPreviewBody({
             </View>
           ) : null}
           {onOpenChat ? (
-            <View className={canInvite ? '' : 'flex-1'}>
+            <View className="flex-1">
               <PrimaryButton
                 label={t('sheet.chat')}
                 variant="secondary"

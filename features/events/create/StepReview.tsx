@@ -141,6 +141,7 @@ export function StepReview({ form, invited, pendingTag, onJump }: Props) {
               onChange={(next) => setValue('tags', next, { shouldValidate: true })}
               error={te(errors.tags?.message)}
               pendingRef={pendingTag}
+              labelled={false}
             />
           </Extra>
 
