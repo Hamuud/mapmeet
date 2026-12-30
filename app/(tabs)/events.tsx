@@ -47,6 +47,12 @@ function openEvent(id: string) {
   openMapWithEvent(id);
 }
 
+function soonestFirst(a: EventWithCreator, b: EventWithCreator): number {
+  return `${a.event_date}T${a.event_time}`.localeCompare(
+    `${b.event_date}T${b.event_time}`,
+  );
+}
+
 function openChat(id: string) {
   router.navigate({ pathname: '/chat/[id]', params: { id } });
 }
@@ -141,13 +147,15 @@ function MyEventsBody() {
     if (!profile) return [];
     return valid
       .filter((e) => e.creator_id === profile.id)
-      .filter((e) => !isEventPast(e, now));
+      .filter((e) => !isEventPast(e, now))
+      .sort(soonestFirst);
   }, [valid, profile, now]);
 
   const joined = useMemo(() => {
     return valid
       .filter((e) => e.is_joined === true)
-      .filter((e) => !isEventPast(e, now));
+      .filter((e) => !isEventPast(e, now))
+      .sort(soonestFirst);
   }, [valid, now]);
 
   /** Bookmarks. Past ones drop out on their own — a saved event that has
@@ -157,11 +165,7 @@ function MyEventsBody() {
     return valid
       .filter((e) => !!savedIds[e.id])
       .filter((e) => !isEventPast(e, now))
-      .sort((a, b) =>
-        `${a.event_date}T${a.event_time}`.localeCompare(
-          `${b.event_date}T${b.event_time}`,
-        ),
-      );
+      .sort(soonestFirst);
   }, [valid, savedIds, now]);
 
   /** Past bucket = anything the viewer created OR joined that's now

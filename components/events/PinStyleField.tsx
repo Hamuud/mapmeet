@@ -54,7 +54,7 @@ export function PinStyleField({
                 className={[
                   'rounded-xl border px-3.5 py-2.5',
                   on
-                    ? 'border-accent-400 bg-accent-400/10'
+                    ? 'border-brand-500 bg-brand-500/10 dark:border-brand-300 dark:bg-brand-300/20'
                     : 'border-transparent bg-elevated-light dark:bg-elevated-dark',
                 ].join(' ')}
               >

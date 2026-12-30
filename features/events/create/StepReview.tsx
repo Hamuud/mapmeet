@@ -62,6 +62,20 @@ export function StepReview({ form, invited, pendingTag, scrollRef, onJump }: Pro
   const effect = v.pin_effect ?? 'none';
   const styled = !!v.pin_color || effect !== 'none';
 
+  // The pin exactly as it will be: private events carry a lock, and a
+  // chosen style shows. Drawn again beside the style controls, because
+  // the one at the top has scrolled away by then.
+  const pin = (
+    <MapMarker
+      emoji={v.emoji || '❓'}
+      title={v.title.trim() || t('createEvent.untitled')}
+      isPrivate={isPrivate}
+      pinColor={resolveColorValue(v.pin_color, freeform)}
+      pinEffect={effect}
+      pinGlyphs={v.pin_effect_emoji ?? null}
+    />
+  );
+
   return (
     <View className="gap-6">
       <StepHeading
@@ -69,19 +83,8 @@ export function StepReview({ form, invited, pendingTag, scrollRef, onJump }: Pro
         hint={t('createEvent.reviewHint')}
       />
 
-      {/* The pin exactly as it will be: private events carry a lock, and a
-          chosen style shows while you are choosing it. */}
       <View className="items-center gap-2 rounded-2xl bg-elevated-light py-4 dark:bg-elevated-dark">
-        <View style={{ maxWidth: 240 }}>
-          <MapMarker
-            emoji={v.emoji || '❓'}
-            title={v.title.trim() || t('createEvent.untitled')}
-            isPrivate={isPrivate}
-            pinColor={resolveColorValue(v.pin_color, freeform)}
-            pinEffect={effect}
-            pinGlyphs={v.pin_effect_emoji ?? null}
-          />
-        </View>
+        <View style={{ maxWidth: 240 }}>{pin}</View>
         <Text className="text-[13px] text-ink2-light dark:text-ink2-dark">
           {t(isPrivate ? 'createEvent.pinPreviewPrivate' : 'createEvent.pinPreview')}
         </Text>
@@ -218,17 +221,22 @@ export function StepReview({ form, invited, pendingTag, scrollRef, onJump }: Pro
               onToggle={() => toggle('style')}
               divided
             >
-              <PinStyleField
-                color={v.pin_color}
-                effect={effect}
-                glyphs={v.pin_effect_emoji ?? null}
-                freeform={freeform}
-                onColorChange={(x) => setValue('pin_color', x, { shouldDirty: true })}
-                onEffectChange={(x) => setValue('pin_effect', x, { shouldDirty: true })}
-                onGlyphsChange={(x) =>
-                  setValue('pin_effect_emoji', x, { shouldDirty: true })
-                }
-              />
+              <View className="gap-5">
+                <View className="items-center">
+                  <View style={{ maxWidth: 240 }}>{pin}</View>
+                </View>
+                <PinStyleField
+                  color={v.pin_color}
+                  effect={effect}
+                  glyphs={v.pin_effect_emoji ?? null}
+                  freeform={freeform}
+                  onColorChange={(x) => setValue('pin_color', x, { shouldDirty: true })}
+                  onEffectChange={(x) => setValue('pin_effect', x, { shouldDirty: true })}
+                  onGlyphsChange={(x) =>
+                    setValue('pin_effect_emoji', x, { shouldDirty: true })
+                  }
+                />
+              </View>
             </Extra>
           ) : null}
         </View>
