@@ -26,7 +26,7 @@ export function WhenPicker({
   timeError,
 }: WhenPickerProps) {
   const t = useT();
-  const { isDark } = useThemeColors();
+  const { isDark, brandText } = useThemeColors();
   const [open, setOpen] = useState<DatePart | null>(null);
   const toggle = (part: DatePart) => setOpen((cur) => (cur === part ? null : part));
 
@@ -62,6 +62,9 @@ export function WhenPicker({
             display={open === 'date' ? 'inline' : 'spinner'}
             minimumDate={open === 'date' && min ? toDate('date', min) : undefined}
             themeVariant={isDark ? 'dark' : 'light'}
+            accentColor={brandText}
+            // Nobody meets at 18:07, but an event already set to it keeps it.
+            minuteInterval={Number(time.slice(3, 5)) % 5 === 0 ? 5 : 1}
             locale={currentBcp47()}
             onChange={(_, d) => {
               if (!d) return;

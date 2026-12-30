@@ -136,7 +136,7 @@ function MapScreenBody() {
       // With its card open, the lower part of a phone's map is covered:
       // aim below the pin, so the pin ends up in the part you can see.
       const covered = !isDesktop && selectedEventId === target.id;
-      const shift = covered ? 0.0065 * Math.cos((target.latitude * Math.PI) / 180) : 0;
+      const shift = covered ? 0.0036 * Math.cos((target.latitude * Math.PI) / 180) : 0;
       mapRef.current?.animateTo(
         { latitude: target.latitude - shift, longitude: target.longitude },
         15,
