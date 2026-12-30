@@ -1,19 +1,21 @@
-import { Ionicons } from '@expo/vector-icons';
 import Constants from 'expo-constants';
 import { router } from 'expo-router';
-import { useEffect, useState } from 'react';
+import { Children, Fragment, useEffect, useState } from 'react';
 import {
   AppState,
   Linking,
   Platform,
   Pressable,
   ScrollView,
-  Switch,
   Text,
   View,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { ScreenColumn } from '@/components/ui/ScreenColumn';
+import { ScreenHeader } from '@/components/ui/ScreenHeader';
+import { Icon, type IconName } from '@/components/ui/Icon';
+import { Toggle } from '@/components/ui/Toggle';
 import { Avatar } from '@/components/ui/Avatar';
 import { BottomSheet } from '@/components/ui/BottomSheet';
 import { ConfirmationDialog } from '@/components/ui/ConfirmationDialog';
@@ -22,7 +24,6 @@ import { useToast } from '@/components/ui/Toast';
 import { DeleteAccountSheet } from '@/features/settings/DeleteAccountSheet';
 import { FeedbackSheet } from '@/features/settings/FeedbackSheet';
 import { useAuth } from '@/hooks/useAuth';
-import { useIconColor, useMutedIconColor } from '@/hooks/useIconColor';
 import { useLocation } from '@/hooks/useLocation';
 import {
   calendarSupported,
@@ -48,7 +49,6 @@ const RADII_KM = [1, 3, 5, 10, 25, 50] as const;
 export default function SettingsScreen() {
   const t = useT();
   const toast = useToast();
-  const iconColor = useIconColor();
   const { profile, signOut } = useAuth();
   const { status: locStatus, request: requestLocation } = useLocation();
 
@@ -138,237 +138,225 @@ export default function SettingsScreen() {
 
   return (
     <SafeAreaView className="flex-1 bg-surface-light dark:bg-surface-dark" edges={['top']}>
-      {/* Header */}
-      <View className="flex-row items-center justify-between border-b border-border-light px-5 py-3 dark:border-border-dark">
-        <Pressable
-          onPress={() => goBack('/(tabs)/profile')}
-          accessibilityLabel={t('common.back')}
-          hitSlop={10}
-          className="h-9 w-9 items-center justify-center rounded-full bg-elevated-light dark:bg-elevated-dark"
+      <ScreenColumn>
+        {/* Header */}
+        <ScreenHeader title={t('settings.title')} onBack={() => goBack('/(tabs)/profile')} />
+
+        <ScrollView
+          showsVerticalScrollIndicator={false}
+          contentContainerStyle={{ padding: 20, gap: 24, paddingBottom: 80 }}
         >
-          <Ionicons name="chevron-back" size={18} color={iconColor} />
-        </Pressable>
-        <Text className="text-lg font-bold text-text-light dark:text-text-dark">
-          {t('settings.title')}
-        </Text>
-        <View className="h-9 w-9" />
-      </View>
-
-      <ScrollView
-        showsVerticalScrollIndicator={false}
-        contentContainerStyle={{ padding: 20, gap: 24, paddingBottom: 80 }}
-      >
-        {/* Profile row */}
-        {profile ? (
-          <View className="flex-row items-center gap-3 rounded-2xl border border-border-light bg-panel-light p-3 dark:border-border-dark dark:bg-panel-dark">
-            <Avatar name={profile.display_name} uri={profile.avatar_url} size="md" />
-            <View className="flex-1">
-              <Text
-                className="text-base font-semibold text-text-light dark:text-text-dark"
-                numberOfLines={1}
-              >
-                {profile.display_name}
-              </Text>
-              <Text
-                className="text-xs text-muted-light dark:text-muted-dark"
-                numberOfLines={1}
-              >
-                @{profile.username}
-                {emailFallback ? ` · ${emailFallback}` : ''}
-              </Text>
-            </View>
-            <Pressable
-              onPress={() => router.navigate('/profile-edit')}
-              className="rounded-full border border-border-light bg-elevated-light px-3 py-1.5 dark:border-border-dark dark:bg-elevated-dark"
-            >
-              <Text className="text-xs font-semibold text-text-light dark:text-text-dark">
-                {t('settings.edit')}
-              </Text>
-            </Pressable>
-          </View>
-        ) : null}
-
-        {/* ACCOUNT */}
-        <Section title={t('settings.sectionAccount')}>
-          <SettingsRow
-            icon="person-outline"
-            label={t('settings.personalInfo')}
-            onPress={() => router.navigate('/profile-edit')}
-          />
-          <SettingsRow
-            icon="star-outline"
-            label={t('settings.premium')}
-            hint={premiumActive ? t('settings.premiumOn') : t('settings.premiumHint')}
-            onPress={() => router.navigate('/premium')}
-          />
-          <SettingsRow
-            icon="lock-closed-outline"
-            label={t('settings.privacy')}
-            hint={t('settings.privacyHint')}
-            onPress={() => router.navigate('/privacy')}
-          />
-          <SettingsRow
-            icon="location-outline"
-            label={t('settings.location')}
-            hint={
-              locStatus === 'granted'
-                ? t('settings.locationWhileUsing')
-                : locStatus === 'denied'
-                  ? t('settings.locationOff')
-                  : t('settings.locationAsk')
-            }
-            rightText={locationStatusLabel}
-            // Always iOS Settings, whatever the current answer is.
-            //
-            // This used to open Settings only when permission was
-            // already denied and otherwise call requestLocation() —
-            // which, once permission has been granted, resolves
-            // instantly with no dialog and nothing on screen. Tapping
-            // the row did nothing at all, which is the state most
-            // people are in. And it could not have worked anyway:
-            // iOS asks once, so re-requesting after a denial is
-            // silently ignored too. The only place the answer can
-            // actually be changed is Settings, so that is where the
-            // row goes.
-            onPress={openOSSettings}
-          />
-          <SettingsRow
-            icon="trash-outline"
-            label={t('account.delete')}
-            hint={t('account.deleteHint')}
-            destructive
-            onPress={() => setDeleteOpen(true)}
-          />
-        </Section>
-
-        {/* PREFERENCES */}
-        <Section title={t('settings.sectionPreferences')}>
-          <SettingsRow
-            icon="notifications-outline"
-            label={t('settings.pushNotifications')}
-            hint={t(pushNotifications ? 'settings.pushOn' : 'settings.pushOff')}
-            onPress={() => router.navigate('/notifications')}
-          />
-          {calendarAvailable ? (
-            <SettingsRow
-              icon="calendar-outline"
-              label={t('settings.calendarSync')}
-              hint={t('settings.calendarSyncHint')}
-              rightSlot={
-                <Switch
-                  value={calendarSync}
-                  onValueChange={onCalendarToggle}
-                  trackColor={{ true: '#0E0E10' }}
-                />
-              }
-            />
-          ) : null}
-          <SettingsRow
-            icon="sunny-outline"
-            label={t('settings.appearance')}
-            rightSlot={
-              <View className="flex-row rounded-xl border border-border-light bg-elevated-light p-0.5 dark:border-border-dark dark:bg-elevated-dark">
-                {APPEARANCE_OPTIONS.map((opt) => (
-                  <Pressable
-                    key={opt}
-                    onPress={() => setAppearance(opt)}
-                    className={[
-                      'rounded-lg px-2.5 py-1',
-                      appearance === opt
-                        ? 'bg-panel-light dark:bg-panel-dark'
-                        : '',
-                    ].join(' ')}
-                  >
-                    <Text
-                      className={[
-                        'text-[11px] font-semibold',
-                        appearance === opt
-                          ? 'text-text-light dark:text-text-dark'
-                          : 'text-muted-light',
-                      ].join(' ')}
-                    >
-                      {t(APPEARANCE_LABEL[opt])}
-                    </Text>
-                  </Pressable>
-                ))}
+          {/* Profile row */}
+          {profile ? (
+            <View className="flex-row items-center gap-3 rounded-2xl bg-panel-light p-3 dark:bg-panel-dark">
+              <Avatar name={profile.display_name} uri={profile.avatar_url} size="md" />
+              <View className="flex-1">
+                <Text
+                  className="text-base font-semibold text-text-light dark:text-text-dark"
+                  numberOfLines={1}
+                >
+                  {profile.display_name}
+                </Text>
+                <Text
+                  className="text-xs text-muted-light dark:text-muted-dark"
+                  numberOfLines={1}
+                >
+                  @{profile.username}
+                  {emailFallback ? ` · ${emailFallback}` : ''}
+                </Text>
               </View>
-            }
-          />
-          <SettingsRow
-            icon="globe-outline"
-            label={t('settings.language')}
-            hint={t('settings.languageHint')}
-            rightText={LOCALE_LABEL[locale]}
-            onPress={() => setLangOpen(true)}
-          />
-          <SettingsRow
-            icon="pin-outline"
-            label={t('settings.searchRadius')}
-            hint={t('settings.searchRadiusHint', { km: searchRadiusKm })}
-            onPress={() => setRadiusOpen(true)}
-          />
-          <SettingsRow
-            icon="happy-outline"
-            label={t('settings.favouriteReaction')}
-            hint={t('settings.favouriteReactionHint')}
-            rightText={favoriteReaction}
-            onPress={() => setReactionOpen(true)}
-          />
-        </Section>
+              <Pressable
+                onPress={() => router.navigate('/profile-edit')}
+                className="rounded-full bg-elevated-light px-3 py-1.5 dark:bg-elevated-dark"
+              >
+                <Text className="text-xs font-semibold text-text-light dark:text-text-dark">
+                  {t('settings.edit')}
+                </Text>
+              </Pressable>
+            </View>
+          ) : null}
 
-        {/* MODERATION — only rendered for admins. The screen and every
-            RPC behind it re-check is_admin() server-side. */}
-        {profile?.is_admin ? (
-          <Section title={t('settings.sectionModeration')}>
+          {/* ACCOUNT */}
+          <Section title={t('settings.sectionAccount')}>
             <SettingsRow
-              icon="shield-checkmark-outline"
-              label={t('settings.complaints')}
-              hint={t('settings.complaintsHint')}
-              onPress={() => router.navigate('/admin')}
+              icon="person-outline"
+              label={t('settings.personalInfo')}
+              onPress={() => router.navigate('/profile-edit')}
+            />
+            <SettingsRow
+              icon="star-outline"
+              label={t('settings.premium')}
+              hint={premiumActive ? t('settings.premiumOn') : t('settings.premiumHint')}
+              onPress={() => router.navigate('/premium')}
+            />
+            <SettingsRow
+              icon="lock-closed-outline"
+              label={t('settings.privacy')}
+              hint={t('settings.privacyHint')}
+              onPress={() => router.navigate('/privacy')}
+            />
+            <SettingsRow
+              icon="location-outline"
+              label={t('settings.location')}
+              hint={
+                locStatus === 'granted'
+                  ? t('settings.locationWhileUsing')
+                  : locStatus === 'denied'
+                    ? t('settings.locationOff')
+                    : t('settings.locationAsk')
+              }
+              rightText={locationStatusLabel}
+              // Always iOS Settings, whatever the current answer is.
+              //
+              // This used to open Settings only when permission was
+              // already denied and otherwise call requestLocation() —
+              // which, once permission has been granted, resolves
+              // instantly with no dialog and nothing on screen. Tapping
+              // the row did nothing at all, which is the state most
+              // people are in. And it could not have worked anyway:
+              // iOS asks once, so re-requesting after a denial is
+              // silently ignored too. The only place the answer can
+              // actually be changed is Settings, so that is where the
+              // row goes.
+              onPress={openOSSettings}
+            />
+            <SettingsRow
+              icon="trash-outline"
+              label={t('account.delete')}
+              hint={t('account.deleteHint')}
+              destructive
+              onPress={() => setDeleteOpen(true)}
             />
           </Section>
-        ) : null}
 
-        {/* SUPPORT */}
-        <Section title={t('settings.sectionSupport')}>
-          <SettingsRow
-            icon="help-circle-outline"
-            label={t('settings.helpCenter')}
-            onPress={() =>
-              Linking.openURL('https://hamuud.github.io/mapmeet/').catch(() =>
-                toast.show(t('settings.helpCenterFailed'), 'error'),
-              )
-            }
-          />
-          <SettingsRow
-            icon="chatbubble-outline"
-            label={t('settings.sendFeedback')}
-            hint={t('settings.sendFeedbackHint')}
-            onPress={() => setFeedbackOpen(true)}
-          />
-          <SettingsRow
-            icon="document-text-outline"
-            label={t('settings.legal')}
-            onPress={() =>
-              Linking.openURL('https://hamuud.github.io/mapmeet/legal/').catch(() =>
-                toast.show(t('settings.legalFailed'), 'error'),
-              )
-            }
-          />
-        </Section>
+          {/* PREFERENCES */}
+          <Section title={t('settings.sectionPreferences')}>
+            <SettingsRow
+              icon="notifications-outline"
+              label={t('settings.pushNotifications')}
+              hint={t(pushNotifications ? 'settings.pushOn' : 'settings.pushOff')}
+              onPress={() => router.navigate('/notifications')}
+            />
+            {calendarAvailable ? (
+              <SettingsRow
+                icon="calendar-outline"
+                label={t('settings.calendarSync')}
+                hint={t('settings.calendarSyncHint')}
+                rightSlot={
+                  <Toggle
+                    value={calendarSync}
+                    onValueChange={onCalendarToggle}
+                  />
+                }
+              />
+            ) : null}
+            <SettingsRow
+              icon="sunny-outline"
+              label={t('settings.appearance')}
+              rightSlot={
+                <View className="flex-row rounded-full bg-elevated-light p-0.5 dark:bg-elevated-dark">
+                  {APPEARANCE_OPTIONS.map((opt) => (
+                    <Pressable
+                      key={opt}
+                      onPress={() => setAppearance(opt)}
+                      className={[
+                        'h-8 justify-center rounded-full px-3',
+                        appearance === opt
+                          ? 'bg-thumb-light dark:bg-thumb-dark'
+                          : '',
+                      ].join(' ')}
+                    >
+                      <Text
+                        className={[
+                          'text-[13px] font-semibold',
+                          appearance === opt
+                            ? 'text-text-light dark:text-text-dark'
+                            : 'text-muted-light dark:text-muted-dark',
+                        ].join(' ')}
+                      >
+                        {t(APPEARANCE_LABEL[opt])}
+                      </Text>
+                    </Pressable>
+                  ))}
+                </View>
+              }
+            />
+            <SettingsRow
+              icon="globe-outline"
+              label={t('settings.language')}
+              hint={t('settings.languageHint')}
+              rightText={LOCALE_LABEL[locale]}
+              onPress={() => setLangOpen(true)}
+            />
+            <SettingsRow
+              icon="pin-outline"
+              label={t('settings.searchRadius')}
+              hint={t('settings.searchRadiusHint', { km: searchRadiusKm })}
+              onPress={() => setRadiusOpen(true)}
+            />
+            <SettingsRow
+              icon="happy-outline"
+              label={t('settings.favouriteReaction')}
+              hint={t('settings.favouriteReactionHint')}
+              rightText={favoriteReaction}
+              onPress={() => setReactionOpen(true)}
+            />
+          </Section>
 
-        {/* Sign out */}
-        <PrimaryButton
-          label={t('settings.signOut')}
-          variant="destructive-outline"
-          onPress={() => setConfirmOpen(true)}
-          fullWidth
-        />
+          {/* MODERATION — only rendered for admins. The screen and every
+              RPC behind it re-check is_admin() server-side. */}
+          {profile?.is_admin ? (
+            <Section title={t('settings.sectionModeration')}>
+              <SettingsRow
+                icon="shield-checkmark-outline"
+                label={t('settings.complaints')}
+                hint={t('settings.complaintsHint')}
+                onPress={() => router.navigate('/admin')}
+              />
+            </Section>
+          ) : null}
 
-        <Text className="text-center font-mono text-[11px] text-muted-light">
-          MapMeet · v{version}
-        </Text>
-      </ScrollView>
+          {/* SUPPORT */}
+          <Section title={t('settings.sectionSupport')}>
+            <SettingsRow
+              icon="help-circle-outline"
+              label={t('settings.helpCenter')}
+              onPress={() =>
+                Linking.openURL('https://hamuud.github.io/mapmeet/').catch(() =>
+                  toast.show(t('settings.helpCenterFailed'), 'error'),
+                )
+              }
+            />
+            <SettingsRow
+              icon="chatbubble-outline"
+              label={t('settings.sendFeedback')}
+              hint={t('settings.sendFeedbackHint')}
+              onPress={() => setFeedbackOpen(true)}
+            />
+            <SettingsRow
+              icon="document-text-outline"
+              label={t('settings.legal')}
+              onPress={() =>
+                Linking.openURL('https://hamuud.github.io/mapmeet/legal/').catch(() =>
+                  toast.show(t('settings.legalFailed'), 'error'),
+                )
+              }
+            />
+          </Section>
+
+          {/* Sign out */}
+          <PrimaryButton
+            label={t('settings.signOut')}
+            variant="destructive-outline"
+            onPress={() => setConfirmOpen(true)}
+            fullWidth
+          />
+
+          <Text className="text-center text-[12px] text-muted-light dark:text-muted-dark">
+            MapMeet · v{version}
+          </Text>
+        </ScrollView>
+      </ScreenColumn>
 
       <DeleteAccountSheet open={deleteOpen} onClose={() => setDeleteOpen(false)} />
 
@@ -392,10 +380,10 @@ export default function SettingsScreen() {
           someone who can't read the current UI still recognises theirs. */}
       <BottomSheet open={langOpen} onClose={() => setLangOpen(false)} autoHeight>
         <View className="gap-1 pb-2">
-          <Text className="text-lg font-bold text-text-light dark:text-text-dark">
+          <Text className="text-[22px] font-bold leading-7 text-text-light dark:text-text-dark">
             {t('settings.language')}
           </Text>
-          <Text className="text-xs text-muted-light dark:text-muted-dark">
+          <Text className="mt-1 text-[15px] leading-5 text-ink2-light dark:text-ink2-dark">
             {t('settings.languageHint')}
           </Text>
         </View>
@@ -413,7 +401,7 @@ export default function SettingsScreen() {
                 className={[
                   'flex-row items-center justify-between rounded-2xl border px-4 py-3',
                   active
-                    ? 'border-text-light bg-elevated-light dark:border-text-dark dark:bg-elevated-dark'
+                    ? 'border-brand-500 bg-brand-500/10 dark:border-brand-300 dark:bg-brand-300/20'
                     : 'border-border-light dark:border-border-dark',
                 ].join(' ')}
               >
@@ -421,7 +409,7 @@ export default function SettingsScreen() {
                   {LOCALE_LABEL[code]}
                 </Text>
                 {active ? (
-                  <Ionicons name="checkmark" size={18} color={iconColor} />
+                  <Icon name="checkmark" size={18} />
                 ) : null}
               </Pressable>
             );
@@ -433,10 +421,10 @@ export default function SettingsScreen() {
           toggle_reaction RPC whitelist. */}
       <BottomSheet open={reactionOpen} onClose={() => setReactionOpen(false)} autoHeight>
         <View className="gap-1 pb-2">
-          <Text className="text-lg font-bold text-text-light dark:text-text-dark">
+          <Text className="text-[22px] font-bold leading-7 text-text-light dark:text-text-dark">
             {t('settings.favouriteReaction')}
           </Text>
-          <Text className="text-xs text-muted-light dark:text-muted-dark">
+          <Text className="mt-1 text-[15px] leading-5 text-ink2-light dark:text-ink2-dark">
             {t('settings.favouriteReactionSheetHint')}
           </Text>
         </View>
@@ -453,8 +441,8 @@ export default function SettingsScreen() {
                 className={[
                   'h-12 w-12 items-center justify-center rounded-full border',
                   active
-                    ? 'border-brand-500 bg-brand-500/15'
-                    : 'border-border-light bg-elevated-light dark:border-border-dark dark:bg-elevated-dark',
+                    ? 'border-brand-500 bg-brand-500/10 dark:border-brand-300 dark:bg-brand-300/20'
+                    : 'border-transparent bg-elevated-light dark:bg-elevated-dark',
                 ].join(' ')}
                 accessibilityLabel={t('settings.setAsFavourite', { emoji })}
               >
@@ -470,10 +458,10 @@ export default function SettingsScreen() {
           and closes on outside tap / swipe-down / value pick. */}
       <BottomSheet open={radiusOpen} onClose={() => setRadiusOpen(false)} autoHeight>
         <View className="gap-1 pb-2">
-          <Text className="text-lg font-bold text-text-light dark:text-text-dark">
+          <Text className="text-[22px] font-bold leading-7 text-text-light dark:text-text-dark">
             {t('settings.searchRadius')}
           </Text>
-          <Text className="text-xs text-muted-light dark:text-muted-dark">
+          <Text className="mt-1 text-[15px] leading-5 text-ink2-light dark:text-ink2-dark">
             {t('settings.searchRadiusSheetHint')}
           </Text>
         </View>
@@ -490,8 +478,8 @@ export default function SettingsScreen() {
                 className={[
                   'rounded-full border px-4 py-2',
                   active
-                    ? 'border-text-light bg-text-light dark:border-text-dark dark:bg-text-dark'
-                    : 'border-border-light bg-elevated-light dark:border-border-dark dark:bg-elevated-dark',
+                    ? 'border-transparent bg-text-light dark:bg-text-dark'
+                    : 'border-transparent bg-elevated-light dark:bg-elevated-dark',
                 ].join(' ')}
               >
                 <Text
@@ -524,18 +512,27 @@ function Section({
 }) {
   return (
     <View className="gap-2">
-      <Text className="ml-1 font-mono text-[10px] uppercase tracking-wider text-muted-light">
+      <Text className="ml-1 text-[13px] font-semibold text-muted-light dark:text-muted-dark">
         {title}
       </Text>
-      <View className="overflow-hidden rounded-2xl border border-border-light bg-panel-light dark:border-border-dark dark:bg-panel-dark">
-        {children}
+      <View className="overflow-hidden rounded-2xl bg-panel-light dark:bg-panel-dark">
+        {/* Rows can be conditional, so the dividers go between whatever
+            actually rendered. Inset to the label, past the icon tile. */}
+        {Children.toArray(children).map((row, i) => (
+          <Fragment key={i}>
+            {i > 0 ? (
+              <View className="ml-16 h-px bg-border-light dark:bg-border-dark" />
+            ) : null}
+            {row}
+          </Fragment>
+        ))}
       </View>
     </View>
   );
 }
 
 type SettingsRowProps = {
-  icon: React.ComponentProps<typeof Ionicons>['name'];
+  icon: IconName;
   label: string;
   hint?: string;
   rightText?: string;
@@ -554,29 +551,27 @@ function SettingsRow({
   onPress,
   destructive = false,
 }: SettingsRowProps) {
-  const iconColor = useIconColor();
-  const mutedIconColor = useMutedIconColor();
   const content = (
-    <View className="flex-row items-center gap-3 border-b border-border-light px-4 py-3 last:border-b-0 dark:border-border-dark">
+    <View className="flex-row items-center min-h-[60px] gap-3 px-4 py-3">
       <View
         className={[
-          'h-9 w-9 items-center justify-center rounded-xl',
-          destructive ? 'bg-red-500/10' : 'bg-elevated-light dark:bg-elevated-dark',
+          'h-9 w-9 items-center justify-center rounded-lg',
+          destructive ? 'bg-danger-light/10 dark:bg-danger-dark/15' : 'bg-elevated-light dark:bg-elevated-dark',
         ].join(' ')}
       >
-        <Ionicons name={icon} size={16} color={destructive ? '#B91C1C' : iconColor} />
+        <Icon name={icon} size={20} tone={destructive ? 'danger' : 'text'} />
       </View>
       <View className="flex-1">
         <Text
           className={[
             'text-[15px] font-semibold',
-            destructive ? 'text-red-700 dark:text-red-400' : 'text-text-light dark:text-text-dark',
+            destructive ? 'text-danger-light dark:text-danger-dark' : 'text-text-light dark:text-text-dark',
           ].join(' ')}
         >
           {label}
         </Text>
         {hint ? (
-          <Text className="text-xs text-muted-light dark:text-muted-dark">
+          <Text className="text-[13px] leading-[17px] text-muted-light dark:text-muted-dark">
             {hint}
           </Text>
         ) : null}
@@ -584,12 +579,12 @@ function SettingsRow({
       {rightSlot ? (
         rightSlot
       ) : rightText ? (
-        <Text className="mr-1 font-mono text-[10px] uppercase tracking-wider text-muted-light">
+        <Text className="mr-1 text-[13px] font-semibold text-muted-light dark:text-muted-dark">
           {rightText}
         </Text>
       ) : null}
       {onPress ? (
-        <Ionicons name="chevron-forward" size={16} color={mutedIconColor} />
+        <Icon name="chevron-forward" size={16} tone="muted" />
       ) : null}
     </View>
   );

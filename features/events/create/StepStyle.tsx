@@ -1,4 +1,3 @@
-import { Ionicons } from '@expo/vector-icons';
 import { Text, View } from 'react-native';
 
 import { PinStyleField } from '@/components/events/PinStyleField';
@@ -10,6 +9,7 @@ import { canStylePinFreeform } from '@/utils/roles';
 
 import { StepHeading } from './StepHeading';
 import type { StepProps } from './types';
+import { Icon } from '@/components/ui/Icon';
 
 /** Step 2, premium and staff only — the pin's colour and effect.
  *
@@ -37,7 +37,7 @@ export function StepStyle({ form }: StepProps) {
         hint={t(freeform ? 'createEvent.styleHintDesigner' : 'createEvent.styleHint')}
       />
 
-      <View className="items-center gap-2 rounded-2xl border border-border-light bg-elevated-light py-6 dark:border-border-dark dark:bg-elevated-dark">
+      <View className="items-center gap-2 rounded-2xl bg-elevated-light py-6 dark:bg-elevated-dark">
         <View style={{ maxWidth: 240 }}>
           <MapMarker
             emoji={emoji || '❓'}
@@ -48,7 +48,7 @@ export function StepStyle({ form }: StepProps) {
             pinGlyphs={glyphs}
           />
         </View>
-        <Text className="font-mono text-[10px] uppercase tracking-wider text-muted-light dark:text-muted-dark">
+        <Text className="text-[13px] font-semibold text-muted-light dark:text-muted-dark">
           {t('createEvent.pinPreview')}
         </Text>
       </View>
@@ -65,13 +65,8 @@ export function StepStyle({ form }: StepProps) {
         }
       />
 
-      <View className="flex-row items-start gap-2.5 rounded-2xl border border-border-light bg-elevated-light p-4 dark:border-border-dark dark:bg-elevated-dark">
-        <Ionicons
-          name="sparkles-outline"
-          size={15}
-          color="#D98C00"
-          style={{ marginTop: 1 }}
-        />
+      <View className="flex-row items-start gap-2.5 rounded-2xl bg-elevated-light p-4 dark:bg-elevated-dark">
+        <Icon name="sparkles-outline" size={16} tone="brand" />
         <Text className="flex-1 text-[12px] leading-snug text-muted-light dark:text-muted-dark">
           {t(freeform ? 'pinStyle.perkNoteDesigner' : 'pinStyle.perkNote')}
         </Text>

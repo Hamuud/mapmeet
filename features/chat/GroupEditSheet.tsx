@@ -1,8 +1,10 @@
-import { Ionicons } from '@expo/vector-icons';
 import { useEffect, useState } from 'react';
-import { ActivityIndicator, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
+import { ActivityIndicator, Pressable, ScrollView, Text, View } from 'react-native';
 
 import { GroupAvatar } from '@/components/chat/GroupAvatar';
+import { fixed } from '@/theme/palette';
+import { Icon } from '@/components/ui/Icon';
+import { TextField } from '@/components/ui/TextField';
 import { BottomSheet } from '@/components/ui/BottomSheet';
 import { PrimaryButton } from '@/components/ui/PrimaryButton';
 import { useToast } from '@/components/ui/Toast';
@@ -104,13 +106,13 @@ export function GroupEditSheet({
   if (!canEdit) return null;
 
   return (
-    <BottomSheet open={open} onClose={onClose} heightPct={0.8}>
+    <BottomSheet open={open} onClose={onClose} heightPct={0.85} autoHeight>
       <ScrollView
         keyboardShouldPersistTaps="handled"
         showsVerticalScrollIndicator={false}
         contentContainerStyle={{ gap: 18, paddingBottom: 20 }}
       >
-        <Text className="font-display text-2xl text-text-light dark:text-text-dark">
+        <Text className="text-[22px] font-bold leading-7 text-text-light dark:text-text-dark">
           {t('group.editTitle')}
         </Text>
 
@@ -121,9 +123,9 @@ export function GroupEditSheet({
               <GroupAvatar emoji={emoji} avatarUrl={photo} size={88} />
               <View className="absolute -bottom-1 -right-1 h-8 w-8 items-center justify-center rounded-full border-2 border-panel-light bg-brand-500 dark:border-panel-dark">
                 {uploading ? (
-                  <ActivityIndicator size="small" color="#fff" />
+                  <ActivityIndicator size="small" color={fixed.white} />
                 ) : (
-                  <Ionicons name="camera" size={15} color="#fff" />
+                  <Icon name="camera" size={15} tone="white" />
                 )}
               </View>
             </View>
@@ -131,12 +133,12 @@ export function GroupEditSheet({
 
           {photo ? (
             <Pressable onPress={() => setPhoto(null)} hitSlop={8}>
-              <Text className="text-[13px] font-semibold text-red-500">
+              <Text className="text-[13px] font-semibold text-danger-light dark:text-danger-dark">
                 {t('group.removePhoto')}
               </Text>
             </Pressable>
           ) : (
-            <Text className="text-[12px] text-muted-light dark:text-muted-dark">
+            <Text className="text-[15px] leading-5 text-ink2-light dark:text-ink2-dark">
               {t('group.photoHint')}
             </Text>
           )}
@@ -144,21 +146,20 @@ export function GroupEditSheet({
 
         {/* Name */}
         <View className="gap-1.5">
-          <Text className="font-mono text-[10px] uppercase tracking-wider text-text-light/70 dark:text-text-dark/70">
+          <Text className="text-[13px] font-semibold text-ink2-light dark:text-ink2-dark">
             {t('group.nameLabel')}
           </Text>
-          <View className="h-11 justify-center rounded-xl border border-border-light bg-elevated-light px-3.5 dark:border-border-dark dark:bg-elevated-dark">
-            <TextInput
+          <View className="h-12 justify-center rounded-xl border border-border-light bg-panel-light px-4 dark:border-border-dark dark:bg-panel-dark">
+            <TextField
               value={name}
               onChangeText={setName}
               placeholder={t('group.namePlaceholder')}
-              placeholderTextColor="#8B8880"
               maxLength={40}
               className="text-[15px] text-text-light outline-none dark:text-text-dark"
             />
           </View>
           {trimmed.length === 0 ? (
-            <Text className="text-xs text-red-500">{t('group.nameRequired')}</Text>
+            <Text className="text-xs text-danger-light dark:text-danger-dark">{t('group.nameRequired')}</Text>
           ) : null}
         </View>
 
@@ -166,28 +167,28 @@ export function GroupEditSheet({
             back if the photo is removed, and picking it blind then would
             be a small mystery. */}
         <View className="gap-1.5">
-          <Text className="font-mono text-[10px] uppercase tracking-wider text-text-light/70 dark:text-text-dark/70">
+          <Text className="text-[13px] font-semibold text-ink2-light dark:text-ink2-dark">
             {t('group.emojiLabel')}
           </Text>
-          <View className="flex-row flex-wrap gap-2">
+          <View className="flex-row gap-1.5">
             {QUICK_EMOJI.map((e) => (
               <Pressable
                 key={e}
                 onPress={() => setEmoji(e)}
                 accessibilityLabel={e}
                 className={[
-                  'h-11 w-11 items-center justify-center rounded-2xl border',
+                  'h-11 flex-1 items-center justify-center rounded-xl border',
                   e === emoji
-                    ? 'border-brand-500 bg-brand-500/15'
-                    : 'border-border-light bg-elevated-light dark:border-border-dark dark:bg-elevated-dark',
+                    ? 'border-brand-500 bg-brand-500/10 dark:border-brand-300 dark:bg-brand-300/20'
+                    : 'border-transparent bg-elevated-light dark:bg-elevated-dark',
                 ].join(' ')}
               >
                 <Text style={{ fontSize: 20 }}>{e}</Text>
               </Pressable>
             ))}
           </View>
-          <View className="mt-1 h-11 justify-center rounded-xl border border-border-light bg-elevated-light px-3.5 dark:border-border-dark dark:bg-elevated-dark">
-            <TextInput
+          <View className="mt-1 h-12 justify-center rounded-xl border border-border-light bg-panel-light px-4 dark:border-border-dark dark:bg-panel-dark">
+            <TextField
               value={QUICK_EMOJI.includes(emoji) ? '' : emoji}
               onChangeText={(v) => {
                 // Same rule as the event emoji field: one emoji, or the
@@ -197,7 +198,6 @@ export function GroupEditSheet({
                 if (one) setEmoji(one);
               }}
               placeholder={t('group.emojiCustom')}
-              placeholderTextColor="#8B8880"
               maxLength={64}
               autoCapitalize="none"
               autoCorrect={false}

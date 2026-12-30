@@ -1,6 +1,6 @@
-import { Ionicons } from '@expo/vector-icons';
 import { Pressable, ScrollView, Text, View } from 'react-native';
 
+import { Icon } from '@/components/ui/Icon';
 import { useT } from '@/i18n';
 import { distanceKm, formatDistance } from '@/utils/distance';
 import { formatEventDate, formatEventTime } from '@/utils/format';
@@ -25,11 +25,11 @@ export function EventSuggestions({ events, viewerLocation, onPick }: Props) {
   const ambiguous = ambiguousTitles(events);
 
   return (
-    <View className="mt-2 overflow-hidden rounded-xl border border-border-light bg-panel-light shadow-md shadow-black/10 dark:border-border-dark dark:bg-panel-dark">
-      <Text className="px-3 pb-1 pt-2 font-mono text-[10px] uppercase tracking-wider text-muted-light">
+    <View className="mt-2 overflow-hidden rounded-2xl bg-panel-light shadow-lg shadow-black/15 dark:bg-panel-dark">
+      <Text className="px-4 pb-1 pt-3 text-[13px] font-semibold text-muted-light dark:text-muted-dark">
         {t('search.events')}
       </Text>
-      <ScrollView style={{ maxHeight: 268 }} keyboardShouldPersistTaps="handled">
+      <ScrollView style={{ maxHeight: 280 }} keyboardShouldPersistTaps="handled">
         {events.map((event, i) => {
           const km = viewerLocation
             ? distanceKm(viewerLocation, {
@@ -47,20 +47,20 @@ export function EventSuggestions({ events, viewerLocation, onPick }: Props) {
               key={event.id}
               onPress={() => onPick(event)}
               className={[
-                'flex-row items-center gap-2.5 px-3 py-2.5 active:opacity-70',
+                'mx-4 min-h-[52px] flex-row items-center gap-3 py-2 active:opacity-60',
                 i > 0 ? 'border-t border-border-light dark:border-border-dark' : '',
               ].join(' ')}
             >
               <Text style={{ fontSize: 18 }}>{event.emoji}</Text>
               <View className="flex-1">
                 <Text
-                  className="text-[13px] font-semibold text-text-light dark:text-text-dark"
+                  className="text-[15px] font-semibold text-text-light dark:text-text-dark"
                   numberOfLines={1}
                 >
                   {event.title}
                 </Text>
                 <Text
-                  className="text-[11px] text-muted-light dark:text-muted-dark"
+                  className="text-[13px] text-muted-light dark:text-muted-dark"
                   numberOfLines={1}
                 >
                   {formatEventDate(event.event_date)} ·{' '}
@@ -69,7 +69,7 @@ export function EventSuggestions({ events, viewerLocation, onPick }: Props) {
                   {venue ? ` · ${venue}` : ''}
                 </Text>
               </View>
-              <Ionicons name="arrow-forward" size={12} color="#8B8880" />
+              <Icon name="chevron-forward" size={16} tone="muted" />
             </Pressable>
           );
         })}

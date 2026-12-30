@@ -23,7 +23,7 @@ export default function Root({ children }: PropsWithChildren) {
           name="viewport"
           content="width=device-width, initial-scale=1, shrink-to-fit=no"
         />
-        <meta name="theme-color" content="#0B0B0F" />
+        <meta name="theme-color" content="#0B0B0E" />
         <meta
           name="description"
           content="MapMeet — a live community map. Pin events, see them appear in real time."

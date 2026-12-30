@@ -1,12 +1,8 @@
-import { Ionicons } from '@expo/vector-icons';
 import { Redirect, Tabs } from 'expo-router';
-// NativeWind's useColorScheme — respects `setColorScheme` from the
-// theme preference; RN's builtin only reads the OS setting and would
-// ignore the user's Light/Dark/Auto toggle in Settings.
-import { useColorScheme } from 'nativewind';
-import { useEffect } from 'react';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useEffect, type ComponentProps } from 'react';
 
+import { FloatingTabBar } from '@/components/ui/FloatingTabBar';
+import type { IconName } from '@/components/ui/Icon';
 import { LoadingSpinner } from '@/components/ui/LoadingSpinner';
 import { AuthWallSheet } from '@/features/auth/AuthWallSheet';
 import { RestrictionDialog } from '@/features/moderation/RestrictionDialog';
@@ -20,20 +16,60 @@ import { useAuthStore } from '@/store/auth.store';
 import { useAuthWallStore } from '@/store/authWall.store';
 import { useChatStore } from '@/store/chat.store';
 import { useModerationStore } from '@/store/moderation.store';
+import { useOverlayStore } from '@/store/overlay.store';
 import { useSubscriptionStore } from '@/store/subscription.store';
 
-/** Bottom tab bar — matches the redesigned mobile screen: light panel
- *  background, hairline top border, ink active state, muted inactive
- *  state, 64pt content height. Four tabs: Map · Events · Chat · You. */
+type TabBarProps = Parameters<NonNullable<ComponentProps<typeof Tabs>['tabBar']>>[0];
+
+const ICONS: Record<string, { icon: IconName; activeIcon: IconName }> = {
+  map: { icon: 'map-outline', activeIcon: 'map' },
+  events: { icon: 'calendar-outline', activeIcon: 'calendar' },
+  chat: { icon: 'chatbubbles-outline', activeIcon: 'chatbubbles' },
+  profile: { icon: 'person-outline', activeIcon: 'person' },
+};
+
+/** Connects the floating bar to the navigator. Emits the same events the
+ *  stock bar does, so the guest wall's `tabPress` listeners below can
+ *  still cancel a press. */
+function TabsBar({ state, descriptors, navigation }: TabBarProps) {
+  const sheetOpen = useOverlayStore((s) => s.openSheets > 0);
+  return (
+    <FloatingTabBar
+      hidden={sheetOpen}
+      activeIndex={state.index}
+      items={state.routes.map((route) => {
+        const options = descriptors[route.key]!.options;
+        return {
+          key: route.key,
+          label: options.title ?? route.name,
+          badge: options.tabBarBadge,
+          ...(ICONS[route.name] ?? ICONS.map!),
+        };
+      })}
+      onPress={(index) => {
+        const route = state.routes[index]!;
+        const event = navigation.emit({
+          type: 'tabPress',
+          target: route.key,
+          canPreventDefault: true,
+        });
+        if (index !== state.index && !event.defaultPrevented) {
+          navigation.navigate(route.name, route.params);
+        }
+      }}
+      onLongPress={(index) => {
+        navigation.emit({ type: 'tabLongPress', target: state.routes[index]!.key });
+      }}
+    />
+  );
+}
+
+/** Four tabs: Map · Events · Chat · You. */
 export default function TabsLayout() {
   const t = useT();
-  const { colorScheme } = useColorScheme();
-  const scheme = colorScheme ?? 'light';
-  const insets = useSafeAreaInsets();
   const status = useAuthStore((s) => s.status);
   const session = useAuthStore((s) => s.session);
   const profile = useAuthStore((s) => s.profile);
-  const isDark = scheme === 'dark';
   const unreadTotal = useChatStore((s) => s.unreadTotal);
   const showWall = useAuthWallStore((s) => s.show);
 
@@ -90,35 +126,12 @@ export default function TabsLayout() {
   return (
     <>
     <Tabs
-      screenOptions={{
-        headerShown: false,
-        tabBarActiveTintColor: isDark ? '#F5F5F2' : '#0E0E10',
-        tabBarInactiveTintColor: isDark ? '#8A8A94' : '#8B8880',
-        tabBarStyle: {
-          backgroundColor: isDark ? '#16161C' : '#FDFCF8',
-          borderTopColor: isDark ? '#2A2A32' : '#E4E1D8',
-          borderTopWidth: 1,
-          elevation: 0,
-          shadowOpacity: 0,
-          // Grow the tab bar by the device's bottom inset so the labels
-          // sit above the home indicator instead of on top of it.
-          // Setting `height` explicitly means RN doesn't add the safe
-          // area for us — we have to fold it in ourselves.
-          height: 64 + insets.bottom,
-          paddingBottom: 8 + insets.bottom,
-          paddingTop: 6,
-        },
-        tabBarLabelStyle: { fontSize: 11, fontWeight: '600', letterSpacing: 0.1 },
-      }}
+      tabBar={(props) => <TabsBar {...props} />}
+      screenOptions={{ headerShown: false }}
     >
       <Tabs.Screen
         name="map"
-        options={{
-          title: t('tabs.map'),
-          tabBarIcon: ({ color, size, focused }) => (
-            <Ionicons name={focused ? 'map' : 'map-outline'} size={size} color={color} />
-          ),
-        }}
+        options={{ title: t('tabs.map') }}
       />
       <Tabs.Screen
         name="events"
@@ -130,16 +143,7 @@ export default function TabsLayout() {
             }
           },
         }}
-        options={{
-          title: t('tabs.events'),
-          tabBarIcon: ({ color, size, focused }) => (
-            <Ionicons
-              name={focused ? 'calendar' : 'calendar-outline'}
-              size={size}
-              color={color}
-            />
-          ),
-        }}
+        options={{ title: t('tabs.events') }}
       />
       <Tabs.Screen
         name="chat"
@@ -156,19 +160,6 @@ export default function TabsLayout() {
           // Unread count across every chat the viewer belongs to.
           tabBarBadge:
             unreadTotal > 0 ? (unreadTotal > 99 ? '99+' : unreadTotal) : undefined,
-          tabBarBadgeStyle: {
-            backgroundColor: '#FE5800',
-            color: '#fff',
-            fontSize: 10,
-            fontWeight: '700',
-          },
-          tabBarIcon: ({ color, size, focused }) => (
-            <Ionicons
-              name={focused ? 'chatbubbles' : 'chatbubbles-outline'}
-              size={size}
-              color={color}
-            />
-          ),
         }}
       />
       <Tabs.Screen
@@ -181,16 +172,7 @@ export default function TabsLayout() {
             }
           },
         }}
-        options={{
-          title: t('tabs.you'),
-          tabBarIcon: ({ color, size, focused }) => (
-            <Ionicons
-              name={focused ? 'person' : 'person-outline'}
-              size={size}
-              color={color}
-            />
-          ),
-        }}
+        options={{ title: t('tabs.you') }}
       />
     </Tabs>
 

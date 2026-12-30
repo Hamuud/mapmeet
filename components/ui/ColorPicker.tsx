@@ -11,6 +11,7 @@ import {
 import { useScrollLockStore } from '@/store/scrollLock.store';
 import { BLACK_RAMP, HUE_RAMP, WHITE_RAMP } from './gradientRamps';
 import { hexToHsv, hsvToHex, luminance, type Hsv } from '@/utils/color';
+import { useT } from '@/i18n';
 
 const SQUARE_HEIGHT = 170;
 const STRIP_HEIGHT = 26;
@@ -34,6 +35,7 @@ type Props = {
  *  to red and lose the user's place. Holding H, S and V lets the square
  *  keep its hue while the colour underneath goes to black and back. */
 export function ColorPicker({ value, onChange }: Props) {
+  const t = useT();
   const [hsv, setHsv] = useState<Hsv>(() => hexToHsv(value) ?? { h: 0, s: 1, v: 1 });
 
   // Re-sync when the colour arrives from somewhere else — a swatch tap,
@@ -160,7 +162,7 @@ export function ColorPicker({ value, onChange }: Props) {
           overflow: 'hidden',
           backgroundColor: pureHue,
         }}
-        accessibilityLabel="Saturation and brightness"
+        accessibilityLabel={t('color.square')}
       >
         {/* Saturation, then value. Both stretched from a one-pixel strip,
             so the steps between are the GPU's bilinear filtering rather
@@ -202,7 +204,7 @@ export function ColorPicker({ value, onChange }: Props) {
         onLayout={(e) => setStripW(Math.max(1, e.nativeEvent.layout.width))}
         {...stripPan.panHandlers}
         style={{ height: STRIP_HEIGHT, borderRadius: STRIP_HEIGHT / 2, overflow: 'hidden' }}
-        accessibilityLabel="Hue"
+        accessibilityLabel={t('color.hue')}
       >
         <View style={StyleSheet.absoluteFillObject} pointerEvents="none">
           <Image

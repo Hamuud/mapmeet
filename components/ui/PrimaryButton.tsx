@@ -2,6 +2,8 @@ import { forwardRef } from 'react';
 import type { PressableProps, View } from 'react-native';
 import { ActivityIndicator, Pressable, Text } from 'react-native';
 
+import { useThemeColors } from '@/hooks/useThemeColors';
+
 type Variant =
   | 'primary'
   | 'accent'
@@ -20,43 +22,41 @@ type Props = Omit<PressableProps, 'children' | 'style'> & {
   fullWidth?: boolean;
 };
 
-// ── Design system ────────────────────────────────────────────────────
-// primary  = ink-on-paper (default action)
-// accent   = coral (ONE accent, reserved for "create event")
-// secondary= subtle chip / panel button
-// ghost    = borderless text button
-// destructive = red action
+// primary     = ink on paper, the one main action
+// accent      = orange, creating an event and nothing else
+// secondary   = tinted fill, no outline
+// ghost       = text only
+// destructive = red fill for the final step, `-outline` for the way in
 const container: Record<Variant, string> = {
-  primary:              'bg-text-light dark:bg-text-dark active:opacity-90',
-  accent:               'bg-accent-400 active:bg-accent-500',
-  secondary:            'bg-panel-light dark:bg-panel-dark border border-border-light dark:border-border-dark active:opacity-80',
-  ghost:                'bg-transparent active:opacity-60',
-  destructive:          'bg-red-600 active:bg-red-700',
-  // Outlined red — the redesign's "Delete" style. Reads as a
-  // ghost button but with warm red text + border so the affordance
-  // is unmistakable without shouting like a filled red button.
-  'destructive-outline':'bg-panel-light dark:bg-panel-dark border border-red-300 active:opacity-80',
+  primary: 'bg-text-light dark:bg-text-dark active:opacity-80',
+  accent: 'bg-accent-500 active:bg-accent-600',
+  secondary: 'bg-elevated-light dark:bg-elevated-dark active:opacity-70',
+  ghost: 'bg-transparent active:opacity-60',
+  destructive: 'bg-danger-fill active:opacity-80',
+  'destructive-outline':
+    'bg-danger-light/10 dark:bg-danger-dark/15 active:opacity-70',
 };
 
 const text: Record<Variant, string> = {
-  primary:              'text-surface-light dark:text-surface-dark',
-  accent:               'text-white',
-  secondary:            'text-text-light dark:text-text-dark',
-  ghost:                'text-text-light dark:text-text-dark',
-  destructive:          'text-white',
-  'destructive-outline':'text-red-700',
+  primary: 'text-surface-light dark:text-surface-dark',
+  accent: 'text-white',
+  secondary: 'text-text-light dark:text-text-dark',
+  ghost: 'text-text-light dark:text-text-dark',
+  destructive: 'text-white',
+  'destructive-outline': 'text-danger-light dark:text-danger-dark',
 };
 
+// Capsules at every size: controls are round, content is not.
 const sizing: Record<Size, string> = {
-  sm: 'h-9 px-3 rounded-xl',
-  md: 'h-11 px-5 rounded-xl',
-  lg: 'h-14 px-6 rounded-2xl',
+  sm: 'h-9 px-4 rounded-full',
+  md: 'h-11 px-5 rounded-full',
+  lg: 'h-[52px] px-6 rounded-full',
 };
 
 const labelSize: Record<Size, string> = {
-  sm: 'text-sm font-semibold',
+  sm: 'text-[13px] font-semibold',
   md: 'text-[15px] font-semibold',
-  lg: 'text-lg font-semibold',
+  lg: 'text-[17px] font-semibold',
 };
 
 export const PrimaryButton = forwardRef<View, Props>(function PrimaryButton(
@@ -74,16 +74,22 @@ export const PrimaryButton = forwardRef<View, Props>(function PrimaryButton(
   ref,
 ) {
   const isDisabled = disabled || loading;
-  const spinnerColor =
-    variant === 'destructive-outline'
-      ? '#B91C1C'
-      : variant === 'secondary' || variant === 'ghost'
-        ? '#4B5FE0'
-        : '#fff';
+  const c = useThemeColors();
+  // Same colour as the label it stands in for.
+  const spinnerColor: Record<Variant, string> = {
+    primary: c.textInverse,
+    accent: c.white,
+    secondary: c.text,
+    ghost: c.text,
+    destructive: c.white,
+    'destructive-outline': c.dangerText,
+  };
   return (
     <Pressable
       ref={ref}
       disabled={isDisabled}
+      hitSlop={size === 'sm' ? 4 : undefined}
+      accessibilityState={{ disabled: !!isDisabled, busy: loading }}
       accessibilityRole="button"
       className={[
         'flex-row items-center justify-center',
@@ -96,11 +102,14 @@ export const PrimaryButton = forwardRef<View, Props>(function PrimaryButton(
       {...rest}
     >
       {loading ? (
-        <ActivityIndicator color={spinnerColor} />
+        <ActivityIndicator color={spinnerColor[variant]} />
       ) : (
         <>
           {leftIcon ? <>{leftIcon}</> : null}
-          <Text className={[labelSize[size], text[variant], leftIcon ? 'ml-2' : ''].join(' ')}>
+          <Text
+            numberOfLines={1}
+            className={[labelSize[size], text[variant], leftIcon ? 'ml-2' : ''].join(' ')}
+          >
             {label}
           </Text>
         </>

@@ -1,7 +1,7 @@
-import { Ionicons } from '@expo/vector-icons';
 import { useEffect, useState } from 'react';
 import { FlatList, Pressable, Text, View } from 'react-native';
 
+import { Icon } from '@/components/ui/Icon';
 import { Avatar } from '@/components/ui/Avatar';
 import { BottomSheet } from '@/components/ui/BottomSheet';
 import { DateTimeField } from '@/components/ui/DateTimeField';
@@ -91,10 +91,10 @@ export function TellFriendSheet({ open, event, viewerId, onClose }: Props) {
     <BottomSheet open={open} onClose={onClose} heightPct={0.8} autoHeight>
       <View className="gap-4">
         <View className="gap-1">
-          <Text className="font-display text-2xl text-text-light dark:text-text-dark">
+          <Text className="text-[22px] font-bold leading-7 text-text-light dark:text-text-dark">
             {t('tellFriend.title')}
           </Text>
-          <Text className="text-sm text-muted-light dark:text-muted-dark">
+          <Text className="mt-1 text-[15px] leading-5 text-ink2-light dark:text-ink2-dark">
             {t('tellFriend.subtitle')}
           </Text>
         </View>
@@ -112,7 +112,7 @@ export function TellFriendSheet({ open, event, viewerId, onClose }: Props) {
                 onPress={() => setPicked(active ? null : item.id)}
                 className={[
                   'flex-row items-center gap-3 rounded-2xl px-2 py-2',
-                  active ? 'bg-brand-500/10' : '',
+                  active ? 'bg-brand-500/10 dark:bg-brand-300/20' : '',
                 ].join(' ')}
               >
                 <Avatar name={item.display_name} uri={item.avatar_url} size="sm" />
@@ -122,10 +122,10 @@ export function TellFriendSheet({ open, event, viewerId, onClose }: Props) {
                 >
                   {item.display_name}
                 </Text>
-                <Ionicons
+                <Icon
                   name={active ? 'checkmark-circle' : 'ellipse-outline'}
                   size={19}
-                  color={active ? '#4B5FE0' : '#8B8880'}
+                  tone={active ? 'brand' : 'muted'}
                 />
               </Pressable>
             );

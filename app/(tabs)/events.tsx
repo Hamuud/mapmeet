@@ -1,10 +1,14 @@
-import { Ionicons } from '@expo/vector-icons';
 import { router } from 'expo-router';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { FlatList, Pressable, ScrollView, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { EventCard } from '@/components/events/EventCard';
+import { ScreenColumn } from '@/components/ui/ScreenColumn';
+import { useTabBarInset } from '@/components/ui/FloatingTabBar';
+import { Chip } from '@/components/ui/Chip';
+import { PrimaryButton } from '@/components/ui/PrimaryButton';
+import { Icon, type IconName } from '@/components/ui/Icon';
 import { ConfirmationDialog } from '@/components/ui/ConfirmationDialog';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { ErrorBoundary } from '@/components/ui/ErrorBoundary';
@@ -64,6 +68,7 @@ function MyEventsBody() {
   const removeEvent = useEventsStore((s) => s.removeEvent);
   const patchEvent = useEventsStore((s) => s.patchEvent);
   const syncViewport = useEventsStore((s) => s.syncViewport);
+  const tabBarInset = useTabBarInset();
   const [tab, setTab] = useState<Tab>('created');
   const [radius, setRadius] = useState<Radius>(5);
   const [editEvent, setEditEvent] = useState<EventWithCreator | null>(null);
@@ -238,280 +243,264 @@ function MyEventsBody() {
     }
   };
 
+  const tabs: { key: Tab; label: string; count: number | null }[] = [
+    { key: 'created', label: t('events.tabCreated'), count: created.length },
+    { key: 'joined', label: t('events.tabJoined'), count: joined.length },
+    { key: 'saved', label: t('events.tabSaved'), count: saved.length },
+    { key: 'nearby', label: t('events.tabNearby'), count: coords ? nearby.length : null },
+    { key: 'past', label: t('events.tabPast'), count: past.length },
+  ];
+
   // Every hook above has already run: this refusal has to sit
   // below them or the screen would break the rules of hooks the
   // first time a guest opens it.
   if (isGuest) return <GuestGate reason="events" />;
 
   return (
-    <SafeAreaView className="flex-1 bg-surface-light dark:bg-surface-dark">
-      {/* Header + segmented tabs */}
-      <View className="px-5 pb-3 pt-2">
-        <Text className="font-display text-4xl text-text-light dark:text-text-dark">
+    <SafeAreaView className="flex-1 bg-surface-light dark:bg-surface-dark" edges={['top']}>
+      <ScreenColumn>
+        <Text
+          accessibilityRole="header"
+          className="px-5 pt-2 text-[32px] font-bold leading-[38px] text-text-light dark:text-text-dark"
+        >
           {t('events.title')}
         </Text>
-        {/* Four equal-width segments spanning the full row. Count
-            renders only on the active pill so labels stay legible even
-            on narrow phones where four chips + four numerals would
-            crowd the text off-center. */}
-        <View className="mt-4 flex-row rounded-2xl border border-border-light bg-elevated-light p-1 dark:border-border-dark dark:bg-elevated-dark">
-          <SegmentButton
-            label={t('events.tabCreated')}
-            count={tab === 'created' ? created.length : null}
-            active={tab === 'created'}
-            onPress={() => setTab('created')}
-          />
-          <SegmentButton
-            label={t('events.tabJoined')}
-            count={tab === 'joined' ? joined.length : null}
-            active={tab === 'joined'}
-            onPress={() => setTab('joined')}
-          />
-          <SegmentButton
-            label={t('events.tabSaved')}
-            count={tab === 'saved' ? saved.length : null}
-            active={tab === 'saved'}
-            onPress={() => setTab('saved')}
-          />
-          <SegmentButton
-            label={t('events.tabNearby')}
-            count={tab === 'nearby' && coords ? nearby.length : null}
-            active={tab === 'nearby'}
-            onPress={() => setTab('nearby')}
-          />
-          <SegmentButton
-            label={t('events.tabPast')}
-            count={tab === 'past' ? past.length : null}
-            active={tab === 'past'}
-            onPress={() => setTab('past')}
-          />
-        </View>
-      </View>
-
-      {/* Nearby subheader — radius chips + status. */}
-      {tab === 'nearby' ? (
-        <View className="px-5 pb-2 pt-1">
-          <View className="mb-2 flex-row items-center justify-between">
-            <Text className="font-mono text-[10px] uppercase tracking-wider text-muted-light">
-              {t('events.radius')}
-            </Text>
-            <Text className="font-mono text-[10px] uppercase tracking-wider text-muted-light">
-              {coords
-                ? t('events.withinRadius', { n: nearby.length, km: radius })
-                : locStatus === 'requesting'
-                  ? t('events.locating')
-                  : t('events.noLocation')}
-            </Text>
-          </View>
+        {/* Chips, not a segmented control: five labels don't fit equal
+            fifths of a phone, least of all in Ukrainian. */}
+        <View>
           <ScrollView
             horizontal
             showsHorizontalScrollIndicator={false}
-            contentContainerStyle={{ gap: 6, paddingRight: 8 }}
+            contentContainerStyle={{ paddingHorizontal: 20, paddingVertical: 12, gap: 8 }}
           >
-            {RADII_KM.map((r) => {
-              const active = r === radius;
-              return (
-                <Pressable
-                  key={r}
-                  onPress={() => setRadius(r)}
-                  className={[
-                    'h-8 flex-row items-center rounded-full px-3',
-                    active
-                      ? 'bg-text-light dark:bg-text-dark'
-                      : 'border border-border-light bg-panel-light dark:border-border-dark dark:bg-panel-dark',
-                  ].join(' ')}
-                >
-                  {active ? (
-                    <View className="mr-1.5 h-1 w-1 rounded-full bg-surface-light dark:bg-surface-dark opacity-70" />
-                  ) : null}
-                  <Text
-                    className={[
-                      'text-xs font-semibold',
-                      active
-                        ? 'text-surface-light dark:text-surface-dark'
-                        : 'text-text-light/85 dark:text-text-dark/85',
-                    ].join(' ')}
-                  >
-                    {r} km
-                  </Text>
-                </Pressable>
-              );
-            })}
+            {tabs.map(({ key, label, count }) => (
+              <Chip
+                key={key}
+                label={tab === key && count != null ? `${label}  ${count}` : label}
+                selected={tab === key}
+                onPress={() => setTab(key)}
+              />
+            ))}
           </ScrollView>
         </View>
-      ) : null}
 
-      {/* List */}
-      {tab === 'nearby' ? (
-        <FlatList
-          data={nearby}
-          keyExtractor={({ event }) => event.id}
-          showsVerticalScrollIndicator={false}
-          contentContainerStyle={{ padding: 20, gap: 12, flexGrow: 1 }}
-          ListEmptyComponent={
-            !coords ? (
-              <EmptyState
-                emoji="📍"
-                title={t('events.enableLocationTitle')}
-                description={
-                  locStatus === 'denied'
-                    ? t('events.locationDenied')
-                    : t('events.locationNeeded')
-                }
-                actionLabel={t('events.tryAgain')}
-                onAction={() => void requestLocation()}
-              />
-            ) : (
-              <EmptyState
-                emoji="🌍"
-                title={t('events.noneWithin', { km: radius })}
-                description={t('events.widenRadius')}
-                actionLabel={t('events.openMap')}
-                onAction={goToMap}
-              />
-            )
-          }
-          renderItem={({ item }) => (
-            <View className="gap-2">
-              <EventCard
-                event={item.event}
-                distanceLabel={formatDistance(item.km)}
-                onPress={() => openMapWithEvent(item.event.id)}
-              />
-              <View className="flex-row items-center gap-2 pl-3">
-                <JoinButton
-                  event={item.event}
-                  viewerId={profile?.id ?? null}
-                  onToggle={() => void handleJoinToggle(item.event)}
+        {/* Nearby subheader — radius chips + status. */}
+        {tab === 'nearby' ? (
+          <View className="px-5 pb-2 pt-1">
+            <View className="mb-2 flex-row items-center justify-between">
+              <Text className="text-[13px] font-semibold text-muted-light dark:text-muted-dark">
+                {t('events.radius')}
+              </Text>
+              <Text className="text-[13px] font-semibold text-muted-light dark:text-muted-dark">
+                {coords
+                  ? t('events.withinRadius', { n: nearby.length, km: radius })
+                  : locStatus === 'requesting'
+                    ? t('events.locating')
+                    : t('events.noLocation')}
+              </Text>
+            </View>
+            <ScrollView
+              horizontal
+              showsHorizontalScrollIndicator={false}
+              contentContainerStyle={{ gap: 6, paddingRight: 8 }}
+            >
+              {RADII_KM.map((r) => (
+                <Chip
+                  key={r}
+                  label={`${r} km`}
+                  selected={r === radius}
+                  onPress={() => setRadius(r)}
                 />
-                <ActionChip
-                  icon="location"
-                  label={t('events.viewOnMap')}
+              ))}
+            </ScrollView>
+          </View>
+        ) : null}
+
+        {/* List */}
+        {tab === 'nearby' ? (
+          <FlatList
+            data={nearby}
+            keyExtractor={({ event }) => event.id}
+            showsVerticalScrollIndicator={false}
+            contentContainerStyle={{
+              paddingHorizontal: 20,
+              paddingTop: 4,
+              paddingBottom: tabBarInset,
+              gap: 16,
+              flexGrow: 1,
+            }}
+            ListEmptyComponent={
+              !coords ? (
+                <EmptyState
+                  emoji="📍"
+                  title={t('events.enableLocationTitle')}
+                  description={
+                    locStatus === 'denied'
+                      ? t('events.locationDenied')
+                      : t('events.locationNeeded')
+                  }
+                  actionLabel={t('events.tryAgain')}
+                  onAction={() => void requestLocation()}
+                />
+              ) : (
+                <EmptyState
+                  emoji="🌍"
+                  title={t('events.noneWithin', { km: radius })}
+                  description={t('events.widenRadius')}
+                  actionLabel={t('events.openMap')}
+                  onAction={goToMap}
+                />
+              )
+            }
+            renderItem={({ item }) => (
+              <View className="gap-2">
+                <EventCard
+                  event={item.event}
+                  distanceLabel={formatDistance(item.km)}
                   onPress={() => openMapWithEvent(item.event.id)}
                 />
-              </View>
-            </View>
-          )}
-        />
-      ) : (
-        <FlatList
-          data={
-            tab === 'created'
-              ? created
-              : tab === 'joined'
-                ? joined
-                : tab === 'saved'
-                  ? saved
-                  : past
-          }
-          keyExtractor={(e) => e.id}
-          showsVerticalScrollIndicator={false}
-          contentContainerStyle={{ padding: 20, gap: 12, flexGrow: 1 }}
-          ListEmptyComponent={
-            <EmptyState
-              emoji={
-                tab === 'created'
-                  ? '📍'
-                  : tab === 'joined'
-                    ? '🙋'
-                    : tab === 'saved'
-                      ? '🔖'
-                      : '🕰️'
-              }
-              title={
-                tab === 'created'
-                  ? t('events.emptyCreated')
-                  : tab === 'joined'
-                    ? t('events.emptyJoined')
-                    : tab === 'saved'
-                      ? t('events.emptySaved')
-                      : t('events.emptyPast')
-              }
-              description={
-                tab === 'created'
-                  ? t('events.emptyCreatedHint')
-                  : tab === 'joined'
-                    ? t('events.emptyJoinedHint')
-                    : tab === 'saved'
-                      ? t('events.emptySavedHint')
-                      : t('events.emptyPastHint')
-              }
-              actionLabel={tab === 'past' ? undefined : t('events.openMap')}
-              onAction={tab === 'past' ? undefined : goToMap}
-            />
-          }
-          renderItem={({ item }) => (
-            <View className="gap-2">
-              <EventCard
-                event={item}
-                // A finished event has nothing to show on the map — its
-                // pin is gone — so it opens a recap instead of flying
-                // the camera to an empty spot. The trailing glyph says
-                // which of the two a tap will do.
-                onPress={() =>
-                  tab === 'past' ? setPastEvent(item) : openMapWithEvent(item.id)
-                }
-                trailing={tab === 'past' ? <PastAffordance /> : undefined}
-              />
-              {tab === 'created' ? (
-                <View className="flex-row items-center gap-2 pl-3">
+                <View className="flex-row flex-wrap items-center gap-2">
+                  <JoinButton
+                    event={item.event}
+                    viewerId={profile?.id ?? null}
+                    onToggle={() => void handleJoinToggle(item.event)}
+                  />
                   <ActionChip
                     icon="location"
                     label={t('events.viewOnMap')}
-                    onPress={() => openMapWithEvent(item.id)}
-                  />
-                  <ActionChip
-                    icon="create-outline"
-                    label={t('events.edit')}
-                    onPress={() => setEditEvent(item)}
-                  />
-                  <ActionChip
-                    icon="trash-outline"
-                    label={t('common.delete')}
-                    tone="danger"
-                    onPress={() => setPendingDelete(item)}
+                    onPress={() => openMapWithEvent(item.event.id)}
                   />
                 </View>
-              ) : tab === 'past' ? (
-                <View className="flex-row items-center gap-2 pl-3">
-                  <StatusChip icon="ellipse-outline" label={t('events.ended')} />
-                  {profile && item.creator_id === profile.id ? (
+              </View>
+            )}
+          />
+        ) : (
+          <FlatList
+            data={
+              tab === 'created'
+                ? created
+                : tab === 'joined'
+                  ? joined
+                  : tab === 'saved'
+                    ? saved
+                    : past
+            }
+            keyExtractor={(e) => e.id}
+            showsVerticalScrollIndicator={false}
+            contentContainerStyle={{
+              paddingHorizontal: 20,
+              paddingTop: 4,
+              paddingBottom: tabBarInset,
+              gap: 16,
+              flexGrow: 1,
+            }}
+            ListEmptyComponent={
+              <EmptyState
+                emoji={
+                  tab === 'created'
+                    ? '📍'
+                    : tab === 'joined'
+                      ? '🙋'
+                      : tab === 'saved'
+                        ? '🔖'
+                        : '🕰️'
+                }
+                title={
+                  tab === 'created'
+                    ? t('events.emptyCreated')
+                    : tab === 'joined'
+                      ? t('events.emptyJoined')
+                      : tab === 'saved'
+                        ? t('events.emptySaved')
+                        : t('events.emptyPast')
+                }
+                description={
+                  tab === 'created'
+                    ? t('events.emptyCreatedHint')
+                    : tab === 'joined'
+                      ? t('events.emptyJoinedHint')
+                      : tab === 'saved'
+                        ? t('events.emptySavedHint')
+                        : t('events.emptyPastHint')
+                }
+                actionLabel={tab === 'past' ? undefined : t('events.openMap')}
+                onAction={tab === 'past' ? undefined : goToMap}
+              />
+            }
+            renderItem={({ item }) => (
+              <View className="gap-2">
+                <EventCard
+                  event={item}
+                  // A finished event has nothing to show on the map — its
+                  // pin is gone — so it opens a recap instead of flying
+                  // the camera to an empty spot. The trailing glyph says
+                  // which of the two a tap will do.
+                  onPress={() =>
+                    tab === 'past' ? setPastEvent(item) : openMapWithEvent(item.id)
+                  }
+                  trailing={tab === 'past' ? <PastAffordance /> : undefined}
+                    status={tab === 'past' ? t('events.ended') : undefined}
+                />
+                {tab === 'created' ? (
+                  <View className="flex-row flex-wrap items-center gap-2">
+                    <ActionChip
+                      icon="location"
+                      label={t('events.viewOnMap')}
+                      onPress={() => openMapWithEvent(item.id)}
+                    />
+                    <ActionChip
+                      icon="create-outline"
+                      label={t('events.edit')}
+                      onPress={() => setEditEvent(item)}
+                    />
                     <ActionChip
                       icon="trash-outline"
                       label={t('common.delete')}
                       tone="danger"
                       onPress={() => setPendingDelete(item)}
                     />
-                  ) : null}
-                </View>
-              ) : tab === 'saved' ? (
-                // The saved list is where someone finally decides, so the
-                // Join button belongs here rather than a map trip away.
-                <View className="flex-row items-center gap-2 pl-3">
-                  <JoinButton
-                    event={item}
-                    viewerId={profile?.id ?? null}
-                    onToggle={() => void handleJoinToggle(item)}
-                  />
-                  <ActionChip
-                    icon="bookmark"
-                    label={t('saved.remove')}
-                    onPress={() => void handleUnsave(item)}
-                  />
-                </View>
-              ) : (
-                <View className="flex-row items-center pl-3">
-                  <ActionChip
-                    icon="location"
-                    label={t('events.viewOnMap')}
-                    onPress={() => openMapWithEvent(item.id)}
-                  />
-                </View>
-              )}
-            </View>
-          )}
-        />
-      )}
+                  </View>
+                ) : tab === 'past' ? (
+                    // Only your own can be deleted; the rest need no row.
+                    profile && item.creator_id === profile.id ? (
+                      <View className="flex-row">
+                        <ActionChip
+                          icon="trash-outline"
+                          label={t('common.delete')}
+                          tone="danger"
+                          onPress={() => setPendingDelete(item)}
+                        />
+                      </View>
+                    ) : null
+                  ) : tab === 'saved' ? (
+                  // The saved list is where someone finally decides, so the
+                  // Join button belongs here rather than a map trip away.
+                  <View className="flex-row flex-wrap items-center gap-2">
+                    <JoinButton
+                      event={item}
+                      viewerId={profile?.id ?? null}
+                      onToggle={() => void handleJoinToggle(item)}
+                    />
+                    <ActionChip
+                      icon="bookmark"
+                      label={t('saved.remove')}
+                      onPress={() => void handleUnsave(item)}
+                    />
+                  </View>
+                ) : (
+                  <View className="flex-row items-center">
+                    <ActionChip
+                      icon="location"
+                      label={t('events.viewOnMap')}
+                      onPress={() => openMapWithEvent(item.id)}
+                    />
+                  </View>
+                )}
+              </View>
+            )}
+          />
+        )}
+      </ScreenColumn>
 
       <EditEventSheet
         event={editEvent}
@@ -536,52 +525,6 @@ function MyEventsBody() {
 
 // ── Local building blocks ────────────────────────────────────────────
 
-const segmentActive =
-  'flex-1 items-center justify-center rounded-xl py-2 px-1 bg-panel-light dark:bg-panel-dark';
-const segmentInactive = 'flex-1 items-center justify-center rounded-xl py-2 px-1';
-
-function SegmentButton({
-  label,
-  count,
-  active,
-  onPress,
-}: {
-  label: string;
-  count: number | null;
-  active: boolean;
-  onPress: () => void;
-}) {
-  return (
-    <Pressable onPress={onPress} className={active ? segmentActive : segmentInactive}>
-      <View className="flex-row items-center gap-1">
-        <Text
-          numberOfLines={1}
-          className={[
-            'text-[13px] font-semibold',
-            active
-              ? 'text-text-light dark:text-text-dark'
-              : 'text-muted-light dark:text-muted-dark',
-          ].join(' ')}
-        >
-          {label}
-        </Text>
-        {count != null ? (
-          <Text
-            className={[
-              'font-mono text-[10px]',
-              active
-                ? 'text-text-light/70 dark:text-text-dark/70'
-                : 'text-muted-light',
-            ].join(' ')}
-          >
-            {count}
-          </Text>
-        ) : null}
-      </View>
-    </Pressable>
-  );
-}
-
 /** Nearby-list join affordance. Reflects the four states the peek does —
  *  hosting, joined, full, joinable — so the list can join without a map
  *  detour. Joinable is a filled brand pill; the rest are quiet status
@@ -602,47 +545,28 @@ function JoinButton({
     event.participant_count >= event.max_participants;
 
   if (isCreator) {
-    return (
-      <View className="flex-row items-center gap-1 rounded-full bg-brand-500/10 px-3 py-1.5">
-        <Ionicons name="star" size={12} color="#4B5FE0" />
-        <Text className="text-[11px] font-semibold text-brand-500">{t('events.hosting')}</Text>
-      </View>
-    );
+    return <StatusChip icon="star" label={t('events.hosting')} />;
   }
   if (event.is_joined) {
     return (
-      <Pressable
-        onPress={onToggle}
-        hitSlop={4}
-        className="flex-row items-center gap-1 rounded-full border border-border-light bg-panel-light px-3 py-1.5 active:opacity-70 dark:border-border-dark dark:bg-panel-dark"
-      >
-        <Ionicons name="checkmark-circle" size={13} color="#4B5FE0" />
-        <Text className="text-[11px] font-semibold text-brand-500">{t('events.joined')}</Text>
-      </Pressable>
+      <ActionChip icon="checkmark-circle" label={t('events.joined')} onPress={onToggle} />
     );
   }
   if (isFull) {
-    return (
-      <View className="flex-row items-center gap-1 rounded-full border border-border-light bg-panel-light px-3 py-1.5 dark:border-border-dark dark:bg-panel-dark">
-        <Ionicons name="lock-closed" size={12} color="#8B8880" />
-        <Text className="text-[11px] font-semibold text-muted-light">{t('events.fullShort')}</Text>
-      </View>
-    );
+    return <StatusChip icon="lock-closed" label={t('events.fullShort')} />;
   }
   return (
-    <Pressable
+    <PrimaryButton
+      label={t('events.joinEvent')}
+      size="sm"
+      leftIcon={<Icon name="add" size={16} tone="inverse" />}
       onPress={onToggle}
-      hitSlop={4}
-      className="flex-row items-center gap-1 rounded-full bg-brand-500 px-3.5 py-1.5 active:opacity-90"
-    >
-      <Ionicons name="add" size={14} color="#fff" />
-      <Text className="text-[11px] font-bold text-white">{t('events.joinEvent')}</Text>
-    </Pressable>
+    />
   );
 }
 
 type ActionChipProps = {
-  icon: keyof typeof Ionicons.glyphMap;
+  icon: IconName;
   label: string;
   onPress: () => void;
   tone?: 'default' | 'danger';
@@ -652,11 +576,7 @@ type ActionChipProps = {
  *  which on a finished event promises a map trip that no longer leads
  *  anywhere; this promises what actually happens — the recap opens. */
 function PastAffordance() {
-  return (
-    <View className="h-9 w-9 items-center justify-center rounded-full bg-elevated-light dark:bg-elevated-dark">
-      <Ionicons name="chevron-forward" size={14} color="#8B8880" />
-    </View>
-  );
+  return <Icon name="chevron-forward" size={18} tone="muted" />;
 }
 
 /** Same shape as ActionChip but inert — "Ended" states a fact about the
@@ -666,13 +586,13 @@ function StatusChip({
   icon,
   label,
 }: {
-  icon: keyof typeof Ionicons.glyphMap;
+  icon: IconName;
   label: string;
 }) {
   return (
-    <View className="flex-row items-center gap-1 rounded-full border border-border-light bg-panel-light px-3 py-1 dark:border-border-dark dark:bg-panel-dark">
-      <Ionicons name={icon} size={12} color="#8B8880" />
-      <Text className="text-[11px] font-semibold text-muted-light">{label}</Text>
+    <View className="h-9 flex-row items-center gap-1.5 px-2">
+      <Icon name={icon} size={16} tone="muted" />
+      <Text className="text-[13px] font-semibold text-muted-light dark:text-muted-dark">{label}</Text>
     </View>
   );
 }
@@ -683,22 +603,24 @@ function ActionChip({ icon, label, onPress, tone = 'default' }: ActionChipProps)
     <Pressable
       onPress={onPress}
       className={[
-        'flex-row items-center gap-1 rounded-full px-3 py-1',
+        'h-9 flex-row items-center gap-1.5 rounded-full px-3.5 active:opacity-60',
         isDanger
-          ? 'bg-red-500/10'
-          : 'bg-panel-light dark:bg-panel-dark border border-border-light dark:border-border-dark',
+          ? 'bg-danger-light/10 dark:bg-danger-dark/15'
+          : 'bg-elevated-light dark:bg-elevated-dark',
       ].join(' ')}
       hitSlop={4}
     >
-      <Ionicons
+      <Icon
         name={icon}
-        size={12}
-        color={isDanger ? '#EF4444' : '#4B5FE0'}
+        size={16}
+        tone={isDanger ? 'danger' : 'text'}
       />
       <Text
         className={[
-          'text-[11px] font-semibold',
-          isDanger ? 'text-red-500' : 'text-brand-500',
+          'text-[13px] font-semibold',
+          isDanger
+            ? 'text-danger-light dark:text-danger-dark'
+            : 'text-text-light dark:text-text-dark',
         ].join(' ')}
       >
         {label}

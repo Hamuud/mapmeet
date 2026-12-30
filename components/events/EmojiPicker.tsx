@@ -1,5 +1,6 @@
-import { Pressable, Text, TextInput, View } from 'react-native';
+import { Pressable, Text, View } from 'react-native';
 
+import { TextField } from '@/components/ui/TextField';
 import { useT } from '@/i18n';
 import { firstEmoji } from '@/utils/emoji';
 
@@ -32,14 +33,14 @@ export function EmojiPicker({ value, onChange }: Props) {
     <View className="gap-3">
       {/* Selected emoji + free-form paste input side-by-side */}
       <View className="flex-row items-center gap-3">
-        <View className="h-14 w-14 items-center justify-center rounded-2xl bg-brand-500/10">
+        <View className="h-14 w-14 items-center justify-center rounded-xl bg-brand-500/10 dark:bg-brand-300/20">
           <Text style={{ fontSize: 30 }}>{value || '❓'}</Text>
         </View>
         <View className="flex-1">
-          <Text className="mb-1.5 font-mono text-[10px] uppercase tracking-wider text-text-light/70 dark:text-text-dark/70">
+          <Text className="mb-1.5 text-[13px] font-semibold text-ink2-light dark:text-ink2-dark">
             {t('emoji.pasteAny')}
           </Text>
-          <TextInput
+          <TextField
             value={custom}
             onChangeText={(next) => {
               // Clearing the field clears the choice; the form's own
@@ -59,7 +60,6 @@ export function EmojiPicker({ value, onChange }: Props) {
               if (one) onChange(one);
             }}
             placeholder="🚀"
-            placeholderTextColor="#8B8880"
             // Long enough for any single cluster to arrive intact before
             // firstEmoji trims it — a paste is delivered whole, and
             // cutting it here would sever a ZWJ sequence mid-pair. The
@@ -68,7 +68,7 @@ export function EmojiPicker({ value, onChange }: Props) {
             maxLength={64}
             autoCapitalize="none"
             autoCorrect={false}
-            className="h-11 rounded-xl border border-border-light bg-panel-light px-4 text-lg text-text-light outline-none dark:border-border-dark dark:bg-panel-dark dark:text-text-dark"
+            className="h-12 rounded-xl border border-border-light bg-panel-light dark:border-border-dark dark:bg-panel-dark px-4 text-lg text-text-light outline-none dark:text-text-dark"
           />
         </View>
       </View>
@@ -82,10 +82,10 @@ export function EmojiPicker({ value, onChange }: Props) {
               key={item}
               onPress={() => onChange(item)}
               className={[
-                'h-12 flex-1 items-center justify-center rounded-2xl border',
+                'h-12 flex-1 items-center justify-center rounded-xl border',
                 active
-                  ? 'border-brand-500 bg-brand-500/15'
-                  : 'border-border-light bg-elevated-light dark:border-border-dark dark:bg-elevated-dark',
+                  ? 'border-brand-500 bg-brand-500/10 dark:border-brand-300 dark:bg-brand-300/20'
+                  : 'border-transparent bg-elevated-light dark:bg-elevated-dark',
               ].join(' ')}
               accessibilityLabel={t('emoji.pick', { emoji: item })}
             >

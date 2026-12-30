@@ -1,8 +1,9 @@
-import { Ionicons } from '@expo/vector-icons';
 import { useState } from 'react';
 import { ActivityIndicator, Pressable, Text, View } from 'react-native';
 
 import { useT } from '@/i18n';
+import { fixed } from '@/theme/palette';
+import { Icon } from '@/components/ui/Icon';
 import { Avatar } from '@/components/ui/Avatar';
 import { useToast } from '@/components/ui/Toast';
 import { useImagePicker } from '@/hooks/useImagePicker';
@@ -47,9 +48,9 @@ export function AvatarUpload({ profile }: Props) {
           <Avatar name={profile.display_name} uri={profile.avatar_url} size="xl" />
           <View className="absolute -bottom-1 -right-1 h-8 w-8 items-center justify-center rounded-full border-2 border-surface-light bg-brand-500 dark:border-surface-dark">
             {uploading ? (
-              <ActivityIndicator size="small" color="#fff" />
+              <ActivityIndicator size="small" color={fixed.white} />
             ) : (
-              <Ionicons name="camera" size={14} color="#fff" />
+              <Icon name="camera" size={14} tone="white" />
             )}
           </View>
         </View>

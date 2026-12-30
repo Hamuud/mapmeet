@@ -1,7 +1,7 @@
-import { Ionicons } from '@expo/vector-icons';
 import { Linking, Platform, Pressable, Text, View } from 'react-native';
 
 import { useT, type TranslationKey } from '@/i18n';
+import { Icon } from '@/components/ui/Icon';
 import { BottomSheet } from '@/components/ui/BottomSheet';
 import { useToast } from '@/components/ui/Toast';
 import type { EventWithCreator } from '@/types';
@@ -86,17 +86,17 @@ export function DirectionsSheet({ event, onClose }: Props) {
         // peek, so content sizes the sheet, not the other way around.
         <View>
           <View className="flex-row items-center gap-3">
-            <View className="h-12 w-12 items-center justify-center rounded-2xl bg-brand-500/10">
+            <View className="h-12 w-12 items-center justify-center rounded-xl bg-elevated-light dark:bg-elevated-dark">
               <Text style={{ fontSize: 26 }}>{event.emoji}</Text>
             </View>
             <View className="flex-1">
               <Text
-                className="text-lg font-semibold text-text-light dark:text-text-dark"
+                className="text-[22px] font-bold leading-7 text-text-light dark:text-text-dark"
                 numberOfLines={1}
               >
-                Directions to {event.title}
+                {t('directions.to', { title: event.title })}
               </Text>
-              <Text className="text-xs text-muted-light dark:text-muted-dark">
+              <Text className="mt-1 text-[15px] leading-5 text-ink2-light dark:text-ink2-dark">
                 {t('directions.pickApp')}
               </Text>
             </View>
@@ -107,9 +107,9 @@ export function DirectionsSheet({ event, onClose }: Props) {
               <Pressable
                 key={app.key}
                 onPress={() => handlePick(app)}
-                className="flex-row items-center gap-3 rounded-2xl border border-border-light bg-surface-light p-4 active:opacity-80 dark:border-border-dark dark:bg-elevated-dark"
+                className="flex-row items-center gap-3 rounded-2xl bg-elevated-light p-4 active:opacity-80 dark:bg-elevated-dark"
               >
-                <View className="h-11 w-11 items-center justify-center rounded-2xl bg-brand-500/10">
+                <View className="h-11 w-11 items-center justify-center rounded-xl bg-panel-light dark:bg-panel-dark">
                   <Text style={{ fontSize: 22 }}>{app.icon || '🧭'}</Text>
                 </View>
                 <View className="flex-1">
@@ -120,7 +120,7 @@ export function DirectionsSheet({ event, onClose }: Props) {
                     {t(app.tagKey)}
                   </Text>
                 </View>
-                <Ionicons name="open-outline" size={16} color="#8E8E93" />
+                <Icon name="open-outline" size={16} tone="muted" />
               </Pressable>
             ))}
           </View>

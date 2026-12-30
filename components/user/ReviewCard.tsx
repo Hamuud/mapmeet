@@ -1,6 +1,7 @@
-import { Ionicons } from '@expo/vector-icons';
 import { Text, View } from 'react-native';
 
+import { useT } from '@/i18n';
+import { Icon } from '@/components/ui/Icon';
 import type { UserReview } from '@/services/ratings.service';
 import { formatRelativeTime } from '@/utils/format';
 
@@ -8,16 +9,17 @@ import { formatRelativeTime } from '@/utils/format';
  *  so this renders "Anonymous" for every review, including the ones a
  *  user reads about themselves. */
 export function ReviewCard({ review }: { review: UserReview }) {
+  const t = useT();
   return (
-    <View className="gap-1.5 rounded-2xl border border-border-light bg-panel-light p-4 dark:border-border-dark dark:bg-panel-dark">
+    <View className="gap-1.5 rounded-2xl bg-panel-light p-4 dark:bg-panel-dark">
       <View className="flex-row items-center justify-between">
         <View className="flex-row items-center gap-1.5">
-          <Ionicons name="person-circle-outline" size={14} color="#8B8880" />
-          <Text className="font-mono text-[10px] uppercase tracking-wider text-muted-light">
-            Anonymous
+          <Icon name="person-circle-outline" size={14} tone="muted" />
+          <Text className="text-[13px] font-semibold text-muted-light dark:text-muted-dark">
+            {t('review.anonymous')}
           </Text>
         </View>
-        <Text className="font-mono text-[9px] uppercase text-muted-light">
+        <Text className="text-[11px] font-semibold text-muted-light dark:text-muted-dark">
           {formatRelativeTime(review.created_at)}
         </Text>
       </View>

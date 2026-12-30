@@ -1,7 +1,7 @@
-import { Ionicons } from '@expo/vector-icons';
 import { Pressable, Text, View } from 'react-native';
 
 import { useT } from '@/i18n';
+import { Icon } from '@/components/ui/Icon';
 import { Avatar } from '@/components/ui/Avatar';
 import { Badge } from '@/components/ui/Badge';
 import { formatEventDate, formatEventTime } from '@/utils/format';
@@ -10,11 +10,13 @@ import type { EventWithCreator } from '@/types';
 type Props = {
   event: EventWithCreator;
   distanceLabel?: string;
+  /** A fact about the event, shown beside its date: "Ended". */
+  status?: string;
   onPress?: () => void;
   trailing?: React.ReactNode;
 };
 
-export function EventCard({ event, distanceLabel, onPress, trailing }: Props) {
+export function EventCard({ event, distanceLabel, status, onPress, trailing }: Props) {
   const t = useT();
   const creator = event.creator ?? {
     id: event.creator_id,
@@ -27,31 +29,28 @@ export function EventCard({ event, distanceLabel, onPress, trailing }: Props) {
   return (
     <Pressable
       onPress={onPress}
-      className={[
-        'flex-row items-center gap-3 rounded-3xl border p-4',
-        'border-border-light bg-panel-light',
-        'dark:border-border-dark dark:bg-panel-dark',
-        'active:opacity-80',
-      ].join(' ')}
+      className="flex-row items-center gap-3 rounded-2xl bg-panel-light p-4 active:opacity-80 dark:bg-panel-dark"
     >
-      <View className="h-14 w-14 items-center justify-center rounded-2xl bg-elevated-light dark:bg-elevated-dark">
+      <View className="h-14 w-14 items-center justify-center rounded-xl bg-elevated-light dark:bg-elevated-dark">
         <Text style={{ fontSize: 28 }}>{event.emoji}</Text>
       </View>
 
       <View className="flex-1">
-        {/* Meta row: primary-tinted date pill + optional private badge */}
-        <View className="flex-row flex-wrap items-center gap-1.5">
-          <Badge
-            tone="primary"
-            label={`${formatEventDate(event.event_date)} · ${formatEventTime(event.event_time)}`}
-          />
+        <View className="flex-row items-center gap-1.5">
+          <Text
+            className="shrink text-[13px] font-semibold text-brand-500 dark:text-brand-300"
+            numberOfLines={1}
+          >
+            {formatEventDate(event.event_date)} · {formatEventTime(event.event_time)}
+          </Text>
           {event.visibility === 'private' ? (
-            <Badge label={t('preview.private')} tone="accent" />
+            <Badge label={t('preview.private')} tone="private" />
           ) : null}
+          {status ? <Badge label={status} /> : null}
         </View>
 
         <Text
-          className="mt-1 text-base font-bold leading-tight text-text-light dark:text-text-dark"
+          className="mt-0.5 text-[17px] font-semibold leading-[22px] text-text-light dark:text-text-dark"
           numberOfLines={1}
         >
           {event.title}
@@ -66,13 +65,13 @@ export function EventCard({ event, distanceLabel, onPress, trailing }: Props) {
           <Avatar name={creator.display_name} uri={creator.avatar_url} size="xs" />
           <View className="flex-1 flex-row items-center">
             <Text
-              className="shrink text-xs text-muted-light dark:text-muted-dark"
+              className="shrink text-[13px] text-muted-light dark:text-muted-dark"
               numberOfLines={1}
             >
               {creator.display_name}
             </Text>
             <Text
-              className="text-xs text-muted-light dark:text-muted-dark"
+              className="text-[13px] text-muted-light dark:text-muted-dark"
               // flexShrink 0 so all the shrink lands on the name. Without
               // it the two Texts shrink in proportion and the count still
               // ends in an ellipsis. The separator leads with a
@@ -93,9 +92,9 @@ export function EventCard({ event, distanceLabel, onPress, trailing }: Props) {
             {tags.slice(0, 4).map((tag) => (
               <View
                 key={tag}
-                className="rounded-full bg-brand-500/10 px-2 py-0.5"
+                className="rounded-full bg-brand-500/10 dark:bg-brand-300/20 px-2 py-0.5"
               >
-                <Text className="text-[10px] font-semibold text-brand-500">
+                <Text className="text-[12px] font-medium text-brand-500 dark:text-brand-300">
                   #{tag}
                 </Text>
               </View>
@@ -104,11 +103,7 @@ export function EventCard({ event, distanceLabel, onPress, trailing }: Props) {
         ) : null}
       </View>
 
-      {trailing ?? (
-        <View className="h-9 w-9 items-center justify-center rounded-full bg-brand-500/10">
-          <Ionicons name="navigate" size={14} color="#4B5FE0" />
-        </View>
-      )}
+      {trailing ?? <Icon name="navigate-outline" size={18} tone="brand" />}
     </Pressable>
   );
 }

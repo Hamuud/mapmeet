@@ -1,8 +1,9 @@
-import { Ionicons } from '@expo/vector-icons';
 import { useEffect, useState } from 'react';
-import { Pressable, ScrollView, Text, TextInput, View } from 'react-native';
+import { Pressable, ScrollView, Text, View } from 'react-native';
 
 import { currentBcp47, useT } from '@/i18n';
+import { Icon } from '@/components/ui/Icon';
+import { TextField } from '@/components/ui/TextField';
 import { BottomSheet } from '@/components/ui/BottomSheet';
 import { PrimaryButton } from '@/components/ui/PrimaryButton';
 import { useToast } from '@/components/ui/Toast';
@@ -103,12 +104,12 @@ export function ReportSheet({
       <View className="gap-4 pb-2">
         <View className="gap-0.5">
           <View className="flex-row items-center gap-2">
-            <Ionicons name="flag-outline" size={18} color="#B91C1C" />
-            <Text className="text-lg font-bold text-text-light dark:text-text-dark">
+            <Icon name="flag-outline" size={18} tone="danger" />
+            <Text className="text-[22px] font-bold leading-7 text-text-light dark:text-text-dark">
               {t('report.title', { target: targetLabel })}
             </Text>
           </View>
-          <Text className="text-xs text-muted-light dark:text-muted-dark">
+          <Text className="text-[15px] leading-5 text-ink2-light dark:text-ink2-dark">
             {t('report.hint')}
           </Text>
         </View>
@@ -124,17 +125,17 @@ export function ReportSheet({
                   className={[
                     'flex-row items-center gap-3 rounded-2xl border px-4 py-3',
                     on
-                      ? 'border-red-400 bg-red-500/5'
-                      : 'border-border-light bg-panel-light dark:border-border-dark dark:bg-panel-dark',
+                      ? 'border-danger-light dark:border-danger-dark bg-danger-light/10 dark:bg-danger-dark/15'
+                      : 'border-transparent bg-elevated-light dark:bg-elevated-dark',
                   ].join(' ')}
                 >
                   <View
                     className={[
                       'h-5 w-5 items-center justify-center rounded-md border',
-                      on ? 'border-red-500 bg-red-500' : 'border-muted-light',
+                      on ? 'border-danger-light dark:border-danger-dark bg-danger-fill' : 'border-muted-light',
                     ].join(' ')}
                   >
-                    {on ? <Ionicons name="checkmark" size={13} color="#fff" /> : null}
+                    {on ? <Icon name="checkmark" size={13} tone="white" /> : null}
                   </View>
                   <Text className="flex-1 text-[15px] text-text-light dark:text-text-dark">
                     {t(r.labelKey)}
@@ -146,15 +147,14 @@ export function ReportSheet({
         </ScrollView>
 
         <View className="gap-1.5">
-          <Text className="font-mono text-[10px] uppercase tracking-wider text-muted-light">
+          <Text className="text-[13px] font-semibold text-muted-light dark:text-muted-dark">
             {t('report.moreDetail')}
           </Text>
-          <View className="rounded-2xl border border-border-light bg-elevated-light px-4 py-3 dark:border-border-dark dark:bg-elevated-dark">
-            <TextInput
+          <View className="rounded-xl border border-border-light bg-panel-light px-4 py-3 dark:border-border-dark dark:bg-panel-dark">
+            <TextField
               value={details}
               onChangeText={setDetails}
               placeholder={t('report.detailPlaceholder')}
-              placeholderTextColor="#8B8880"
               multiline
               maxLength={1000}
               className="min-h-[72px] text-[15px] text-text-light outline-none dark:text-text-dark"

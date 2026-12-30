@@ -9,11 +9,11 @@ export function UnreadDivider({ count }: { count: number }) {
   const t = useT();
   return (
     <View className="my-2 flex-row items-center gap-3 px-4">
-      <View className="h-px flex-1 bg-accent-400/40" />
-      <Text className="font-mono text-[9px] uppercase tracking-wider text-accent-500">
+      <View className="h-px flex-1 bg-brand-500/30 dark:bg-brand-300/30" />
+      <Text className="text-[12px] font-semibold text-brand-500 dark:text-brand-300">
         {t('room.unreadDivider', { count })}
       </Text>
-      <View className="h-px flex-1 bg-accent-400/40" />
+      <View className="h-px flex-1 bg-brand-500/30 dark:bg-brand-300/30" />
     </View>
   );
 }

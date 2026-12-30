@@ -1,4 +1,3 @@
-import { Ionicons } from '@expo/vector-icons';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useEffect, useRef, useState } from 'react';
 import { useForm } from 'react-hook-form';
@@ -10,15 +9,14 @@ import {
   Text,
   View,
 } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { Icon } from '@/components/ui/Icon';
 import { BottomSheet } from '@/components/ui/BottomSheet';
 import { PrimaryButton } from '@/components/ui/PrimaryButton';
 import { StepProgress } from '@/components/ui/StepProgress';
 import { useToast } from '@/components/ui/Toast';
 import { currentBcp47, useT } from '@/i18n';
 import { useAuth } from '@/hooks/useAuth';
-import { useIconColor } from '@/hooks/useIconColor';
 import {
   eventsService,
   parseDailyLimitError,
@@ -131,8 +129,6 @@ export function CreateEventSheet({
   const t = useT();
   const toast = useToast();
   const { session } = useAuth();
-  const insets = useSafeAreaInsets();
-  const iconColor = useIconColor();
   const upsertEvent = useEventsStore((s) => s.upsertEvent);
   const role = useModerationStore((s) => s.role);
   const steps = buildSteps(canStylePin(role));
@@ -346,25 +342,19 @@ export function CreateEventSheet({
         className="flex-1"
       >
         {/* Sticky header — always visible even as the step scrolls, so
-            the user knows where they are and can bail out with the ×.
-            Pad from the top by `insets.top` so the title clears the
-            status bar / dynamic island — at heightPct=0.92 the sheet's
-            top edge otherwise sits right under the notch. */}
-        <View
-          className="gap-3 border-b border-border-light pb-3 dark:border-border-dark"
-          style={{ paddingTop: insets.top }}
-        >
+            the user knows where they are and can bail out with the ×. */}
+        <View className="gap-3 pb-3">
           <View className="flex-row items-center justify-between">
-            <Text className="text-2xl font-bold text-text-light dark:text-text-dark">
+            <Text className="text-[22px] font-bold leading-7 text-text-light dark:text-text-dark">
               {t('createEvent.title')}
             </Text>
             <Pressable
               onPress={onClose}
               accessibilityLabel={t('common.close')}
               hitSlop={10}
-              className="h-9 w-9 items-center justify-center rounded-full bg-elevated-light dark:bg-elevated-dark"
+              className="h-11 w-11 items-center justify-center rounded-full bg-elevated-light dark:bg-elevated-dark"
             >
-              <Ionicons name="close" size={18} color={iconColor} />
+              <Icon name="close" size={20} />
             </Pressable>
           </View>
 
@@ -440,7 +430,7 @@ export function CreateEventSheet({
 
             {/* Docked footer — the primary action stays under the thumb no
                 matter how long the step is. */}
-            <View className="flex-row gap-3 border-t border-border-light pt-3 dark:border-border-dark">
+            <View className="flex-row gap-3 pt-3">
               <View className="flex-1">
                 <PrimaryButton
                   label={step === 0 ? t('common.cancel') : t('common.back')}
@@ -497,11 +487,11 @@ function LimitPanel({
 
   return (
     <View className="flex-1 justify-center gap-3 px-1 pb-4">
-      <View className="h-12 w-12 items-center justify-center rounded-2xl bg-amber-500/10">
-        <Ionicons name="time-outline" size={24} color="#B45309" />
+      <View className="h-12 w-12 items-center justify-center rounded-2xl bg-warning-light/10 dark:bg-warning-dark/15">
+        <Icon name="time-outline" size={24} tone="warning" />
       </View>
 
-      <Text className="text-xl font-bold text-text-light dark:text-text-dark">
+      <Text className="text-[22px] font-bold leading-7 text-text-light dark:text-text-dark">
         {t('createEvent.limitTitle')}
       </Text>
 
@@ -510,8 +500,8 @@ function LimitPanel({
       </Text>
 
       {resetsAt ? (
-        <View className="gap-0.5 rounded-2xl border border-border-light bg-elevated-light px-4 py-3 dark:border-border-dark dark:bg-elevated-dark">
-          <Text className="font-mono text-[10px] uppercase tracking-wider text-muted-light">
+        <View className="gap-0.5 rounded-2xl bg-elevated-light px-4 py-3 dark:bg-elevated-dark">
+          <Text className="text-[13px] font-semibold text-muted-light dark:text-muted-dark">
             {t('createEvent.limitAgainAt')}
           </Text>
           <Text className="text-[15px] font-semibold text-text-light dark:text-text-dark">

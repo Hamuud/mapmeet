@@ -1,4 +1,3 @@
-import { Ionicons } from '@expo/vector-icons';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { router } from 'expo-router';
 import { Controller, useForm } from 'react-hook-form';
@@ -6,6 +5,8 @@ import { KeyboardAvoidingView, Platform, ScrollView, Text, View } from 'react-na
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { z } from 'zod';
 
+import { ScreenColumn } from '@/components/ui/ScreenColumn';
+import { Icon } from '@/components/ui/Icon';
 import { Input } from '@/components/ui/Input';
 import { PrimaryButton } from '@/components/ui/PrimaryButton';
 import { useToast } from '@/components/ui/Toast';
@@ -52,70 +53,72 @@ export default function ResetScreen() {
 
   return (
     <SafeAreaView className="flex-1 bg-surface-light dark:bg-surface-dark">
-      <KeyboardAvoidingView
-        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-        className="flex-1"
-      >
-        <ScrollView
-          keyboardShouldPersistTaps="handled"
-          showsVerticalScrollIndicator={false}
-          contentContainerStyle={{ flexGrow: 1, padding: 24, gap: 20 }}
+      <ScreenColumn narrow>
+        <KeyboardAvoidingView
+          behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+          className="flex-1"
         >
-          <View className="mt-6">
-            <Text className="text-4xl font-bold text-text-light dark:text-text-dark">
-              {t('auth.newPasswordTitle')}
-            </Text>
-            <Text className="mt-2 text-base text-muted-light dark:text-muted-dark">
-              {t('auth.newPasswordSubtitle')}
-            </Text>
-          </View>
+          <ScrollView
+            keyboardShouldPersistTaps="handled"
+            showsVerticalScrollIndicator={false}
+            contentContainerStyle={{ flexGrow: 1, padding: 24, gap: 20 }}
+          >
+            <View className="mt-6">
+              <Text className="text-4xl font-bold text-text-light dark:text-text-dark">
+                {t('auth.newPasswordTitle')}
+              </Text>
+              <Text className="mt-2 text-base text-muted-light dark:text-muted-dark">
+                {t('auth.newPasswordSubtitle')}
+              </Text>
+            </View>
 
-          <Controller
-            control={control}
-            name="password"
-            render={({ field: { value, onChange, onBlur } }) => (
-              <Input
-                label={t('auth.newPassword')}
-                secureTextEntry
-                placeholder={t('auth.passwordPlaceholder')}
-                leftAdornment={
-                  <Ionicons name="lock-closed-outline" size={16} color="#8E8E93" />
-                }
-                value={value}
-                onChangeText={onChange}
-                onBlur={onBlur}
-                error={te(errors.password?.message)}
-              />
-            )}
-          />
-          <Controller
-            control={control}
-            name="confirm"
-            render={({ field: { value, onChange, onBlur } }) => (
-              <Input
-                label={t('auth.confirmPassword')}
-                secureTextEntry
-                placeholder={t('auth.retypePassword')}
-                leftAdornment={
-                  <Ionicons name="lock-closed-outline" size={16} color="#8E8E93" />
-                }
-                value={value}
-                onChangeText={onChange}
-                onBlur={onBlur}
-                error={te(errors.confirm?.message)}
-              />
-            )}
-          />
+            <Controller
+              control={control}
+              name="password"
+              render={({ field: { value, onChange, onBlur } }) => (
+                <Input
+                  label={t('auth.newPassword')}
+                  secureTextEntry
+                  placeholder={t('auth.passwordPlaceholder')}
+                  leftAdornment={
+                    <Icon name="lock-closed-outline" size={16} tone="muted" />
+                  }
+                  value={value}
+                  onChangeText={onChange}
+                  onBlur={onBlur}
+                  error={te(errors.password?.message)}
+                />
+              )}
+            />
+            <Controller
+              control={control}
+              name="confirm"
+              render={({ field: { value, onChange, onBlur } }) => (
+                <Input
+                  label={t('auth.confirmPassword')}
+                  secureTextEntry
+                  placeholder={t('auth.retypePassword')}
+                  leftAdornment={
+                    <Icon name="lock-closed-outline" size={16} tone="muted" />
+                  }
+                  value={value}
+                  onChangeText={onChange}
+                  onBlur={onBlur}
+                  error={te(errors.confirm?.message)}
+                />
+              )}
+            />
 
-          <PrimaryButton
-            label={t('auth.updatePassword')}
-            onPress={handleSubmit(onSubmit)}
-            loading={isSubmitting}
-            fullWidth
-            size="lg"
-          />
-        </ScrollView>
-      </KeyboardAvoidingView>
+            <PrimaryButton
+              label={t('auth.updatePassword')}
+              onPress={handleSubmit(onSubmit)}
+              loading={isSubmitting}
+              fullWidth
+              size="lg"
+            />
+          </ScrollView>
+        </KeyboardAvoidingView>
+      </ScreenColumn>
     </SafeAreaView>
   );
 }

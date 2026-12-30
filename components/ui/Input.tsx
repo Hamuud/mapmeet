@@ -1,6 +1,8 @@
-import { forwardRef } from 'react';
+import { forwardRef, useState } from 'react';
 import type { TextInputProps } from 'react-native';
 import { Platform, Text, TextInput, View } from 'react-native';
+
+import { useThemeColors } from '@/hooks/useThemeColors';
 
 type Props = TextInputProps & {
   label?: string;
@@ -13,7 +15,7 @@ type Props = TextInputProps & {
 /** Input primitive.
  *
  *  Two layouts:
- *   - single-line: fixed 44pt row with `items-center`, so the placeholder
+ *   - single-line: fixed 48pt row with `items-center`, so the placeholder
  *     sits vertically centered and left-aligned.
  *   - multiline: min-height 88pt with the TextInput top-aligned. Previously
  *     the multiline field was jammed into the same 44pt row, which
@@ -31,14 +33,18 @@ export const Input = forwardRef<TextInput, Props>(function Input(
     numberOfLines,
     className,
     style,
+    onFocus,
+    onBlur,
     ...rest
   },
   ref,
 ) {
+  const c = useThemeColors();
+  const [focused, setFocused] = useState(false);
   return (
     <View className="w-full">
       {label ? (
-        <Text className="mb-1.5 font-mono text-[10px] uppercase tracking-wider text-text-light/70 dark:text-text-dark/70">
+        <Text className="mb-1.5 text-[13px] font-semibold text-ink2-light dark:text-ink2-dark">
           {label}
         </Text>
       ) : null}
@@ -46,11 +52,13 @@ export const Input = forwardRef<TextInput, Props>(function Input(
         className={[
           multiline
             ? 'min-h-[88px] flex-row items-start rounded-xl border px-4 py-3'
-            : 'h-11 flex-row items-center rounded-xl border px-4',
+            : 'h-12 flex-row items-center rounded-xl border px-4',
           'bg-panel-light dark:bg-panel-dark',
           error
-            ? 'border-red-500'
-            : 'border-border-light dark:border-border-dark',
+            ? 'border-danger-light dark:border-danger-dark'
+            : focused
+              ? 'border-brand-500 dark:border-brand-300'
+              : 'border-border-light dark:border-border-dark',
         ].join(' ')}
       >
         {leftAdornment ? (
@@ -60,13 +68,22 @@ export const Input = forwardRef<TextInput, Props>(function Input(
         ) : null}
         <TextInput
           ref={ref}
-          placeholderTextColor="#8B8880"
+          placeholderTextColor={c.textTertiary}
+          accessibilityLabel={label}
+          onFocus={(e) => {
+            setFocused(true);
+            onFocus?.(e);
+          }}
+          onBlur={(e) => {
+            setFocused(false);
+            onBlur?.(e);
+          }}
           multiline={multiline}
           numberOfLines={numberOfLines ?? (multiline ? 3 : undefined)}
           // Android needs this explicitly for multiline; iOS ignores it.
           textAlignVertical={multiline ? 'top' : 'center'}
           className={[
-            'flex-1 text-[15px] text-text-light dark:text-text-dark',
+            'flex-1 text-[16px] text-text-light dark:text-text-dark',
             'outline-none',
             className ?? '',
           ].join(' ')}
@@ -90,9 +107,9 @@ export const Input = forwardRef<TextInput, Props>(function Input(
         ) : null}
       </View>
       {error ? (
-        <Text className="mt-1.5 text-xs text-red-500">{error}</Text>
+        <Text className="mt-1.5 text-[13px] text-danger-light dark:text-danger-dark">{error}</Text>
       ) : helperText ? (
-        <Text className="mt-1.5 text-xs text-muted-light dark:text-muted-dark">
+        <Text className="mt-1.5 text-[13px] text-muted-light dark:text-muted-dark">
           {helperText}
         </Text>
       ) : null}

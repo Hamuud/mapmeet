@@ -1,7 +1,7 @@
-import { Ionicons } from '@expo/vector-icons';
 import { FlatList, Pressable, Text, View } from 'react-native';
 
 import { useT } from '@/i18n';
+import { Icon } from '@/components/ui/Icon';
 import { Badge } from '@/components/ui/Badge';
 import { BottomSheet } from '@/components/ui/BottomSheet';
 import { formatEventDate, formatEventTime } from '@/utils/format';
@@ -25,10 +25,10 @@ export function ClusterPickerSheet({ events, onClose, onPick }: Props) {
     <BottomSheet open={open} onClose={onClose} heightPct={heightPct}>
       {events ? (
         <View className="flex-1">
-          <Text className="text-xl font-semibold text-text-light dark:text-text-dark">
+          <Text className="text-[22px] font-bold leading-7 text-text-light dark:text-text-dark">
             {t('cluster.eventsHere', { count: events.length })}
           </Text>
-          <Text className="mt-1 text-xs text-muted-light dark:text-muted-dark">
+          <Text className="mt-1 text-[15px] leading-5 text-ink2-light dark:text-ink2-dark">
             {t('cluster.pickOne')}
           </Text>
 
@@ -41,9 +41,9 @@ export function ClusterPickerSheet({ events, onClose, onPick }: Props) {
             renderItem={({ item }) => (
               <Pressable
                 onPress={() => onPick(item.id)}
-                className="flex-row items-center gap-3 rounded-2xl border border-border-light bg-surface-light p-3 active:opacity-80 dark:border-border-dark dark:bg-elevated-dark"
+                className="flex-row items-center gap-3 rounded-2xl bg-elevated-light p-3 active:opacity-80 dark:bg-elevated-dark"
               >
-                <View className="h-12 w-12 items-center justify-center rounded-2xl bg-brand-500/10">
+                <View className="h-12 w-12 items-center justify-center rounded-xl bg-panel-light dark:bg-panel-dark">
                   <Text style={{ fontSize: 24 }}>{item.emoji}</Text>
                 </View>
                 <View className="flex-1">
@@ -59,7 +59,7 @@ export function ClusterPickerSheet({ events, onClose, onPick }: Props) {
                         label={t('preview.private')}
                         tone="private"
                         icon={
-                          <Ionicons name="lock-closed" size={10} color="#B45309" />
+                          <Icon name="lock-closed" size={10} tone="warning" />
                         }
                       />
                     ) : null}
@@ -69,7 +69,7 @@ export function ClusterPickerSheet({ events, onClose, onPick }: Props) {
                     {formatEventTime(item.event_time)} · {item.participant_count} going
                   </Text>
                 </View>
-                <Ionicons name="chevron-forward" size={16} color="#8E8E93" />
+                <Icon name="chevron-forward" size={16} tone="muted" />
               </Pressable>
             )}
           />

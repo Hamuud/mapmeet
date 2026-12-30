@@ -1,4 +1,3 @@
-import { Ionicons } from '@expo/vector-icons';
 import { router } from 'expo-router';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
@@ -13,6 +12,11 @@ import {
 } from '@/components/map';
 import { FilterBar } from '@/components/events/FilterBar';
 import { SearchBar } from '@/components/events/SearchBar';
+import { useTabBarInset } from '@/components/ui/FloatingTabBar';
+import { GlassSurface } from '@/components/ui/GlassSurface';
+import { IconButton } from '@/components/ui/IconButton';
+import { PrimaryButton } from '@/components/ui/PrimaryButton';
+import { Icon } from '@/components/ui/Icon';
 import { ErrorBoundary } from '@/components/ui/ErrorBoundary';
 import { ClusterPickerSheet } from '@/features/events/ClusterPickerSheet';
 import { CreateEventSheet } from '@/features/events/CreateEventSheet';
@@ -28,7 +32,6 @@ import { MapEventPanel } from '@/features/map/MapEventPanel';
 import { MapSidebar } from '@/features/map/MapSidebar';
 import { MapZoomStack } from '@/features/map/MapZoomStack';
 import { useAuth } from '@/hooks/useAuth';
-import { useIconColor } from '@/hooks/useIconColor';
 import { useT } from '@/i18n';
 import { useIsDesktop } from '@/hooks/useIsDesktop';
 import { useLocation } from '@/hooks/useLocation';
@@ -71,8 +74,8 @@ export default function MapScreen() {
 function MapScreenBody() {
   const t = useT();
   const insets = useSafeAreaInsets();
+  const tabBarInset = useTabBarInset();
   const isDesktop = useIsDesktop();
-  const iconColor = useIconColor();
   const { session } = useAuth();
   const viewerId = session?.user.id ?? null;
 
@@ -291,6 +294,18 @@ function MapScreenBody() {
     setPickMode(true);
   };
 
+  const openCreate = () => {
+    // Close any other overlay first so we never end up with two sheets
+    // fighting for the same bottom position.
+    selectEvent(null);
+    if (!authGuard('create')) return;
+    setClusterEvents(null);
+    setEditEvent(null);
+    setDirectionsTarget(null);
+    setPendingCoords((prev) => prev ?? coords ?? null);
+    setCreateOpen(true);
+  };
+
   const closeCreate = () => {
     setCreateOpen(false);
     setPendingCoords(null);
@@ -374,21 +389,20 @@ function MapScreenBody() {
       {!isDesktop && !pickMode ? (
         <View
           pointerEvents="box-none"
-          // Above the style switcher: the suggestions drop down over the
-          // same strip, and paint order alone put the Streets button
-          // through the middle of the first result.
+          // Above the floating buttons: a long list of suggestions can
+          // reach down over them.
           style={{ paddingTop: insets.top + 8, zIndex: 20 }}
           className="absolute inset-x-0 top-0"
         >
           <View className="px-4">
-            <SearchBar value={query} onChangeText={setQuery} />
+            <SearchBar glass value={query} onChangeText={setQuery} />
             <EventSuggestions
               events={suggestions}
               viewerLocation={coords}
               onPick={handlePickSuggestion}
             />
           </View>
-          <View className="mt-2.5 px-2">
+          <View className="mt-0.5">
             <FilterBar
               value={filter}
               onChange={setFilter}
@@ -399,55 +413,46 @@ function MapScreenBody() {
         </View>
       ) : null}
 
-      {/* Pick-mode banner — now uses ink, not brand, to stay monochrome. */}
+      {/* Pick-mode banner */}
       {pickMode ? (
         <View
           pointerEvents="box-none"
-          style={{ paddingTop: insets.top + 12 }}
+          style={{ paddingTop: insets.top + 8 }}
           className="absolute inset-x-0 top-0 items-center px-4"
         >
-          <View className="w-full max-w-md flex-row items-center gap-3 rounded-xl bg-text-light px-4 py-3 shadow-lg shadow-black/30 dark:bg-text-dark">
-            <Ionicons name="hand-left" size={16} color="#F6F4EE" />
-            <Text className="flex-1 text-sm font-semibold text-surface-light dark:text-surface-dark">
+          <GlassSurface
+            level="thick"
+            className="h-[52px] w-full max-w-md flex-row items-center gap-3 pl-4 pr-2"
+          >
+            <Icon name="location" size={20} tone="brand" />
+            <Text
+              className="flex-1 text-[15px] font-semibold text-text-light dark:text-text-dark"
+              numberOfLines={2}
+            >
               {t('map.tapToPin')}
             </Text>
-            <Pressable
+            <PrimaryButton
+              label={t('common.cancel')}
+              variant="secondary"
+              size="sm"
               onPress={() => {
                 if (!authGuard('create')) return;
                 setPickMode(false);
                 setCreateOpen(true);
               }}
-              className="rounded-full bg-white/20 px-3 py-1"
-            >
-              <Text className="text-xs font-semibold text-surface-light dark:text-surface-dark">
-                {t('common.cancel')}
-              </Text>
-            </Pressable>
-          </View>
+            />
+          </GlassSurface>
         </View>
       ) : null}
 
-      {/* Map style switcher */}
-      <View
-        pointerEvents="box-none"
-        style={{
-          top: isDesktop ? 20 : insets.top + (pickMode ? 68 : 104),
-          zIndex: 10,
-        }}
-        className={isDesktop ? 'absolute right-5' : 'absolute right-4'}
-      >
-        <MapStyleSwitcher value={mapStyle} onChange={setMapStyle} />
-      </View>
-
-      {/* Desktop: custom zoom stack on the right, coral create FAB
-          bottom-right with a "Drop a pin to create" hint pill. */}
+      {/* Desktop: style picker and zoom top right, create bottom right. */}
       {isDesktop ? (
         <>
           <View
             pointerEvents="box-none"
-            className="absolute right-5"
-            style={{ top: 72 }}
+            className="absolute right-5 top-5 items-end gap-2"
           >
+            <MapStyleSwitcher value={mapStyle} onChange={setMapStyle} />
             <MapZoomStack
               onZoomIn={() => mapRef.current?.zoomIn()}
               onZoomOut={() => mapRef.current?.zoomOut()}
@@ -457,84 +462,36 @@ function MapScreenBody() {
 
           <View
             pointerEvents="box-none"
-            className="absolute bottom-6 right-6 flex-row items-center gap-3"
+            className="absolute right-5 flex-row items-center gap-3"
+            style={{ bottom: tabBarInset }}
           >
-            <View className="rounded-lg border border-border-light bg-panel-light px-3 py-2 shadow-sm shadow-black/10 dark:border-border-dark dark:bg-panel-dark">
-              <Text className="font-mono text-[11px] text-ink2-light dark:text-ink2-dark">
+            <GlassSurface level="thick" className="h-9 justify-center px-4">
+              <Text className="text-[13px] font-medium text-text-light dark:text-text-dark">
                 {t('map.dropPinHint')}
               </Text>
-            </View>
-            <Pressable
-              onPress={() => {
-                // Close any other overlay first so we never end up with
-                // two sheets fighting for the same bottom position.
-                selectEvent(null);
-                if (!authGuard('create')) return;
-                setClusterEvents(null);
-                setEditEvent(null);
-                setDirectionsTarget(null);
-                setPendingCoords((prev) => prev ?? coords ?? null);
-                setCreateOpen(true);
-              }}
-              className="h-14 w-14 items-center justify-center rounded-2xl bg-accent-400 shadow-lg shadow-accent-400/50 active:opacity-90"
-              accessibilityLabel={t('map.createEvent')}
-            >
-              <Ionicons name="add" size={26} color="#fff" />
-            </Pressable>
+            </GlassSurface>
+            <CreateFab onPress={openCreate} label={t('map.createEvent')} />
           </View>
         </>
-      ) : null}
-
-      {/* Mobile bottom-right cluster. Inside a Tabs child screen,
-          `bottom: 0` already sits at the tab bar's top edge — React
-          Navigation offsets the child's coordinate system by the tab
-          bar height. So we DON'T add insets.bottom here (doing so
-          double-counted and floated the buttons up into mid-screen).
-          Create FAB sits 12pt above the tab bar; Locate stacks 8pt
-          above that. */}
-      {!isDesktop ? (
-        <>
-          <View
-            pointerEvents="box-none"
-            className="absolute right-4"
-            style={{ bottom: 76 }}
-          >
-            <Pressable
-              onPress={() => {
-                if (coords) mapRef.current?.animateTo(coords, 14);
-              }}
-              className="h-11 w-11 items-center justify-center rounded-xl border border-border-light bg-panel-light shadow-md shadow-black/20 dark:border-border-dark dark:bg-panel-dark"
-              accessibilityLabel={t('map.recenter')}
-            >
-              <Ionicons name="navigate" size={18} color={iconColor} />
-            </Pressable>
-          </View>
-
-          <View
-            pointerEvents="box-none"
-            className="absolute right-4"
-            style={{ bottom: 12 }}
-          >
-            <Pressable
-              onPress={() => {
-                // Close any other overlay first so we never end up with
-                // two sheets fighting for the same bottom position.
-                selectEvent(null);
-                if (!authGuard('create')) return;
-                setClusterEvents(null);
-                setEditEvent(null);
-                setDirectionsTarget(null);
-                setPendingCoords((prev) => prev ?? coords ?? null);
-                setCreateOpen(true);
-              }}
-              className="h-14 w-14 items-center justify-center rounded-2xl bg-accent-400 shadow-lg shadow-accent-400/50 active:opacity-90"
-              accessibilityLabel={t('map.createEvent')}
-            >
-              <Ionicons name="add" size={26} color="#fff" />
-            </Pressable>
-          </View>
-        </>
-      ) : null}
+      ) : (
+        // Mobile: one column in thumb reach — style, locate, create.
+        <View
+          pointerEvents="box-none"
+          className="absolute right-4 items-end gap-3"
+          style={{ bottom: tabBarInset }}
+        >
+          <MapStyleSwitcher value={mapStyle} onChange={setMapStyle} />
+          <IconButton
+            icon="navigate-outline"
+            material="glass"
+            onPress={() => {
+              if (coords) mapRef.current?.animateTo(coords, 14);
+            }}
+            accessibilityLabel={t('map.recenter')}
+          />
+          <CreateFab onPress={openCreate} label={t('map.createEvent')} />
+        </View>
+      )}
 
       {/* Mobile / narrow-desktop bottom peek. On wide desktop the
           left-rail MapEventPanel above owns the preview instead, so
@@ -598,5 +555,19 @@ function MapScreenBody() {
         }}
       />
     </View>
+  );
+}
+
+/** The app's one orange button. */
+function CreateFab({ onPress, label }: { onPress: () => void; label: string }) {
+  return (
+    <Pressable
+      onPress={onPress}
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      className="h-[58px] w-[58px] items-center justify-center rounded-full bg-accent-400 shadow-lg shadow-accent-400/40 active:opacity-80"
+    >
+      <Icon name="add" size={30} tone="white" />
+    </Pressable>
   );
 }

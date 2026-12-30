@@ -1,9 +1,10 @@
-import { Ionicons } from '@expo/vector-icons';
 import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { Pressable, ScrollView, Text, TextInput, View } from 'react-native';
+import { Pressable, ScrollView, Text, View } from 'react-native';
 
 import { useT } from '@/i18n';
+import { Icon } from '@/components/ui/Icon';
+import { TextField } from '@/components/ui/TextField';
 import { Avatar } from '@/components/ui/Avatar';
 import { BottomSheet } from '@/components/ui/BottomSheet';
 import { PrimaryButton } from '@/components/ui/PrimaryButton';
@@ -79,21 +80,20 @@ export function NewGroupSheet({ open, viewerId, onClose, onCreated }: Props) {
   return (
     <BottomSheet open={open} onClose={onClose} heightPct={0.85} autoHeight>
       <View className="gap-4 pb-2">
-        <Text className="text-lg font-bold text-text-light dark:text-text-dark">
+        <Text className="text-[22px] font-bold leading-7 text-text-light dark:text-text-dark">
           {t('newGroup.title')}
         </Text>
 
         {/* Emoji + name row */}
         <View className="flex-row items-center gap-2">
-          <View className="h-12 w-12 items-center justify-center rounded-2xl bg-elevated-light dark:bg-elevated-dark">
+          <View className="h-12 w-12 items-center justify-center rounded-xl bg-elevated-light dark:bg-elevated-dark">
             <Text style={{ fontSize: 24 }}>{emoji}</Text>
           </View>
-          <View className="max-h-12 flex-1 justify-center rounded-2xl border border-border-light bg-elevated-light px-4 dark:border-border-dark dark:bg-elevated-dark">
-            <TextInput
+          <View className="h-12 flex-1 justify-center rounded-xl border border-border-light bg-panel-light px-4 dark:border-border-dark dark:bg-panel-dark">
+            <TextField
               value={name}
               onChangeText={setName}
               placeholder={t('newGroup.namePlaceholder')}
-              placeholderTextColor="#8B8880"
               maxLength={60}
               className="text-[15px] text-text-light outline-none dark:text-text-dark"
             />
@@ -101,37 +101,37 @@ export function NewGroupSheet({ open, viewerId, onClose, onCreated }: Props) {
         </View>
 
         {/* Emoji picker */}
-        <View className="flex-row flex-wrap gap-2">
+        <View className="flex-row gap-1.5">
           {EMOJI_CHOICES.map((e) => (
             <Pressable
               key={e}
               onPress={() => setEmoji(e)}
               className={[
-                'h-10 w-10 items-center justify-center rounded-xl border',
+                'h-11 flex-1 items-center justify-center rounded-xl border',
                 e === emoji
-                  ? 'border-brand-500 bg-brand-500/10'
-                  : 'border-border-light bg-panel-light dark:border-border-dark dark:bg-panel-dark',
+                  ? 'border-brand-500 bg-brand-500/10 dark:border-brand-300 dark:bg-brand-300/20'
+                  : 'border-transparent bg-elevated-light dark:bg-elevated-dark',
               ].join(' ')}
             >
-              <Text style={{ fontSize: 18 }}>{e}</Text>
+              <Text style={{ fontSize: 20 }}>{e}</Text>
             </Pressable>
           ))}
         </View>
 
         {/* Friend picker */}
         <View className="flex-row items-baseline justify-between">
-          <Text className="font-mono text-[10px] uppercase tracking-wider text-muted-light">
+          <Text className="text-[13px] font-semibold text-muted-light dark:text-muted-dark">
             {t('newGroup.addFriends')}
           </Text>
-          <Text className="text-[11px] text-muted-light">{selected.size} selected</Text>
+          <Text className="text-[11px] text-muted-light dark:text-muted-dark">{t('common.selectedCount', { n: selected.size })}</Text>
         </View>
 
         {friends.length === 0 ? (
-          <View className="items-center gap-1 rounded-2xl border border-border-light bg-panel-light p-4 dark:border-border-dark dark:bg-panel-dark">
+          <View className="items-center gap-1 rounded-2xl bg-elevated-light p-4 dark:bg-elevated-dark">
             <Text className="text-sm font-semibold text-text-light dark:text-text-dark">
               {t('newGroup.noFriends')}
             </Text>
-            <Text className="text-center text-xs text-muted-light">
+            <Text className="text-center text-xs text-muted-light dark:text-muted-dark">
               {t('newGroup.noFriendsHint')}
             </Text>
           </View>
@@ -154,7 +154,7 @@ export function NewGroupSheet({ open, viewerId, onClose, onCreated }: Props) {
                       >
                         {f.other.display_name}
                       </Text>
-                      <Text className="text-xs text-muted-light" numberOfLines={1}>
+                      <Text className="text-xs text-muted-light dark:text-muted-dark" numberOfLines={1}>
                         @{f.other.username}
                       </Text>
                     </View>
@@ -166,7 +166,7 @@ export function NewGroupSheet({ open, viewerId, onClose, onCreated }: Props) {
                           : 'border-border-light dark:border-border-dark',
                       ].join(' ')}
                     >
-                      {on ? <Ionicons name="checkmark" size={14} color="#fff" /> : null}
+                      {on ? <Icon name="checkmark" size={14} tone="white" /> : null}
                     </View>
                   </Pressable>
                 );

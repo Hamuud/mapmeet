@@ -1,6 +1,7 @@
-import { Ionicons } from '@expo/vector-icons';
-import { Modal, Pressable, Text, View } from 'react-native';
+import { Modal, Text, View } from 'react-native';
 
+import { PrimaryButton } from '@/components/ui/PrimaryButton';
+import { Icon } from '@/components/ui/Icon';
 import { useT } from '@/i18n';
 import { useModerationStore } from '@/store/moderation.store';
 
@@ -27,17 +28,17 @@ export function RestrictionDialog() {
 
   return (
     <Modal visible={open} transparent animationType="fade" onRequestClose={hide}>
-      <View className="flex-1 items-center justify-center bg-black/60 px-6">
+      <View className="flex-1 items-center justify-center bg-scrim-light dark:bg-scrim-dark px-6">
         <View className="w-full max-w-[400px] gap-3 rounded-3xl bg-panel-light p-6 dark:bg-panel-dark">
-          <View className="h-12 w-12 items-center justify-center rounded-2xl bg-red-500/10">
-            <Ionicons
+          <View className="h-12 w-12 items-center justify-center rounded-2xl bg-danger-light/10 dark:bg-danger-dark/15">
+            <Icon
               name={banned ? 'ban' : 'time-outline'}
               size={24}
-              color="#B91C1C"
+              tone="danger"
             />
           </View>
 
-          <Text className="text-xl font-bold text-text-light dark:text-text-dark">
+          <Text className="text-[22px] font-bold leading-7 text-text-light dark:text-text-dark">
             {banned ? t('restriction.blockedTitle') : t('restriction.mutedTitle')}
           </Text>
 
@@ -48,8 +49,8 @@ export function RestrictionDialog() {
           </Text>
 
           {!banned && stillMuted && mutedUntil ? (
-            <View className="gap-0.5 rounded-2xl border border-border-light bg-elevated-light px-4 py-3 dark:border-border-dark dark:bg-elevated-dark">
-              <Text className="font-mono text-[10px] uppercase tracking-wider text-muted-light">
+            <View className="gap-0.5 rounded-2xl bg-elevated-light px-4 py-3 dark:bg-elevated-dark">
+              <Text className="text-[13px] font-semibold text-muted-light dark:text-muted-dark">
                 {t('restriction.availableAgain')}
               </Text>
               <Text className="text-[15px] font-semibold text-text-light dark:text-text-dark">
@@ -58,14 +59,7 @@ export function RestrictionDialog() {
             </View>
           ) : null}
 
-          <Pressable
-            onPress={hide}
-            className="mt-1 items-center rounded-2xl bg-text-light py-3.5 active:opacity-90 dark:bg-text-dark"
-          >
-            <Text className="text-[15px] font-semibold text-surface-light dark:text-surface-dark">
-              {t('restriction.gotIt')}
-            </Text>
-          </Pressable>
+          <PrimaryButton label={t('restriction.gotIt')} size="lg" fullWidth onPress={hide} />
         </View>
       </View>
     </Modal>

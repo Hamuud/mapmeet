@@ -195,7 +195,7 @@ function rebuildEffectLayers(parts: MarkerParts, style: ResolvedPinStyle) {
       // a 1.8s stagger is very obvious.
       star.style.cssText = `
         position:absolute;top:0;left:${p.left.toFixed(1)}px;
-        font-size:10px;line-height:1;pointer-events:none;
+        font-size:11px;line-height:1;pointer-events:none;
         --mm-drift:${p.drift}px;
         animation: mm-pin-fall ${p.duration.toFixed(2)}s linear ${p.delay.toFixed(2)}s infinite both;
       `;
@@ -241,7 +241,7 @@ function updateMarkerElement(
     transform:rotate(${selected ? '0deg' : '-4deg'});
     background:${fill};
     border:1px solid ${stroke};
-    box-shadow:0 ${selected ? 12 : 8}px ${selected ? 20 : 16}px rgba(0,0,0,${selected ? 0.4 : 0.2});
+    box-shadow:0 ${selected ? 8 : 2}px ${selected ? 18 : 6}px rgba(20,20,26,${selected ? 0.32 : 0.16});
     font-size:${selected ? 24 : 22}px;line-height:1;
     cursor:pointer;
     ${style.effect === 'shine' ? 'overflow:hidden;' : ''}
@@ -370,7 +370,7 @@ function buildPendingElement(): HTMLDivElement {
   const pill = document.createElement('div');
   pill.style.cssText = `
     padding:2px 8px;border-radius:9999px;background:${DS.accent};
-    color:#fff;font-size:10px;font-weight:600;line-height:1.2;
+    color:#fff;font-size:11px;font-weight:600;line-height:1.2;
     font-family: Manrope, -apple-system, sans-serif;
   `;
   pill.textContent = 'New event here';
@@ -485,7 +485,7 @@ function styleClusterElement(
       background:${DS.ink};color:${DS.paper};
       border:1px solid rgba(253,252,248,0.9);
       display:flex;align-items:center;justify-content:center;
-      font-size:10px;font-weight:700;
+      font-size:11px;font-weight:700;
       font-family: Manrope, -apple-system, sans-serif;
     `;
     badge.textContent = String(count);
@@ -564,8 +564,11 @@ export const Map = forwardRef<MapRef, MapProps>(function Map(
       style: styleUrl || STYLE_FOR[mapStyle] || STREETS_STYLE,
       center: [initialCenter.longitude, initialCenter.latitude],
       zoom: 13,
-      attributionControl: { compact: true },
+      attributionControl: false,
     });
+    // Bottom left, because the right side is the create button's. On
+    // phones global.css lifts it clear of the floating tab bar.
+    map.addControl(new maplibregl.AttributionControl({ compact: true }), 'bottom-left');
     // The built-in NavigationControl was drawing its own +/− buttons on
     // top-right — duplicating our custom MapZoomStack. Ours is fed by
     // MapRef.zoomIn/zoomOut, so no library control is needed.

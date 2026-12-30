@@ -1,6 +1,6 @@
-import { Ionicons } from '@expo/vector-icons';
 import { ScrollView, Text, View } from 'react-native';
 
+import { Icon } from '@/components/ui/Icon';
 import { Avatar } from '@/components/ui/Avatar';
 import { BottomSheet } from '@/components/ui/BottomSheet';
 import { useT } from '@/i18n';
@@ -37,9 +37,9 @@ export function PastEventSheet({ event, onClose }: Props) {
               <Text style={{ fontSize: 26 }}>{event.emoji}</Text>
             </View>
             <View className="flex-1 gap-1">
-              <View className="flex-row items-center gap-1.5 self-start rounded-full border border-border-light bg-panel-light px-2.5 py-1 dark:border-border-dark dark:bg-panel-dark">
-                <Ionicons name="time-outline" size={11} color="#8B8880" />
-                <Text className="font-mono text-[10px] uppercase tracking-wider text-muted-light">
+              <View className="flex-row items-center gap-1.5 self-start rounded-full bg-elevated-light px-2.5 py-1 dark:bg-elevated-dark">
+                <Icon name="time-outline" size={11} tone="muted" />
+                <Text className="text-[13px] font-semibold text-muted-light dark:text-muted-dark">
                   {t('events.ended')}
                 </Text>
               </View>
@@ -61,7 +61,7 @@ export function PastEventSheet({ event, onClose }: Props) {
             nestedScrollEnabled
           >
             {description ? (
-              <Text className="text-sm leading-relaxed text-text-light dark:text-text-dark">
+              <Text className="text-[15px] leading-[21px] text-text-light dark:text-text-dark">
                 {description}
               </Text>
             ) : (
@@ -74,8 +74,8 @@ export function PastEventSheet({ event, onClose }: Props) {
           {tags.length > 0 ? (
             <View className="flex-row flex-wrap gap-1.5">
               {tags.map((tag) => (
-                <View key={tag} className="rounded-full bg-brand-500/10 px-2.5 py-1">
-                  <Text className="text-[11px] font-semibold text-brand-500">
+                <View key={tag} className="rounded-full bg-brand-500/10 dark:bg-brand-300/20 px-2.5 py-1">
+                  <Text className="text-[11px] font-semibold text-brand-500 dark:text-brand-300">
                     #{tag}
                   </Text>
                 </View>
@@ -86,7 +86,7 @@ export function PastEventSheet({ event, onClose }: Props) {
           {/* Who ran it, and how many turned up. Neither is a location
               nor a time, and both are what you actually want to remember
               about an event you went to. */}
-          <View className="flex-row items-center gap-2 border-t border-border-light pt-3 dark:border-border-dark">
+          <View className="flex-row items-center gap-2 pt-1">
             <Avatar
               name={event.creator?.display_name ?? ''}
               uri={event.creator?.avatar_url ?? null}

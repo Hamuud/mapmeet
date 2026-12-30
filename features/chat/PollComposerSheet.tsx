@@ -1,8 +1,10 @@
-import { Ionicons } from '@expo/vector-icons';
 import { useEffect, useState } from 'react';
-import { Pressable, ScrollView, Switch, Text, TextInput, View } from 'react-native';
+import { Pressable, ScrollView, Text, View } from 'react-native';
 
 import { useT } from '@/i18n';
+import { Icon } from '@/components/ui/Icon';
+import { TextField } from '@/components/ui/TextField';
+import { Toggle } from '@/components/ui/Toggle';
 import { BottomSheet } from '@/components/ui/BottomSheet';
 import { PrimaryButton } from '@/components/ui/PrimaryButton';
 import { useToast } from '@/components/ui/Toast';
@@ -65,23 +67,22 @@ export function PollComposerSheet({ open, onClose, onCreate }: Props) {
     <BottomSheet open={open} onClose={onClose} heightPct={0.9} autoHeight>
       <View className="gap-4 pb-2">
         <View className="flex-row items-center gap-2">
-          <Ionicons name="stats-chart" size={18} color="#4B5FE0" />
-          <Text className="text-lg font-bold text-text-light dark:text-text-dark">
+          <Icon name="stats-chart" size={18} tone="brand" />
+          <Text className="text-[22px] font-bold leading-7 text-text-light dark:text-text-dark">
             {t('poll.newPoll')}
           </Text>
         </View>
 
         {/* Question */}
         <View className="gap-1.5">
-          <Text className="font-mono text-[10px] uppercase tracking-wider text-muted-light">
+          <Text className="text-[13px] font-semibold text-muted-light dark:text-muted-dark">
             {t('poll.question')}
           </Text>
-          <View className="rounded-2xl border border-border-light bg-elevated-light px-4 py-3 dark:border-border-dark dark:bg-elevated-dark">
-            <TextInput
+          <View className="rounded-xl border border-border-light bg-panel-light px-4 py-3 dark:border-border-dark dark:bg-panel-dark">
+            <TextField
               value={question}
               onChangeText={setQuestion}
               placeholder={t('poll.questionPlaceholder')}
-              placeholderTextColor="#8B8880"
               maxLength={200}
               multiline
               className="text-[15px] text-text-light outline-none dark:text-text-dark"
@@ -91,19 +92,18 @@ export function PollComposerSheet({ open, onClose, onCreate }: Props) {
 
         {/* Options */}
         <View className="gap-1.5">
-          <Text className="font-mono text-[10px] uppercase tracking-wider text-muted-light">
+          <Text className="text-[13px] font-semibold text-muted-light dark:text-muted-dark">
             {t('poll.options')}
           </Text>
           <ScrollView style={{ maxHeight: 260 }} showsVerticalScrollIndicator={false}>
             <View className="gap-2">
               {options.map((opt, i) => (
                 <View key={i} className="flex-row items-center gap-2">
-                  <View className="h-11 flex-1 justify-center rounded-2xl border border-border-light bg-elevated-light px-4 dark:border-border-dark dark:bg-elevated-dark">
-                    <TextInput
+                  <View className="h-12 flex-1 justify-center rounded-xl border border-border-light bg-panel-light px-4 dark:border-border-dark dark:bg-panel-dark">
+                    <TextField
                       value={opt}
                       onChangeText={(v) => setOption(i, v)}
                       placeholder={t('poll.optionN', { n: i + 1 })}
-                      placeholderTextColor="#8B8880"
                       maxLength={100}
                       className="text-[15px] text-text-light outline-none dark:text-text-dark"
                     />
@@ -115,7 +115,7 @@ export function PollComposerSheet({ open, onClose, onCreate }: Props) {
                       accessibilityLabel={t('poll.removeOption', { n: i + 1 })}
                       className="h-9 w-9 items-center justify-center rounded-full"
                     >
-                      <Ionicons name="close-circle" size={20} color="#8B8880" />
+                      <Icon name="close-circle" size={20} tone="muted" />
                     </Pressable>
                   ) : (
                     <View className="h-9 w-9" />
@@ -126,28 +126,26 @@ export function PollComposerSheet({ open, onClose, onCreate }: Props) {
           </ScrollView>
           <Pressable
             onPress={addOption}
-            className="mt-1 flex-row items-center gap-1.5 self-start rounded-full bg-brand-500/10 px-3 py-1.5 active:opacity-70"
+            className="mt-1 flex-row items-center gap-1.5 self-start rounded-full bg-brand-500/10 dark:bg-brand-300/20 px-3 py-1.5 active:opacity-70"
           >
-            <Ionicons name="add" size={15} color="#4B5FE0" />
-            <Text className="text-[13px] font-semibold text-brand-500">Add option</Text>
+            <Icon name="add" size={15} tone="brand" />
+            <Text className="text-[13px] font-semibold text-brand-500 dark:text-brand-300">{t('poll.addOption')}</Text>
           </Pressable>
         </View>
 
         {/* Anonymous toggle */}
-        <View className="flex-row items-center justify-between rounded-2xl border border-border-light bg-panel-light px-4 py-3 dark:border-border-dark dark:bg-panel-dark">
+        <View className="flex-row items-center justify-between rounded-2xl bg-elevated-light px-4 py-3 dark:bg-elevated-dark">
           <View className="flex-1 pr-3">
             <Text className="text-sm font-semibold text-text-light dark:text-text-dark">
               {t('poll.anonymous')}
             </Text>
-            <Text className="text-xs text-muted-light">
+            <Text className="text-[15px] leading-5 text-ink2-light dark:text-ink2-dark">
               {t('poll.anonymousHint')}
             </Text>
           </View>
-          <Switch
+          <Toggle
             value={anonymous}
             onValueChange={setAnonymous}
-            trackColor={{ false: '#C9C6BE', true: '#4B5FE0' }}
-            thumbColor="#fff"
           />
         </View>
 

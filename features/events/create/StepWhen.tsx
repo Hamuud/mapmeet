@@ -1,7 +1,7 @@
-import { Ionicons } from '@expo/vector-icons';
 import { Controller } from 'react-hook-form';
 import { Pressable, Text, View } from 'react-native';
 
+import { Icon } from '@/components/ui/Icon';
 import { DateTimeField } from '@/components/ui/DateTimeField';
 import { useT, useTMaybe } from '@/i18n';
 import { formatEventDate, formatEventTime } from '@/utils/format';
@@ -81,17 +81,17 @@ export function StepWhen({ form }: StepProps) {
                 setValue('event_date', q.value, { shouldValidate: true })
               }
               className={[
-                'flex-1 items-center justify-center rounded-xl border py-2.5',
+                'h-11 flex-1 items-center justify-center rounded-full border',
                 active
-                  ? 'border-accent-400 bg-accent-400/10'
-                  : 'border-border-light bg-elevated-light dark:border-border-dark dark:bg-elevated-dark',
+                  ? 'border-brand-500 bg-brand-500/10 dark:border-brand-300 dark:bg-brand-300/20'
+                  : 'border-transparent bg-elevated-light dark:bg-elevated-dark',
               ].join(' ')}
             >
               <Text
                 className={[
                   'text-sm font-semibold',
                   active
-                    ? 'text-accent-500'
+                    ? 'text-brand-500 dark:text-brand-300'
                     : 'text-text-light dark:text-text-dark',
                 ].join(' ')}
               >
@@ -140,15 +140,14 @@ export function StepWhen({ form }: StepProps) {
           className={[
             'flex-row items-start gap-2.5 rounded-2xl border p-4',
             isPast
-              ? 'border-red-300 bg-red-500/5'
-              : 'border-border-light bg-elevated-light dark:border-border-dark dark:bg-elevated-dark',
+              ? 'border-danger-light dark:border-danger-dark bg-danger-light/10 dark:bg-danger-dark/15'
+              : 'border-transparent bg-elevated-light dark:bg-elevated-dark',
           ].join(' ')}
         >
-          <Ionicons
+          <Icon
             name={isPast ? 'alert-circle-outline' : 'time-outline'}
             size={16}
-            color={isPast ? '#B91C1C' : '#8B8880'}
-            style={{ marginTop: 1 }}
+            tone={isPast ? 'danger' : 'muted'}
           />
           <View className="flex-1 gap-1">
             <Text className="text-[13px] font-semibold text-text-light dark:text-text-dark">
@@ -160,7 +159,7 @@ export function StepWhen({ form }: StepProps) {
             <Text
               className={[
                 'text-[12px] leading-snug',
-                isPast ? 'text-red-600' : 'text-muted-light dark:text-muted-dark',
+                isPast ? 'text-danger-light dark:text-danger-dark' : 'text-muted-light dark:text-muted-dark',
               ].join(' ')}
             >
               {isPast
@@ -181,7 +180,7 @@ export function StepWhen({ form }: StepProps) {
           name="repeat"
           render={({ field: { value, onChange } }) => (
             <View className="gap-2">
-              <Text className="ml-1 font-mono text-[10px] uppercase tracking-wider text-muted-light">
+              <Text className="text-[13px] font-semibold text-ink2-light dark:text-ink2-dark">
                 {t('createEvent.repeatLabel')}
               </Text>
               <View className="flex-row flex-wrap gap-2">
@@ -196,15 +195,15 @@ export function StepWhen({ form }: StepProps) {
                       className={[
                         'rounded-xl border px-3.5 py-2',
                         on
-                          ? 'border-brand-500 bg-brand-500/10'
-                          : 'border-border-light bg-panel-light dark:border-border-dark dark:bg-panel-dark',
+                          ? 'border-brand-500 bg-brand-500/10 dark:border-brand-300 dark:bg-brand-300/20'
+                          : 'border-transparent bg-elevated-light dark:bg-elevated-dark',
                       ].join(' ')}
                     >
                       <Text
                         className={[
                           'text-[13px] font-semibold',
                           on
-                            ? 'text-brand-500'
+                            ? 'text-brand-500 dark:text-brand-300'
                             : 'text-text-light dark:text-text-dark',
                         ].join(' ')}
                       >

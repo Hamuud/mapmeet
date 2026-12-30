@@ -1,7 +1,9 @@
-import { Ionicons } from '@expo/vector-icons';
 import { useEffect, useState } from 'react';
-import { ActivityIndicator, FlatList, Pressable, Text, TextInput, View } from 'react-native';
+import { ActivityIndicator, FlatList, Pressable, Text, View } from 'react-native';
 
+import { useThemeColors } from '@/hooks/useThemeColors';
+import { Icon } from '@/components/ui/Icon';
+import { TextField } from '@/components/ui/TextField';
 import { Avatar } from '@/components/ui/Avatar';
 import { BottomSheet } from '@/components/ui/BottomSheet';
 import { EmptyState } from '@/components/ui/EmptyState';
@@ -27,6 +29,7 @@ type Props = {
  *  arrives as a function. Writing it three times is how the event chat
  *  would end up with a feature the group chat quietly lacks. */
 export function MessageSearchSheet({ open, onClose, search, onPick }: Props) {
+  const c = useThemeColors();
   const t = useT();
   const [query, setQuery] = useState('');
   const [results, setResults] = useState<MessageWithSender[]>([]);
@@ -81,21 +84,20 @@ export function MessageSearchSheet({ open, onClose, search, onPick }: Props) {
   return (
     <BottomSheet open={open} onClose={onClose} heightPct={0.8}>
       <View className="flex-1 gap-3">
-        <View className="h-11 flex-row items-center rounded-xl border border-border-light bg-elevated-light px-3.5 dark:border-border-dark dark:bg-elevated-dark">
-          <Ionicons name="search" size={16} color="#8B8880" />
-          <TextInput
+        <View className="h-11 flex-row items-center rounded-full bg-elevated-light px-4 dark:bg-elevated-dark">
+          <Icon name="search" size={16} tone="muted" />
+          <TextField
             value={query}
             onChangeText={setQuery}
             placeholder={t('room.searchPlaceholder')}
-            placeholderTextColor="#8B8880"
             autoFocus
             returnKeyType="search"
             className="ml-2 flex-1 text-[15px] text-text-light outline-none dark:text-text-dark"
           />
-          {busy ? <ActivityIndicator size="small" color="#8B8880" /> : null}
+          {busy ? <ActivityIndicator size="small" color={c.textTertiary} /> : null}
           {query.length > 0 && !busy ? (
             <Pressable onPress={() => setQuery('')} hitSlop={8} accessibilityLabel={t('a11y.clear')}>
-              <Ionicons name="close-circle" size={16} color="#8B8880" />
+              <Icon name="close-circle" size={16} tone="muted" />
             </Pressable>
           ) : null}
         </View>
@@ -109,7 +111,7 @@ export function MessageSearchSheet({ open, onClose, search, onPick }: Props) {
           renderItem={({ item }) => (
             <Pressable
               onPress={() => onPick(item)}
-              className="flex-row gap-3 rounded-2xl border border-border-light bg-panel-light p-3 active:opacity-80 dark:border-border-dark dark:bg-panel-dark"
+              className="flex-row gap-3 rounded-2xl bg-elevated-light p-3 active:opacity-80 dark:bg-elevated-dark"
             >
               <Avatar
                 name={item.sender?.display_name ?? '?'}
@@ -124,7 +126,7 @@ export function MessageSearchSheet({ open, onClose, search, onPick }: Props) {
                   >
                     {item.sender?.display_name ?? t('input.aMessage')}
                   </Text>
-                  <Text className="font-mono text-[9px] uppercase text-muted-light">
+                  <Text className="text-[11px] font-semibold text-muted-light dark:text-muted-dark">
                     {formatRelativeTime(item.created_at)}
                   </Text>
                 </View>

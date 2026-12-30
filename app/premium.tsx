@@ -1,11 +1,12 @@
-import { Ionicons } from '@expo/vector-icons';
 import { useEffect } from 'react';
 import { ActivityIndicator, Linking, Pressable, ScrollView, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { ScreenColumn } from '@/components/ui/ScreenColumn';
+import { ScreenHeader } from '@/components/ui/ScreenHeader';
+import { Icon, type IconName } from '@/components/ui/Icon';
 import { PrimaryButton } from '@/components/ui/PrimaryButton';
 import { useToast } from '@/components/ui/Toast';
-import { useIconColor } from '@/hooks/useIconColor';
 import { currentBcp47, useT } from '@/i18n';
 import { isPurchasesAvailable } from '@/services/purchases.service';
 import { useSubscriptionStore } from '@/store/subscription.store';
@@ -46,7 +47,6 @@ function formatDate(iso: string): string {
 export default function PremiumScreen() {
   const t = useT();
   const toast = useToast();
-  const iconColor = useIconColor();
 
   const active = useSubscriptionStore((s) => s.active);
   const status = useSubscriptionStore((s) => s.status);
@@ -113,200 +113,189 @@ export default function PremiumScreen() {
 
   return (
     <SafeAreaView className="flex-1 bg-surface-light dark:bg-surface-dark" edges={['top']}>
-      <View className="flex-row items-center gap-2.5 border-b border-border-light px-3 py-3 dark:border-border-dark">
-        <Pressable
-          onPress={() => goBack('/settings')}
-          accessibilityLabel={t('common.back')}
-          hitSlop={10}
-          className="h-9 w-9 items-center justify-center rounded-full bg-elevated-light dark:bg-elevated-dark"
-        >
-          <Ionicons name="chevron-back" size={18} color={iconColor} />
-        </Pressable>
-        <Text className="text-lg font-bold text-text-light dark:text-text-dark">
-          {t('premium.title')}
-        </Text>
-      </View>
+      <ScreenColumn>
+        <ScreenHeader title={t('premium.title')} onBack={() => goBack('/settings')} />
 
-      <ScrollView contentContainerStyle={{ padding: 20, gap: 18 }}>
-        <View className="gap-2">
-          <Text className="font-display text-4xl leading-[1.05] text-text-light dark:text-text-dark">
-            {t('premium.heading')}
-          </Text>
-          <Text className="text-[15px] leading-snug text-ink2-light dark:text-ink2-dark">
-            {t('premium.subheading')}
-          </Text>
-        </View>
+        <ScrollView contentContainerStyle={{ padding: 20, gap: 18 }}>
+          <View className="gap-2">
+            <Text className="text-[32px] font-bold leading-[38px] text-text-light dark:text-text-dark">
+              {t('premium.heading')}
+            </Text>
+            <Text className="text-[15px] leading-snug text-ink2-light dark:text-ink2-dark">
+              {t('premium.subheading')}
+            </Text>
+          </View>
 
-        <View className="gap-3 rounded-2xl border border-border-light bg-panel-light p-4 dark:border-border-dark dark:bg-panel-dark">
-          <Perk icon="color-palette-outline" text={t('premium.perkColour')} />
-          <Perk icon="sparkles-outline" text={t('premium.perkEffects')} />
-          <Perk icon="add-circle-outline" text={t('premium.perkMarkers')} />
-          <Perk icon="ribbon-outline" text={t('premium.perkBadge')} />
-        </View>
+          <View className="gap-3 rounded-2xl bg-panel-light p-4 dark:bg-panel-dark">
+            <Perk icon="color-palette-outline" text={t('premium.perkColour')} />
+            <Perk icon="sparkles-outline" text={t('premium.perkEffects')} />
+            <Perk icon="add-circle-outline" text={t('premium.perkMarkers')} />
+            <Perk icon="ribbon-outline" text={t('premium.perkBadge')} />
+          </View>
 
-        {!loaded ? (
-          <ActivityIndicator />
-        ) : active ? (
-          <View className="gap-2 rounded-2xl border border-brand-500 bg-brand-500/10 p-4">
-            <View className="flex-row items-center gap-2">
-              <Ionicons name="checkmark-circle" size={18} color="#4B5FE0" />
-              <Text className="text-[15px] font-bold text-brand-500">
-                {t('premium.activeTitle')}
+          {!loaded ? (
+            <ActivityIndicator />
+          ) : active ? (
+            <View className="gap-2 rounded-2xl border border-brand-500 bg-brand-500/10 dark:bg-brand-300/20 p-4">
+              <View className="flex-row items-center gap-2">
+                <Icon name="checkmark-circle" size={18} tone="brand" />
+                <Text className="text-[15px] font-bold text-brand-500 dark:text-brand-300">
+                  {t('premium.activeTitle')}
+                </Text>
+              </View>
+              {entitledUntil ? (
+                <Text className="text-[13px] leading-snug text-ink2-light dark:text-ink2-dark">
+                  {willRenew
+                    ? t('premium.renewsOn', { date: formatDate(entitledUntil) })
+                    : t('premium.endsOn', { date: formatDate(entitledUntil) })}
+                </Text>
+              ) : null}
+              {status === 'billing_issue' ? (
+                <Text className="text-[13px] font-semibold text-danger-light dark:text-danger-dark">
+                  {t('premium.billingIssue')}
+                </Text>
+              ) : null}
+              <Text className="text-[12px] leading-snug text-muted-light dark:text-muted-dark">
+                {t('premium.manageHint')}
               </Text>
             </View>
-            {entitledUntil ? (
+          ) : sellable && !plansLoaded ? (
+            <ActivityIndicator />
+          ) : sellable && plans.length === 0 ? (
+            // The store has a key but nothing to sell: products still
+            // "Missing Metadata", the Paid Applications Agreement not
+            // active, a storefront with no price, or simply offline.
+            //
+            // This state exists because the alternative is worse than
+            // useless — a Subscribe button that takes a tap and answers
+            // with an error toast. That is a broken feature for a real
+            // user and a Guideline 2.1 rejection in front of a reviewer.
+            <View className="gap-2 rounded-2xl bg-elevated-light p-4 dark:bg-elevated-dark">
+              <Text className="text-[15px] font-semibold text-text-light dark:text-text-dark">
+                {t('premium.notReadyTitle')}
+              </Text>
               <Text className="text-[13px] leading-snug text-ink2-light dark:text-ink2-dark">
-                {willRenew
-                  ? t('premium.renewsOn', { date: formatDate(entitledUntil) })
-                  : t('premium.endsOn', { date: formatDate(entitledUntil) })}
+                {t('premium.notReadyBody')}
               </Text>
-            ) : null}
-            {status === 'billing_issue' ? (
-              <Text className="text-[13px] font-semibold text-red-700">
-                {t('premium.billingIssue')}
-              </Text>
-            ) : null}
-            <Text className="text-[12px] leading-snug text-muted-light dark:text-muted-dark">
-              {t('premium.manageHint')}
-            </Text>
-          </View>
-        ) : sellable && !plansLoaded ? (
-          <ActivityIndicator />
-        ) : sellable && plans.length === 0 ? (
-          // The store has a key but nothing to sell: products still
-          // "Missing Metadata", the Paid Applications Agreement not
-          // active, a storefront with no price, or simply offline.
-          //
-          // This state exists because the alternative is worse than
-          // useless — a Subscribe button that takes a tap and answers
-          // with an error toast. That is a broken feature for a real
-          // user and a Guideline 2.1 rejection in front of a reviewer.
-          <View className="gap-2 rounded-2xl border border-border-light bg-elevated-light p-4 dark:border-border-dark dark:bg-elevated-dark">
-            <Text className="text-[15px] font-semibold text-text-light dark:text-text-dark">
-              {t('premium.notReadyTitle')}
-            </Text>
-            <Text className="text-[13px] leading-snug text-ink2-light dark:text-ink2-dark">
-              {t('premium.notReadyBody')}
-            </Text>
-          </View>
-        ) : sellable ? (
-          <View className="gap-3">
-            {/* Plan picker. Only drawn when there is a real choice —
-                one plan does not need a radio group in front of it, and
-                the price is on the button either way. */}
-            {plans.length > 1 ? (
-              <View className="gap-2">
-                {plans.map((plan) => {
-                  const on = plan.id === selectedPlanId;
-                  return (
-                    <Pressable
-                      key={plan.id}
-                      onPress={() => selectPlan(plan.id)}
-                      disabled={busy}
-                      accessibilityRole="radio"
-                      accessibilityState={{ selected: on }}
-                      accessibilityLabel={`${periodLabel(plan.period)}, ${priceLabel(plan)}`}
-                      className={[
-                        'flex-row items-center gap-3 rounded-2xl border px-4 py-3.5',
-                        on
-                          ? 'border-brand-500 bg-brand-500/10'
-                          : 'border-border-light bg-panel-light dark:border-border-dark dark:bg-panel-dark',
-                      ].join(' ')}
-                    >
-                      <Ionicons
-                        name={on ? 'radio-button-on' : 'radio-button-off'}
-                        size={18}
-                        color={on ? '#4B5FE0' : '#8B8880'}
-                      />
-                      <Text className="text-[15px] font-semibold text-text-light dark:text-text-dark">
-                        {periodLabel(plan.period)}
-                      </Text>
-                      {plan.period === 'annual' && annualSaving ? (
-                        <View className="rounded-full bg-brand-500 px-2 py-0.5">
-                          <Text className="font-mono text-[10px] font-bold uppercase tracking-wider text-white">
-                            {t('premium.savePercent', { n: annualSaving })}
-                          </Text>
-                        </View>
-                      ) : null}
-                      <Text className="flex-1 text-right text-[14px] font-semibold text-ink2-light dark:text-ink2-dark">
-                        {priceLabel(plan)}
-                      </Text>
-                    </Pressable>
-                  );
+            </View>
+          ) : sellable ? (
+            <View className="gap-3">
+              {/* Plan picker. Only drawn when there is a real choice —
+                  one plan does not need a radio group in front of it, and
+                  the price is on the button either way. */}
+              {plans.length > 1 ? (
+                <View className="gap-2">
+                  {plans.map((plan) => {
+                    const on = plan.id === selectedPlanId;
+                    return (
+                      <Pressable
+                        key={plan.id}
+                        onPress={() => selectPlan(plan.id)}
+                        disabled={busy}
+                        accessibilityRole="radio"
+                        accessibilityState={{ selected: on }}
+                        accessibilityLabel={`${periodLabel(plan.period)}, ${priceLabel(plan)}`}
+                        className={[
+                          'flex-row items-center gap-3 rounded-2xl border px-4 py-3.5',
+                          on
+                            ? 'border-brand-500 bg-brand-500/10 dark:border-brand-300 dark:bg-brand-300/20'
+                            : 'border-transparent bg-panel-light dark:bg-panel-dark',
+                        ].join(' ')}
+                      >
+                        <Icon
+                          name={on ? 'radio-button-on' : 'radio-button-off'}
+                          size={18}
+                          tone={on ? 'brand' : 'muted'}
+                        />
+                        <Text className="text-[15px] font-semibold text-text-light dark:text-text-dark">
+                          {periodLabel(plan.period)}
+                        </Text>
+                        {plan.period === 'annual' && annualSaving ? (
+                          <View className="rounded-full bg-brand-500 px-2 py-0.5">
+                            <Text className="text-[13px] font-semibold text-white">
+                              {t('premium.savePercent', { n: annualSaving })}
+                            </Text>
+                          </View>
+                        ) : null}
+                        <Text className="flex-1 text-right text-[14px] font-semibold text-ink2-light dark:text-ink2-dark">
+                          {priceLabel(plan)}
+                        </Text>
+                      </Pressable>
+                    );
+                  })}
+                </View>
+              ) : null}
+
+              <PrimaryButton
+                label={
+                  selected
+                    ? t('premium.subscribeFor', { price: priceLabel(selected) })
+                    : t('premium.subscribe')
+                }
+                loading={busy}
+                onPress={() => void handleBuy()}
+                fullWidth
+                size="lg"
+              />
+              {/* Guideline 3.1.2: length, renewal and cancellation stated
+                  next to the button that takes the money — and the period
+                  has to follow the plan actually selected, or the
+                  disclosure is wrong for half the buyers. */}
+              <Text className="text-[12px] leading-snug text-muted-light dark:text-muted-dark">
+                {t('premium.terms', {
+                  period:
+                    selected?.period === 'annual'
+                      ? t('premium.periodYearly')
+                      : t('premium.periodMonthly'),
                 })}
-              </View>
+              </Text>
+            </View>
+          ) : (
+            <View className="gap-2 rounded-2xl bg-elevated-light p-4 dark:bg-elevated-dark">
+              <Text className="text-[15px] font-semibold text-text-light dark:text-text-dark">
+                {t('premium.appOnlyTitle')}
+              </Text>
+              <Text className="text-[13px] leading-snug text-ink2-light dark:text-ink2-dark">
+                {t('premium.appOnlyBody')}
+              </Text>
+            </View>
+          )}
+
+          <View className="flex-row flex-wrap items-center justify-center gap-x-5 gap-y-2 pt-1">
+            {sellable ? (
+              <Pressable onPress={() => void handleRestore()} hitSlop={8} disabled={busy}>
+                <Text className="text-[13px] font-semibold text-brand-500 dark:text-brand-300">
+                  {t('premium.restore')}
+                </Text>
+              </Pressable>
             ) : null}
-
-            <PrimaryButton
-              label={
-                selected
-                  ? t('premium.subscribeFor', { price: priceLabel(selected) })
-                  : t('premium.subscribe')
+            <Pressable
+              onPress={() =>
+                Linking.openURL(TERMS_URL).catch(() =>
+                  toast.show(t('settings.legalFailed'), 'error'),
+                )
               }
-              variant="accent"
-              loading={busy}
-              onPress={() => void handleBuy()}
-              fullWidth
-              size="lg"
-            />
-            {/* Guideline 3.1.2: length, renewal and cancellation stated
-                next to the button that takes the money — and the period
-                has to follow the plan actually selected, or the
-                disclosure is wrong for half the buyers. */}
-            <Text className="text-[12px] leading-snug text-muted-light dark:text-muted-dark">
-              {t('premium.terms', {
-                period:
-                  selected?.period === 'annual'
-                    ? t('premium.periodYearly')
-                    : t('premium.periodMonthly'),
-              })}
-            </Text>
-          </View>
-        ) : (
-          <View className="gap-2 rounded-2xl border border-border-light bg-elevated-light p-4 dark:border-border-dark dark:bg-elevated-dark">
-            <Text className="text-[15px] font-semibold text-text-light dark:text-text-dark">
-              {t('premium.appOnlyTitle')}
-            </Text>
-            <Text className="text-[13px] leading-snug text-ink2-light dark:text-ink2-dark">
-              {t('premium.appOnlyBody')}
-            </Text>
-          </View>
-        )}
-
-        <View className="flex-row flex-wrap items-center justify-center gap-x-5 gap-y-2 pt-1">
-          {sellable ? (
-            <Pressable onPress={() => void handleRestore()} hitSlop={8} disabled={busy}>
-              <Text className="text-[13px] font-semibold text-brand-500">
-                {t('premium.restore')}
+              hitSlop={8}
+            >
+              <Text className="text-[13px] font-semibold text-brand-500 dark:text-brand-300">
+                {t('premium.terms_link')}
               </Text>
             </Pressable>
-          ) : null}
-          <Pressable
-            onPress={() =>
-              Linking.openURL(TERMS_URL).catch(() =>
-                toast.show(t('settings.legalFailed'), 'error'),
-              )
-            }
-            hitSlop={8}
-          >
-            <Text className="text-[13px] font-semibold text-brand-500">
-              {t('premium.terms_link')}
-            </Text>
-          </Pressable>
-          <Pressable
-            onPress={() =>
-              Linking.openURL(PRIVACY_URL).catch(() =>
-                toast.show(t('settings.legalFailed'), 'error'),
-              )
-            }
-            hitSlop={8}
-          >
-            <Text className="text-[13px] font-semibold text-brand-500">
-              {t('premium.privacy_link')}
-            </Text>
-          </Pressable>
-        </View>
-      </ScrollView>
+            <Pressable
+              onPress={() =>
+                Linking.openURL(PRIVACY_URL).catch(() =>
+                  toast.show(t('settings.legalFailed'), 'error'),
+                )
+              }
+              hitSlop={8}
+            >
+              <Text className="text-[13px] font-semibold text-brand-500 dark:text-brand-300">
+                {t('premium.privacy_link')}
+              </Text>
+            </Pressable>
+          </View>
+        </ScrollView>
+      </ScreenColumn>
     </SafeAreaView>
   );
 }
@@ -315,13 +304,13 @@ function Perk({
   icon,
   text,
 }: {
-  icon: React.ComponentProps<typeof Ionicons>['name'];
+  icon: IconName;
   text: string;
 }) {
   return (
     <View className="flex-row items-center gap-3">
-      <View className="h-8 w-8 items-center justify-center rounded-xl bg-brand-500/10">
-        <Ionicons name={icon} size={15} color="#4B5FE0" />
+      <View className="h-8 w-8 items-center justify-center rounded-xl bg-brand-500/10 dark:bg-brand-300/20">
+        <Icon name={icon} size={15} tone="brand" />
       </View>
       <Text className="flex-1 text-[14px] leading-snug text-text-light dark:text-text-dark">
         {text}

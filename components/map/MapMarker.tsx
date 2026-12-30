@@ -285,7 +285,7 @@ export function MapMarker({
       />
       {title && !compact ? (
         <View className="mt-1 rounded-full bg-text-light/85 px-2 py-0.5 dark:bg-text-dark/85">
-          <Text className="text-[10px] font-semibold text-surface-light dark:text-surface-dark" numberOfLines={1}>
+          <Text className="text-[11px] font-semibold text-surface-light dark:text-surface-dark" numberOfLines={1}>
             {title}
           </Text>
         </View>
@@ -306,8 +306,8 @@ export function PendingMarker({ label }: { label: string }) {
         <Ionicons name="add" size={22} color="#fff" />
       </View>
       <View className="mt-1 h-1.5 w-1.5 rounded-full bg-accent-400" />
-      <View className="mt-1 rounded-full bg-accent-400 px-2 py-0.5">
-        <Text className="text-[10px] font-semibold text-white">{label}</Text>
+      <View className="mt-1 rounded-full bg-accent-500 px-2 py-0.5">
+        <Text className="text-[11px] font-semibold text-white">{label}</Text>
       </View>
     </View>
   );

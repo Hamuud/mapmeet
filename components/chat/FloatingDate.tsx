@@ -1,7 +1,8 @@
 import { useEffect, useRef } from 'react';
-import { Animated, Easing, Text, View } from 'react-native';
+import { Animated, Easing, Text } from 'react-native';
 
 import { currentBcp47, useT, type TFunction } from '@/i18n';
+import { GlassSurface } from '@/components/ui/GlassSurface';
 
 /** "Today" / "Yesterday" / "Wed 29 Jul" for a message timestamp. */
 export function dayLabel(iso: string, t: TFunction): string {
@@ -83,11 +84,11 @@ export function FloatingDate({
         ],
       }}
     >
-      <View className="rounded-full bg-elevated-light/95 px-3 py-1 shadow-sm shadow-black/10 dark:bg-elevated-dark/95">
-        <Text className="font-mono text-[10px] uppercase tracking-wider text-muted-light dark:text-muted-dark">
+      <GlassSurface level="thick" blur={false} className="px-3 py-1">
+        <Text className="text-[12px] font-semibold text-ink2-light dark:text-ink2-dark">
           {dayLabel(iso, t)}
         </Text>
-      </View>
+      </GlassSurface>
     </Animated.View>
   );
 }

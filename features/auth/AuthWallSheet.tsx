@@ -1,7 +1,8 @@
-import { Ionicons } from '@expo/vector-icons';
 import { router } from 'expo-router';
 import { Modal, Pressable, Text, View } from 'react-native';
 
+import { PrimaryButton } from '@/components/ui/PrimaryButton';
+import { Icon, type IconName } from '@/components/ui/Icon';
 import { useT, type TranslationKey } from '@/i18n';
 import { useAuthWallStore, type AuthWallReason } from '@/store/authWall.store';
 
@@ -17,7 +18,7 @@ const HEADLINE: Record<AuthWallReason, TranslationKey> = {
   generic: 'wall.generic',
 };
 
-const ICON: Record<AuthWallReason, React.ComponentProps<typeof Ionicons>['name']> = {
+const ICON: Record<AuthWallReason, IconName> = {
   join: 'hand-right-outline',
   save: 'bookmark-outline',
   chat: 'chatbubbles-outline',
@@ -52,13 +53,13 @@ export function AuthWallSheet() {
 
   return (
     <Modal visible={open} transparent animationType="fade" onRequestClose={hide}>
-      <View className="flex-1 items-center justify-center bg-black/60 px-6">
+      <View className="flex-1 items-center justify-center bg-scrim-light dark:bg-scrim-dark px-6">
         <View className="w-full max-w-[400px] gap-3 rounded-3xl bg-panel-light p-6 dark:bg-panel-dark">
-          <View className="h-12 w-12 items-center justify-center rounded-2xl bg-brand-500/10">
-            <Ionicons name={ICON[reason]} size={24} color="#4B5FE0" />
+          <View className="h-12 w-12 items-center justify-center rounded-2xl bg-brand-500/10 dark:bg-brand-300/20">
+            <Icon name={ICON[reason]} size={24} tone="brand" />
           </View>
 
-          <Text className="text-xl font-bold text-text-light dark:text-text-dark">
+          <Text className="text-[22px] font-bold leading-7 text-text-light dark:text-text-dark">
             {t(HEADLINE[reason])}
           </Text>
 
@@ -66,23 +67,9 @@ export function AuthWallSheet() {
             {t('wall.body')}
           </Text>
 
-          <Pressable
-            onPress={() => go('/(auth)/signup')}
-            className="mt-1 items-center rounded-2xl bg-text-light py-3.5 active:opacity-90 dark:bg-text-dark"
-          >
-            <Text className="text-[15px] font-semibold text-surface-light dark:text-surface-dark">
-              {t('wall.createAccount')}
-            </Text>
-          </Pressable>
+          <PrimaryButton label={t('wall.createAccount')} size="lg" fullWidth onPress={() => go('/(auth)/signup')} />
 
-          <Pressable
-            onPress={() => go('/(auth)/login')}
-            className="items-center rounded-2xl border border-border-light py-3.5 active:opacity-80 dark:border-border-dark"
-          >
-            <Text className="text-[15px] font-semibold text-text-light dark:text-text-dark">
-              {t('wall.signIn')}
-            </Text>
-          </Pressable>
+          <PrimaryButton label={t('wall.signIn')} variant="secondary" size="lg" fullWidth onPress={() => go('/(auth)/login')} />
 
           <Pressable onPress={hide} hitSlop={8} className="items-center py-1">
             <Text className="text-[13px] font-medium text-muted-light dark:text-muted-dark">

@@ -1,7 +1,9 @@
-import { Ionicons } from '@expo/vector-icons';
 import { Controller } from 'react-hook-form';
-import { Pressable, Switch, Text, View } from 'react-native';
+import { Pressable, Text, View } from 'react-native';
 
+import { useThemeColors } from '@/hooks/useThemeColors';
+import { Icon, type IconName } from '@/components/ui/Icon';
+import { Toggle } from '@/components/ui/Toggle';
 import { Input } from '@/components/ui/Input';
 import { useT, useTMaybe } from '@/i18n';
 import { useIconColor } from '@/hooks/useIconColor';
@@ -24,7 +26,7 @@ type Props = StepProps & {
 };
 
 type RowProps = {
-  icon: React.ComponentProps<typeof Ionicons>['name'];
+  icon: IconName;
   value: string;
   /** Rendered muted — used when the field was left empty. */
   empty?: boolean;
@@ -55,7 +57,7 @@ function SummaryRow({
         divided ? 'border-t border-border-light dark:border-border-dark' : '',
       ].join(' ')}
     >
-      <Ionicons name={icon} size={15} color="#8B8880" />
+      <Icon name={icon} size={15} tone="muted" />
       <Text
         className={[
           'flex-1 text-[13px]',
@@ -67,7 +69,7 @@ function SummaryRow({
       >
         {value}
       </Text>
-      <Ionicons name="chevron-forward" size={14} color={iconColor} />
+      <Icon name="chevron-forward" size={14} />
     </Pressable>
   );
 }
@@ -79,6 +81,7 @@ function SummaryRow({
  *  the last step has to give it back before anything goes live. Each row
  *  jumps to the step that owns it. */
 export function StepFinish({ form, steps, onJump }: Props) {
+  const c = useThemeColors();
   const t = useT();
   const te = useTMaybe();
   const iconColor = useIconColor();
@@ -130,7 +133,7 @@ export function StepFinish({ form, steps, onJump }: Props) {
         )}
       />
 
-      <View className="flex-row items-center justify-between rounded-2xl border border-border-light bg-elevated-light p-4 dark:border-border-dark dark:bg-elevated-dark">
+      <View className="flex-row items-center justify-between rounded-2xl bg-elevated-light p-4 dark:bg-elevated-dark">
         <View className="flex-1 pr-4">
           <Text className="text-sm font-semibold text-text-light dark:text-text-dark">
             {t('createEvent.privateEvent')}
@@ -139,19 +142,18 @@ export function StepFinish({ form, steps, onJump }: Props) {
             {t('createEvent.privateHint')}
           </Text>
         </View>
-        <Switch
+        <Toggle
           value={isPrivate}
           onValueChange={(v) => setValue('visibility', v ? 'private' : 'public')}
-          trackColor={{ true: '#FE5800' }}
         />
       </View>
 
       <View className="gap-2">
-        <Text className="font-mono text-[10px] uppercase tracking-wider text-text-light/70 dark:text-text-dark/70">
+        <Text className="text-[13px] font-semibold text-ink2-light dark:text-ink2-dark">
           {t('createEvent.summary')}
         </Text>
 
-        <View className="overflow-hidden rounded-2xl border border-border-light bg-panel-light dark:border-border-dark dark:bg-panel-dark">
+        <View className="overflow-hidden rounded-2xl bg-elevated-light dark:bg-elevated-dark">
           <SummaryRow
             icon="pricetag-outline"
             value={`${values.emoji}  ${values.title.trim() || t('createEvent.untitled')}`}
@@ -202,13 +204,13 @@ export function StepFinish({ form, steps, onJump }: Props) {
           {values.tags.map((tag) => (
             <View
               key={tag}
-              className="rounded-full bg-brand-500/15 px-2.5 py-1"
+              className="rounded-full bg-brand-500/10 dark:bg-brand-300/20 px-2.5 py-1"
             >
-              <Text className="font-mono text-[11px] text-brand-500">#{tag}</Text>
+              <Text className="text-[12px] text-brand-500 dark:text-brand-300">#{tag}</Text>
             </View>
           ))}
-          <View className="rounded-full border border-border-light px-2.5 py-1 dark:border-border-dark">
-            <Text className="font-mono text-[11px] text-muted-light dark:text-muted-dark">
+          <View className="rounded-full bg-elevated-light px-2.5 py-1 dark:bg-elevated-dark">
+            <Text className="text-[12px] text-muted-light dark:text-muted-dark">
               {values.max_participants == null
                 ? t('createEvent.capacityNone')
                 : t('createEvent.capacityValue', {
@@ -216,8 +218,8 @@ export function StepFinish({ form, steps, onJump }: Props) {
                   })}
             </Text>
           </View>
-          <View className="rounded-full border border-border-light px-2.5 py-1 dark:border-border-dark">
-            <Text className="font-mono text-[11px] text-muted-light dark:text-muted-dark">
+          <View className="rounded-full bg-elevated-light px-2.5 py-1 dark:bg-elevated-dark">
+            <Text className="text-[12px] text-muted-light dark:text-muted-dark">
               {isPrivate
                 ? t('createEvent.visibilityPrivate')
                 : t('createEvent.visibilityPublic')}
@@ -233,16 +235,16 @@ export function StepFinish({ form, steps, onJump }: Props) {
               accessibilityLabel={t('createEvent.editStep', {
                 step: t('createEvent.stepStyle'),
               })}
-              className="flex-row items-center gap-1.5 rounded-full border border-border-light px-2.5 py-1 active:opacity-60 dark:border-border-dark"
+              className="flex-row items-center gap-1.5 rounded-full bg-elevated-light px-2.5 py-1 active:opacity-60 dark:bg-elevated-dark"
             >
               <View
                 className="h-2.5 w-2.5 rounded-full"
                 style={{
                   backgroundColor:
-                    resolveColorValue(values.pin_color, freeform) ?? '#8B8880',
+                    resolveColorValue(values.pin_color, freeform) ?? c.control,
                 }}
               />
-              <Text className="font-mono text-[11px] text-muted-light dark:text-muted-dark">
+              <Text className="text-[12px] text-muted-light dark:text-muted-dark">
                 {effectLabel}
               </Text>
             </Pressable>

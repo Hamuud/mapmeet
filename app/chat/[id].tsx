@@ -1,4 +1,3 @@
-import { Ionicons } from '@expo/vector-icons';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import {
@@ -20,6 +19,10 @@ import { TypingIndicator } from '@/components/chat/TypingIndicator';
 import { UnreadDivider } from '@/components/chat/UnreadDivider';
 import { MessageSearchSheet } from '@/features/chat/MessageSearchSheet';
 import { useRoomExtras } from '@/hooks/useRoomExtras';
+import { RoomHeader, useRoomHeaderHeight } from '@/components/chat/RoomHeader';
+import { GroupAvatar } from '@/components/chat/GroupAvatar';
+import { ScreenColumn } from '@/components/ui/ScreenColumn';
+import { Icon } from '@/components/ui/Icon';
 import { BottomSheet } from '@/components/ui/BottomSheet';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { PrimaryButton } from '@/components/ui/PrimaryButton';
@@ -32,7 +35,6 @@ import { PollResultsSheet } from '@/features/chat/PollResultsSheet';
 import { useVoiceRecorder } from '@/features/chat/useVoiceRecorder';
 import { useAuth } from '@/hooks/useAuth';
 import { useChat } from '@/hooks/useChat';
-import { useIconColor } from '@/hooks/useIconColor';
 import { useLocation } from '@/hooks/useLocation';
 import { useVenue } from '@/hooks/useVenue';
 import { messagesService } from '@/services/messages.service';
@@ -53,7 +55,6 @@ export default function ChatRoomScreen() {
   const t = useT();
   const { id: eventId } = useLocalSearchParams<{ id: string }>();
   const toast = useToast();
-  const iconColor = useIconColor();
   const insets = useSafeAreaInsets();
   const { session, profile } = useAuth();
   const viewerId = session?.user.id ?? null;
@@ -85,6 +86,7 @@ export default function ChatRoomScreen() {
     return messages.filter((m) => !m.deleted_for.includes(viewerId)).reverse();
   }, [messages, viewerId]);
 
+  const [headerHeight, setHeaderHeight] = useRoomHeaderHeight();
   const extras = useRoomExtras({
     scope: 'event',
     targetId: eventId ?? null,
@@ -250,189 +252,142 @@ export default function ChatRoomScreen() {
 
   return (
     <SafeAreaView className="flex-1 bg-surface-light dark:bg-surface-dark" edges={['top']}>
-      {/* Single merged header: back · emoji · title/meta/venue · members.
-          The event block is tappable (chevron hints at the detail
-          sheet); the members icon sits beside it. No duplicate title. */}
-      <View className="flex-row items-center gap-2.5 border-b border-border-light px-3 py-2 dark:border-border-dark">
-        <Pressable
-          onPress={() => goBack('/(tabs)/chat')}
-          accessibilityLabel={t('common.back')}
-          hitSlop={10}
-          className="h-9 w-9 items-center justify-center rounded-full bg-elevated-light dark:bg-elevated-dark"
+      <ScreenColumn>
+        {/* Single merged header: back · emoji · title/meta/venue · members.
+            The event block is tappable (chevron hints at the detail
+            sheet); the members icon sits beside it. No duplicate title. */}
+        <KeyboardAvoidingView
+          behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+          className="flex-1"
+          keyboardVerticalOffset={Platform.OS === 'ios' ? 8 : 0}
         >
-          <Ionicons name="chevron-back" size={18} color={iconColor} />
-        </Pressable>
-
-        <Pressable
-          onPress={() => setEventOpen(true)}
-          accessibilityLabel={t('room.eventDetails')}
-          className="flex-1 flex-row items-center gap-2.5 active:opacity-80"
-        >
-          <View className="h-10 w-10 items-center justify-center rounded-xl bg-elevated-light dark:bg-elevated-dark">
-            <Text style={{ fontSize: 20 }}>{event.emoji}</Text>
-          </View>
-          <View className="flex-1">
-            <Text
-              className="text-[15px] font-bold text-text-light dark:text-text-dark"
-              numberOfLines={1}
-            >
-              {event.title}
-            </Text>
-            <Text
-              className="font-mono text-[9px] uppercase tracking-wider text-muted-light"
-              numberOfLines={1}
-            >
-              {formatEventDate(event.event_date)} · {formatEventTime(event.event_time)} ·{' '}
-              {event.participant_count} going
-              {event.max_participants ? ` / ${event.max_participants}` : ''}
-            </Text>
-            {venue ? (
-              <View className="flex-row items-center gap-1">
-                <Ionicons name="location" size={9} color="#4B5FE0" />
-                <Text
-                  className="flex-1 text-[11px] font-medium text-brand-500"
-                  numberOfLines={1}
-                >
-                  {venue}
-                </Text>
-              </View>
-            ) : null}
-          </View>
-          <Ionicons name="chevron-down" size={14} color="#8B8880" />
-        </Pressable>
-
-        <Pressable
-          onPress={() => setSearchOpen(true)}
-          accessibilityLabel={t('room.search')}
-          hitSlop={8}
-          className="h-9 w-9 items-center justify-center rounded-full bg-elevated-light dark:bg-elevated-dark"
-        >
-          <Ionicons name="search" size={16} color={iconColor} />
-        </Pressable>
-
-        {/* Mute lives in the header, not behind the event sheet: it is
-            the thing you reach for while the chat is being noisy, which
-            is precisely when you do not want to go hunting. */}
-        <Pressable
-          onPress={() => {
-            void extras
-              .toggleMute()
-              .then((next) =>
-                toast.show(t(next ? 'chat.mutedToast' : 'chat.unmutedToast'), 'success'),
-              )
-              .catch(() => toast.show(t('chat.muteFailed'), 'error'));
-          }}
-          accessibilityLabel={t(extras.muted ? 'chat.unmute' : 'chat.mute')}
-          hitSlop={8}
-          className="h-9 w-9 items-center justify-center rounded-full bg-elevated-light dark:bg-elevated-dark"
-        >
-          <Ionicons
-            name={extras.muted ? 'notifications-off' : 'notifications-outline'}
-            size={16}
-            color={extras.muted ? '#FE5800' : iconColor}
-          />
-        </Pressable>
-
-        <Pressable
-          onPress={() => setMembersOpen(true)}
-          accessibilityLabel={t('room.members')}
-          hitSlop={10}
-          className="h-9 w-9 items-center justify-center rounded-full bg-elevated-light dark:bg-elevated-dark"
-        >
-          <Ionicons name="people-outline" size={17} color={iconColor} />
-        </Pressable>
-      </View>
-
-      <KeyboardAvoidingView
-        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-        className="flex-1"
-        keyboardVerticalOffset={Platform.OS === 'ios' ? 8 : 0}
-      >
-        <FlatList
-          ref={listRef}
-          data={visible}
-          inverted
-          keyExtractor={(m) => m.id}
-          showsVerticalScrollIndicator={false}
-          onScroll={extras.onScroll}
-          scrollEventThrottle={64}
-          onViewableItemsChanged={extras.onViewableItemsChanged}
-          viewabilityConfig={extras.viewabilityConfig}
-          // Inverted, so the list's header renders at the BOTTOM — which
-          // is exactly where a typing line belongs, just above the
-          // newest message and below nothing.
-          ListHeaderComponent={<TypingIndicator names={extras.typerNames} />}
-          contentContainerStyle={{ paddingVertical: 12 }}
-          renderItem={({ item }) => {
-            return (
-              <View>
-                {item.id === extras.firstUnreadId ? (
-                  <UnreadDivider count={extras.unreadCount} />
-                ) : null}
-                <MessageBubble
-                  message={item}
-                  isOwn={item.sender_id === viewerId}
-                  repliedTo={item.reply_to ? (byId.get(item.reply_to) ?? null) : null}
-                  viewerId={viewerId}
-                  favoriteReaction={favoriteReaction}
-                  pollDetails={pollDetails.get(item.id) ?? null}
-                  onLongPress={(m) => setActionTarget(m)}
-                  onContextMenu={(m) => setActionTarget(m)}
-                  onReply={(m) => setReplyingTo(m)}
-                  onPressAvatar={(sender) =>
-                    router.navigate({ pathname: '/user/[username]', params: { username: sender.username } })
-                  }
-                  onToggleReaction={handleToggleReaction}
-                  onVotePoll={handleVotePoll}
-                  onViewResults={(m) => setResultsTarget(m)}
-                />
-              </View>
-            );
-          }}
-          ListEmptyComponent={
-            status === 'ready' ? (
-              <View style={{ transform: [{ scaleY: -1 }] }}>
-                <EmptyState
-                  emoji="👋"
-                  title={t('room.sayHi')}
-                  description={t('room.sayHiHint')}
-                />
-              </View>
-            ) : null
-          }
-        />
-
-        {/* Sits over the list, clear of the composer. */}
-        <FloatingDate iso={extras.dateIso} visible={extras.dateVisible} top={8} />
-
-        <JumpToLatest
-          visible={extras.showJump}
-          count={extras.missedCount}
-          onPress={extras.jumpToLatest}
-          bottom={insets.bottom + 70}
-        />
-
-        {/* Composer sits above the home indicator: SafeAreaView only
-            covers the top edge (the keyboard needs to butt straight up
-            against the input), so fold the bottom inset in here. */}
-        <View style={{ paddingBottom: insets.bottom }}>
-          <MessageInput
-            onTyping={extras.notifyTyping}
-            onSend={handleSend}
-            onAttach={() =>
-              toast.show(t('room.attachSoon'), 'info')
+          <FlatList
+            ref={listRef}
+            data={visible}
+            inverted
+            keyExtractor={(m) => m.id}
+            showsVerticalScrollIndicator={false}
+            onScroll={extras.onScroll}
+            scrollEventThrottle={64}
+            onViewableItemsChanged={extras.onViewableItemsChanged}
+            viewabilityConfig={extras.viewabilityConfig}
+            // Inverted, so the list's header renders at the BOTTOM — which
+            // is exactly where a typing line belongs, just above the
+            // newest message and below nothing.
+            ListHeaderComponent={<TypingIndicator names={extras.typerNames} />}
+            // Inverted: the bottom padding is what clears the header.
+            contentContainerStyle={{ paddingTop: 8, paddingBottom: headerHeight + 8 }}
+            renderItem={({ item }) => {
+              return (
+                <View>
+                  {item.id === extras.firstUnreadId ? (
+                    <UnreadDivider count={extras.unreadCount} />
+                  ) : null}
+                  <MessageBubble
+                    message={item}
+                    isOwn={item.sender_id === viewerId}
+                    repliedTo={item.reply_to ? (byId.get(item.reply_to) ?? null) : null}
+                    viewerId={viewerId}
+                    favoriteReaction={favoriteReaction}
+                    pollDetails={pollDetails.get(item.id) ?? null}
+                    onLongPress={(m) => setActionTarget(m)}
+                    onContextMenu={(m) => setActionTarget(m)}
+                    onReply={(m) => setReplyingTo(m)}
+                    onPressAvatar={(sender) =>
+                      router.navigate({ pathname: '/user/[username]', params: { username: sender.username } })
+                    }
+                    onToggleReaction={handleToggleReaction}
+                    onVotePoll={handleVotePoll}
+                    onViewResults={(m) => setResultsTarget(m)}
+                  />
+                </View>
+              );
+            }}
+            ListEmptyComponent={
+              status === 'ready' ? (
+                <View className="flex-1" style={{ transform: [{ scaleY: -1 }] }}>
+                  <EmptyState
+                    emoji="👋"
+                    title={t('room.sayHi')}
+                    description={t('room.sayHiHint')}
+                  />
+                </View>
+              ) : null
             }
-            onCreatePoll={() => setPollOpen(true)}
-            replyingTo={replyingTo}
-            onCancelReply={() => setReplyingTo(null)}
-            recording={recorder.state === 'recording'}
-            recordingMs={recorder.elapsedMs}
-            onStartVoice={handleStartVoice}
-            onFinishVoice={handleFinishVoice}
-            onCancelVoice={() => void recorder.cancel()}
           />
-        </View>
-      </KeyboardAvoidingView>
+
+          {/* Sits over the list, clear of the composer. */}
+          <FloatingDate iso={extras.dateIso} visible={extras.dateVisible} top={headerHeight + 4} />
+
+          <JumpToLatest
+            visible={extras.showJump}
+            count={extras.missedCount}
+            onPress={extras.jumpToLatest}
+            bottom={insets.bottom + 70}
+          />
+
+          {/* Composer sits above the home indicator: SafeAreaView only
+              covers the top edge (the keyboard needs to butt straight up
+              against the input), so fold the bottom inset in here. */}
+          <View style={{ paddingBottom: insets.bottom }}>
+            <MessageInput
+              onTyping={extras.notifyTyping}
+              onSend={handleSend}
+              onAttach={() =>
+                toast.show(t('room.attachSoon'), 'info')
+              }
+              onCreatePoll={() => setPollOpen(true)}
+              replyingTo={replyingTo}
+              onCancelReply={() => setReplyingTo(null)}
+              recording={recorder.state === 'recording'}
+              recordingMs={recorder.elapsedMs}
+              onStartVoice={handleStartVoice}
+              onFinishVoice={handleFinishVoice}
+              onCancelVoice={() => void recorder.cancel()}
+            />
+          </View>
+        </KeyboardAvoidingView>
+
+        {/* After the list, so it is painted over it. */}
+        <RoomHeader
+          onBack={() => goBack('/(tabs)/chat')}
+          avatar={<GroupAvatar emoji={event.emoji} size={34} radius={12} />}
+          title={event.title}
+          subtitle={`${formatEventDate(event.event_date)} · ${formatEventTime(event.event_time)} · ${t(
+            'preview.going',
+            { count: event.participant_count },
+          )}${event.max_participants ? ` / ${event.max_participants}` : ''}`}
+          detail={venue}
+          onPressTitle={() => setEventOpen(true)}
+          titleLabel={t('room.eventDetails')}
+          onHeight={setHeaderHeight}
+          actions={[
+            {
+              icon: 'search',
+              label: t('room.search'),
+              onPress: () => setSearchOpen(true),
+            },
+            {
+              icon: extras.muted ? 'notifications-off' : 'notifications-outline',
+              label: t(extras.muted ? 'chat.unmute' : 'chat.mute'),
+              active: extras.muted,
+              onPress: () => {
+                void extras
+                  .toggleMute()
+                  .then((next) =>
+                    toast.show(t(next ? 'chat.mutedToast' : 'chat.unmutedToast'), 'success'),
+                  )
+                  .catch(() => toast.show(t('chat.muteFailed'), 'error'));
+              },
+            },
+            {
+              icon: 'people-outline',
+              label: t('room.members'),
+              onPress: () => setMembersOpen(true),
+            },
+          ]}
+        />
+      </ScreenColumn>
 
       <MessageSearchSheet
         open={searchOpen}
@@ -518,7 +473,7 @@ export default function ChatRoomScreen() {
           <PrimaryButton
             label={t('room.reply')}
             variant="secondary"
-            leftIcon={<Ionicons name="arrow-undo-outline" size={14} color="#4B5FE0" />}
+            leftIcon={<Icon name="arrow-undo-outline" size={14} tone="brand" />}
             onPress={() => {
               setReplyingTo(actionTarget);
               setActionTarget(null);
@@ -529,7 +484,7 @@ export default function ChatRoomScreen() {
             <PrimaryButton
               label={t('room.copyText')}
               variant="secondary"
-              leftIcon={<Ionicons name="copy-outline" size={14} color="#4B5FE0" />}
+              leftIcon={<Icon name="copy-outline" size={14} tone="brand" />}
               onPress={handleCopyText}
               fullWidth
             />

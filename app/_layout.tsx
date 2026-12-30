@@ -11,6 +11,7 @@ import { useColorScheme as useOsColorScheme } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
+import { dark, light } from '@/theme/palette';
 import { ErrorBoundary } from '@/components/ui/ErrorBoundary';
 import { ToastProvider } from '@/components/ui/Toast';
 import { useDeepLinkSession } from '@/features/auth/useDeepLinkSession';
@@ -77,7 +78,7 @@ export default function RootLayout() {
               screenOptions={{
                 headerShown: false,
                 contentStyle: {
-                  backgroundColor: effective === 'dark' ? '#0B0B0F' : '#FFFFFF',
+                  backgroundColor: (effective === 'dark' ? dark : light).page,
                 },
               }}
             >

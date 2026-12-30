@@ -36,7 +36,7 @@ export function StepBasics({ form }: StepProps) {
         hint={t('createEvent.basicsHint')}
       />
 
-      <View className="items-center gap-2 rounded-2xl border border-border-light bg-elevated-light py-5 dark:border-border-dark dark:bg-elevated-dark">
+      <View className="items-center gap-2 rounded-2xl bg-elevated-light py-5 dark:bg-elevated-dark">
         {/* Cap the width so a long title doesn't stretch the marker's
             label pill across the whole sheet. */}
         <View style={{ maxWidth: 240 }}>
@@ -47,7 +47,7 @@ export function StepBasics({ form }: StepProps) {
             hosted
           />
         </View>
-        <Text className="font-mono text-[10px] uppercase tracking-wider text-muted-light dark:text-muted-dark">
+        <Text className="text-[13px] font-semibold text-muted-light dark:text-muted-dark">
           {t('createEvent.pinPreview')}
         </Text>
       </View>
@@ -69,7 +69,7 @@ export function StepBasics({ form }: StepProps) {
       />
 
       <View>
-        <Text className="mb-2 font-mono text-[10px] uppercase tracking-wider text-text-light/70 dark:text-text-dark/70">
+        <Text className="mb-2 text-[13px] font-semibold text-ink2-light dark:text-ink2-dark">
           {t('createEvent.emoji')}
         </Text>
         <EmojiPicker
@@ -77,7 +77,7 @@ export function StepBasics({ form }: StepProps) {
           onChange={(v) => setValue('emoji', v, { shouldValidate: true })}
         />
         {errors.emoji?.message ? (
-          <Text className="mt-1.5 text-xs text-red-500">
+          <Text className="mt-1.5 text-xs text-danger-light dark:text-danger-dark">
             {te(errors.emoji.message)}
           </Text>
         ) : null}

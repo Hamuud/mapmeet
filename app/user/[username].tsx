@@ -1,7 +1,6 @@
-import { Ionicons } from '@expo/vector-icons';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { FlatList, Pressable, Text, TextInput, View } from 'react-native';
+import { FlatList, Pressable, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { useT } from '@/i18n';
@@ -9,12 +8,16 @@ import { EventCard } from '@/components/events/EventCard';
 import { PastEventSheet } from '@/features/events/PastEventSheet';
 import { ReportSheet } from '@/features/moderation/ReportSheet';
 import { ReviewCard } from '@/components/user/ReviewCard';
+import { ScreenColumn } from '@/components/ui/ScreenColumn';
+import { ScreenHeader } from '@/components/ui/ScreenHeader';
+import { SegmentedControl } from '@/components/ui/SegmentedControl';
+import { Icon } from '@/components/ui/Icon';
+import { TextField } from '@/components/ui/TextField';
 import { VerifiedBadge } from '@/components/ui/VerifiedBadge';
 import { Avatar } from '@/components/ui/Avatar';
 import { ConfirmationDialog } from '@/components/ui/ConfirmationDialog';
 import { PrimaryButton } from '@/components/ui/PrimaryButton';
 import { useAuth } from '@/hooks/useAuth';
-import { useIconColor } from '@/hooks/useIconColor';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { useToast } from '@/components/ui/Toast';
 import { dmsService } from '@/services/dms.service';
@@ -302,7 +305,7 @@ export default function UserProfileScreen() {
   if (loading) {
     return (
       <SafeAreaView className="flex-1 items-center justify-center bg-surface-light dark:bg-surface-dark">
-        <Text className="text-sm text-muted-light">Loading…</Text>
+        <Text className="text-[15px] text-muted-light dark:text-muted-dark">{t('common.loading')}</Text>
       </SafeAreaView>
     );
   }
@@ -310,7 +313,7 @@ export default function UserProfileScreen() {
   if (!profile) {
     return (
       <SafeAreaView className="flex-1 bg-surface-light dark:bg-surface-dark">
-        <Header onBack={() => goBack('/(tabs)/map')} title={t('user.profile')} />
+        <ScreenHeader onBack={() => goBack('/(tabs)/map')} title={t('user.profile')} />
         <EmptyState
           emoji="👤"
           title={t('user.notFound')}
@@ -328,239 +331,230 @@ export default function UserProfileScreen() {
 
   return (
     <SafeAreaView className="flex-1 bg-surface-light dark:bg-surface-dark" edges={['top']}>
-      <Header onBack={() => goBack('/(tabs)/map')} title={`@${profile.username}`} />
+      <ScreenColumn>
+        <ScreenHeader onBack={() => goBack('/(tabs)/map')} title={`@${profile.username}`} />
 
-      <FlatList
-        data={list}
-        keyExtractor={(item) => item.id}
-        showsVerticalScrollIndicator={false}
-        contentContainerStyle={{ padding: 20, gap: 12, paddingTop: 4, flexGrow: 1 }}
-        ListHeaderComponent={
-          <View className="gap-5 pb-4">
-            {/* Identity */}
-            <View className="flex-row items-center gap-4">
-              <Avatar
-                name={profile.display_name}
-                uri={blockSt.theyBlocked ? null : profile.avatar_url}
-                size="xl"
-              />
-              <View className="flex-1">
-                <View className="flex-row items-center gap-1.5">
+        <FlatList
+          data={list}
+          keyExtractor={(item) => item.id}
+          showsVerticalScrollIndicator={false}
+          contentContainerStyle={{ padding: 20, gap: 12, paddingTop: 4, flexGrow: 1 }}
+          ListHeaderComponent={
+            <View className="gap-5 pb-4">
+              {/* Identity */}
+              <View className="flex-row items-center gap-4">
+                <Avatar
+                  name={profile.display_name}
+                  uri={blockSt.theyBlocked ? null : profile.avatar_url}
+                  size="xl"
+                />
+                <View className="flex-1">
+                  <View className="flex-row items-center gap-1.5">
+                    <Text
+                      className="shrink text-[22px] font-bold leading-7 text-text-light dark:text-text-dark"
+                      numberOfLines={1}
+                    >
+                      {profile.display_name}
+                    </Text>
+                    <VerifiedBadge role={profile.role} size={18} />
+                  </View>
                   <Text
-                    className="shrink font-display text-3xl leading-tight text-text-light dark:text-text-dark"
+                    className="text-[15px] text-muted-light dark:text-muted-dark"
                     numberOfLines={1}
                   >
-                    {profile.display_name}
+                    @{profile.username}
                   </Text>
-                  <VerifiedBadge role={profile.role} size={18} />
-                </View>
-                <Text
-                  className="text-sm text-muted-light dark:text-muted-dark"
-                  numberOfLines={1}
-                >
-                  @{profile.username}
-                </Text>
-              </View>
-            </View>
-
-            {/* Friendship + DM buttons — hidden on your own profile,
-                while not signed in, and when this user has blocked you.
-                Add friend / Requested / Accept / Friends map onto the
-                four FriendshipStates. */}
-            {!isSelf && session && !blockSt.theyBlocked && !blockSt.iBlocked ? (
-              <View className="flex-row gap-2">
-                <View className="flex-1">
-                  <PrimaryButton
-                    label={
-                      friendship === 'friends'
-                        ? t('user.friends')
-                        : friendship === 'outgoing'
-                          ? t('dm.requested')
-                          : friendship === 'incoming'
-                            ? t('user.acceptRequest')
-                            : t('dm.addFriend')
-                    }
-                    variant={friendship === 'friends' ? 'secondary' : 'primary'}
-                    leftIcon={
-                      <Ionicons
-                        name={
-                          friendship === 'friends'
-                            ? 'people'
-                            : friendship === 'outgoing'
-                              ? 'time-outline'
-                              : 'person-add-outline'
-                        }
-                        size={14}
-                        color={
-                          friendship === 'friends'
-                            ? '#4B5FE0'
-                            : '#F6F4EE'
-                        }
-                      />
-                    }
-                    loading={friendBusy}
-                    onPress={handleFriendAction}
-                    fullWidth
-                  />
-                </View>
-                <View className="flex-1">
-                  <PrimaryButton
-                    label={t('user.message')}
-                    variant="secondary"
-                    leftIcon={
-                      <Ionicons name="chatbubble-outline" size={14} color="#4B5FE0" />
-                    }
-                    onPress={() =>
-                      router.navigate({
-                        pathname: '/dm/[username]',
-                        params: { username: profile.username },
-                      })
-                    }
-                    fullWidth
-                  />
                 </View>
               </View>
-            ) : null}
 
-            {/* Report — available on anyone else's profile, including
-                someone who has blocked you (that's often exactly who you
-                need to report). */}
-            {!isSelf && session ? (
-              <PrimaryButton
-                label={t('user.report')}
-                variant="secondary"
-                size="sm"
-                leftIcon={<Ionicons name="flag-outline" size={13} color="#B91C1C" />}
-                onPress={() => setReportOpen(true)}
-                fullWidth
-              />
-            ) : null}
-
-            {/* Rating — everyone starts at 5.00; likes/dislikes from
-                other users move it. Voting hidden on your own profile. */}
-            {summary ? (
-              <RatingCard
-                summary={summary}
-                canVote={!isSelf && !!session}
-                busy={voteBusy}
-                onVote={handleVote}
-              />
-            ) : null}
-
-            {/* Bio */}
-            {profile.bio ? (
-              <Text className="text-[15px] leading-snug text-text-light dark:text-text-dark">
-                {profile.bio}
-              </Text>
-            ) : null}
-
-            {/* Interest chips */}
-            {interests.length > 0 ? (
-              <View className="flex-row flex-wrap gap-2">
-                {interests.map((i) => (
-                  <View
-                    key={i.key}
-                    className="flex-row items-center gap-1.5 rounded-xl border border-border-light bg-panel-light px-2.5 py-1.5 dark:border-border-dark dark:bg-panel-dark"
-                  >
-                    <Text style={{ fontSize: 12 }}>{i.emoji}</Text>
-                    <Text className="font-mono text-[10px] uppercase tracking-wider text-text-light dark:text-text-dark">
-                      {t(i.labelKey)}
-                    </Text>
+              {/* Friendship + DM buttons — hidden on your own profile,
+                  while not signed in, and when this user has blocked you.
+                  Add friend / Requested / Accept / Friends map onto the
+                  four FriendshipStates. */}
+              {!isSelf && session && !blockSt.theyBlocked && !blockSt.iBlocked ? (
+                <View className="flex-row gap-2">
+                  <View className="flex-1">
+                    <PrimaryButton
+                      label={
+                        friendship === 'friends'
+                          ? t('user.friends')
+                          : friendship === 'outgoing'
+                            ? t('dm.requested')
+                            : friendship === 'incoming'
+                              ? t('user.acceptRequest')
+                              : t('dm.addFriend')
+                      }
+                      variant={friendship === 'friends' ? 'secondary' : 'primary'}
+                      leftIcon={
+                        <Icon
+                          name={
+                            friendship === 'friends'
+                              ? 'people'
+                              : friendship === 'outgoing'
+                                ? 'time-outline'
+                                : 'person-add-outline'
+                          }
+                          size={14}
+                          tone={friendship === 'friends'
+                              ? 'brand'
+                              : 'inverse'}
+                        />
+                      }
+                      loading={friendBusy}
+                      onPress={handleFriendAction}
+                      fullWidth
+                    />
                   </View>
-                ))}
-              </View>
-            ) : null}
+                  <View className="flex-1">
+                    <PrimaryButton
+                      label={t('user.message')}
+                      variant="secondary"
+                      leftIcon={
+                        <Icon name="chatbubble-outline" size={14} tone="brand" />
+                      }
+                      onPress={() =>
+                        router.navigate({
+                          pathname: '/dm/[username]',
+                          params: { username: profile.username },
+                        })
+                      }
+                      fullWidth
+                    />
+                  </View>
+                </View>
+              ) : null}
 
-            {/* Segmented: events + reviews */}
-            <View className="flex-row items-center gap-6 border-b border-border-light dark:border-border-dark">
-              <SegmentTab
-                label={t('user.tabUpcoming', { n: upcoming.length })}
-                active={tab === 'upcoming'}
-                onPress={() => setTab('upcoming')}
-              />
-              <SegmentTab
-                label={t('user.tabPast', { n: past.length })}
-                active={tab === 'past'}
-                onPress={() => setTab('past')}
-              />
-              <SegmentTab
-                label={t('user.tabReviews', { n: reviews.length })}
-                active={tab === 'reviews'}
-                onPress={() => setTab('reviews')}
-              />
-            </View>
-
-            {/* Anonymous review composer — not on your own profile. */}
-            {tab === 'reviews' && !isSelf && session ? (
-              <View className="gap-2 rounded-2xl border border-border-light bg-panel-light p-3 dark:border-border-dark dark:bg-panel-dark">
-                <TextInput
-                  value={reviewDraft}
-                  onChangeText={setReviewDraft}
-                  placeholder={t('user.reviewPlaceholder')}
-                  placeholderTextColor="#8B8880"
-                  multiline
-                  maxLength={500}
-                  className="min-h-[60px] text-[14px] text-text-light outline-none dark:text-text-dark"
-                  style={{ textAlignVertical: 'top' }}
-                />
+              {/* Report — available on anyone else's profile, including
+                  someone who has blocked you (that's often exactly who you
+                  need to report). */}
+              {!isSelf && session ? (
                 <PrimaryButton
-                  label={t('user.postAnonymously')}
-                  size="sm"
+                  label={t('user.report')}
                   variant="secondary"
-                  leftIcon={
-                    <Ionicons name="eye-off-outline" size={13} color="#4B5FE0" />
-                  }
-                  disabled={!reviewDraft.trim() || reviewSending}
-                  loading={reviewSending}
-                  onPress={handleSubmitReview}
+                  size="sm"
+                  leftIcon={<Icon name="flag-outline" size={13} tone="danger" />}
+                  onPress={() => setReportOpen(true)}
                   fullWidth
                 />
-              </View>
-            ) : null}
-          </View>
-        }
-        renderItem={({ item }) =>
-          tab === 'reviews' ? (
-            <ReviewCard review={item as UserReview} />
-          ) : (
-            <EventCard
-              event={item as EventWithCreator}
-              onPress={() =>
-                tab === 'past'
-                  ? setPastEvent(item as EventWithCreator)
-                  : openOnMap(item as EventWithCreator)
-              }
-            />
-          )
-        }
-        ListEmptyComponent={
-          tab === 'reviews' ? (
-            <EmptyState
-              emoji="📝"
-              title={t('profile.noReviews')}
-              description={
-                isSelf
-                  ? t('user.noReviewsSelf')
-                  : t('user.noReviewsOther', { name: profile.display_name })
-              }
-            />
-          ) : (
-            <EmptyState
-              emoji={tab === 'upcoming' ? '📍' : '🗓️'}
-              title={
-                tab === 'upcoming'
-                  ? t('user.nothingUpcoming')
-                  : t('user.noPastEvents')
-              }
-              description={
-                tab === 'upcoming'
-                  ? t('user.nothingScheduled', { name: profile.display_name })
-                  : t('user.olderEvents')
-              }
-            />
-          )
-        }
-      />
+              ) : null}
+
+              {/* Rating — everyone starts at 5.00; likes/dislikes from
+                  other users move it. Voting hidden on your own profile. */}
+              {summary ? (
+                <RatingCard
+                  summary={summary}
+                  canVote={!isSelf && !!session}
+                  busy={voteBusy}
+                  onVote={handleVote}
+                />
+              ) : null}
+
+              {/* Bio */}
+              {profile.bio ? (
+                <Text className="text-[15px] leading-snug text-text-light dark:text-text-dark">
+                  {profile.bio}
+                </Text>
+              ) : null}
+
+              {/* Interest chips */}
+              {interests.length > 0 ? (
+                <View className="flex-row flex-wrap gap-2">
+                  {interests.map((i) => (
+                    <View
+                      key={i.key}
+                      className="flex-row items-center h-9 gap-1.5 rounded-full bg-elevated-light px-3.5 dark:bg-elevated-dark"
+                    >
+                      <Text style={{ fontSize: 12 }}>{i.emoji}</Text>
+                      <Text className="text-[13px] font-semibold text-text-light dark:text-text-dark">
+                        {t(i.labelKey)}
+                      </Text>
+                    </View>
+                  ))}
+                </View>
+              ) : null}
+
+              {/* Segmented: events + reviews */}
+              <SegmentedControl
+                value={tab}
+                onChange={setTab}
+                options={[
+                  { value: 'upcoming', label: t('user.tabUpcoming'), count: upcoming.length },
+                  { value: 'past', label: t('user.tabPast'), count: past.length },
+                  { value: 'reviews', label: t('user.tabReviews'), count: reviews.length },
+                ]}
+              />
+
+              {/* Anonymous review composer — not on your own profile. */}
+              {tab === 'reviews' && !isSelf && session ? (
+                <View className="gap-2 rounded-2xl bg-panel-light p-3 dark:bg-panel-dark">
+                  <TextField
+                    value={reviewDraft}
+                    onChangeText={setReviewDraft}
+                    placeholder={t('user.reviewPlaceholder')}
+                    multiline
+                    maxLength={500}
+                    className="min-h-[60px] text-[14px] text-text-light outline-none dark:text-text-dark"
+                    style={{ textAlignVertical: 'top' }}
+                  />
+                  <PrimaryButton
+                    label={t('user.postAnonymously')}
+                    size="sm"
+                    variant="secondary"
+                    leftIcon={
+                      <Icon name="eye-off-outline" size={13} tone="brand" />
+                    }
+                    disabled={!reviewDraft.trim() || reviewSending}
+                    loading={reviewSending}
+                    onPress={handleSubmitReview}
+                    fullWidth
+                  />
+                </View>
+              ) : null}
+            </View>
+          }
+          renderItem={({ item }) =>
+            tab === 'reviews' ? (
+              <ReviewCard review={item as UserReview} />
+            ) : (
+              <EventCard
+                event={item as EventWithCreator}
+                onPress={() =>
+                  tab === 'past'
+                    ? setPastEvent(item as EventWithCreator)
+                    : openOnMap(item as EventWithCreator)
+                }
+              />
+            )
+          }
+          ListEmptyComponent={
+            tab === 'reviews' ? (
+              <EmptyState
+                emoji="📝"
+                title={t('profile.noReviews')}
+                description={
+                  isSelf
+                    ? t('user.noReviewsSelf')
+                    : t('user.noReviewsOther', { name: profile.display_name })
+                }
+              />
+            ) : (
+              <EmptyState
+                emoji={tab === 'upcoming' ? '📍' : '🗓️'}
+                title={
+                  tab === 'upcoming'
+                    ? t('user.nothingUpcoming')
+                    : t('user.noPastEvents')
+                }
+                description={
+                  tab === 'upcoming'
+                    ? t('user.nothingScheduled', { name: profile.display_name })
+                    : t('user.olderEvents')
+                }
+              />
+            )
+          }
+        />
+      </ScreenColumn>
 
       <PastEventSheet event={pastEvent} onClose={() => setPastEvent(null)} />
 
@@ -600,15 +594,15 @@ function RatingCard({
 }) {
   const t = useT();
   return (
-    <View className="flex-row items-center justify-between rounded-2xl border border-border-light bg-panel-light px-4 py-3 dark:border-border-dark dark:bg-panel-dark">
+    <View className="flex-row items-center justify-between rounded-2xl bg-panel-light px-4 py-3 dark:bg-panel-dark">
       <View>
         <View className="flex-row items-center gap-1.5">
-          <Ionicons name="star" size={16} color="#FE5800" />
-          <Text className="font-display text-2xl leading-none text-text-light dark:text-text-dark">
+          <Icon name="star" size={16} tone="warning" />
+          <Text className="text-[22px] font-bold leading-7 text-text-light dark:text-text-dark">
             {formatRating(summary.likes, summary.dislikes)}
           </Text>
         </View>
-        <Text className="mt-1 font-mono text-[10px] uppercase tracking-wider text-muted-light">
+        <Text className="mt-1 text-[13px] font-semibold text-muted-light dark:text-muted-dark">
           {summary.likes} {summary.likes === 1 ? 'like' : 'likes'} ·{' '}
           {summary.dislikes} {summary.dislikes === 1 ? 'dislike' : 'dislikes'}
         </Text>
@@ -626,7 +620,7 @@ function RatingCard({
           <VoteButton
             icon="thumbs-down"
             active={summary.myVote === -1}
-            activeClass="bg-red-500"
+            activeClass="bg-danger-fill"
             disabled={busy}
             label={summary.myVote === -1 ? t('user.removeDislike') : t('user.dislikeUser')}
             onPress={() => onVote(summary.myVote === -1 ? 0 : -1)}
@@ -652,76 +646,23 @@ function VoteButton({
   label: string;
   onPress: () => void;
 }) {
-  const iconColor = useIconColor();
   return (
     <Pressable
       onPress={onPress}
       disabled={disabled}
       accessibilityLabel={label}
       className={[
-        'h-10 w-10 items-center justify-center rounded-full border',
+        'h-11 w-11 items-center justify-center rounded-full',
         active
-          ? `${activeClass} border-transparent`
-          : 'border-border-light bg-elevated-light dark:border-border-dark dark:bg-elevated-dark',
+          ? activeClass
+          : 'bg-elevated-light dark:bg-elevated-dark',
       ].join(' ')}
     >
-      <Ionicons
+      <Icon
         name={active ? icon : `${icon}-outline`}
-        size={16}
-        color={active ? '#fff' : iconColor}
+        size={20}
+        tone={active ? 'white' : 'text'}
       />
-    </Pressable>
-  );
-}
-
-/** One anonymous review row for the Reviews tab. */
-function Header({ onBack, title }: { onBack: () => void; title: string }) {
-  const t = useT();
-  const iconColor = useIconColor();
-  return (
-    <View className="flex-row items-center justify-between border-b border-border-light px-5 py-3 dark:border-border-dark">
-      <Pressable
-        onPress={onBack}
-        accessibilityLabel={t('common.back')}
-        hitSlop={10}
-        className="h-9 w-9 items-center justify-center rounded-full bg-elevated-light dark:bg-elevated-dark"
-      >
-        <Ionicons name="chevron-back" size={18} color={iconColor} />
-      </Pressable>
-      <Text className="text-lg font-bold text-text-light dark:text-text-dark">
-        {title}
-      </Text>
-      <View className="h-9 w-9" />
-    </View>
-  );
-}
-
-function SegmentTab({
-  label,
-  active,
-  onPress,
-}: {
-  label: string;
-  active: boolean;
-  onPress: () => void;
-}) {
-  return (
-    <Pressable onPress={onPress} className="pb-3 pt-1">
-      <View
-        className={[
-          'border-b-2',
-          active ? 'border-text-light dark:border-text-dark' : 'border-transparent',
-        ].join(' ')}
-      >
-        <Text
-          className={[
-            'text-sm font-semibold pb-2',
-            active ? 'text-text-light dark:text-text-dark' : 'text-muted-light',
-          ].join(' ')}
-        >
-          {label}
-        </Text>
-      </View>
     </Pressable>
   );
 }

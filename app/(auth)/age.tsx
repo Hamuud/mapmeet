@@ -1,9 +1,10 @@
-import { Ionicons } from '@expo/vector-icons';
 import { router } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
 import { KeyboardAvoidingView, Platform, ScrollView, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { ScreenColumn } from '@/components/ui/ScreenColumn';
+import { Icon } from '@/components/ui/Icon';
 import { DateTimeField } from '@/components/ui/DateTimeField';
 import { PrimaryButton } from '@/components/ui/PrimaryButton';
 import { useToast } from '@/components/ui/Toast';
@@ -106,70 +107,72 @@ export default function AgeScreen() {
 
   return (
     <SafeAreaView className="flex-1 bg-surface-light dark:bg-surface-dark">
-      <KeyboardAvoidingView
-        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-        className="flex-1"
-      >
-        <ScrollView
-          contentContainerStyle={{ padding: 24, gap: 24, flexGrow: 1 }}
-          showsVerticalScrollIndicator={false}
-          keyboardShouldPersistTaps="handled"
+      <ScreenColumn narrow>
+        <KeyboardAvoidingView
+          behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+          className="flex-1"
         >
-          <View className="gap-3 pt-6">
-            <View className="h-12 w-12 items-center justify-center rounded-2xl bg-brand-500/10">
-              <Ionicons name="calendar-outline" size={22} color="#4B5FE0" />
+          <ScrollView
+            contentContainerStyle={{ padding: 24, gap: 24, flexGrow: 1 }}
+            showsVerticalScrollIndicator={false}
+            keyboardShouldPersistTaps="handled"
+          >
+            <View className="gap-3 pt-6">
+              <View className="h-12 w-12 items-center justify-center rounded-2xl bg-brand-500/10 dark:bg-brand-300/20">
+                <Icon name="calendar-outline" size={22} tone="brand" />
+              </View>
+              <Text className="text-[32px] font-bold leading-[38px] text-text-light dark:text-text-dark">
+                {t('age.title')}
+              </Text>
+              <Text className="text-[15px] leading-relaxed text-muted-light dark:text-muted-dark">
+                {t('age.why', { n: MIN_SIGNUP_AGE })}
+              </Text>
             </View>
-            <Text className="font-display text-4xl leading-tight text-text-light dark:text-text-dark">
-              {t('age.title')}
+
+            <View className="gap-2">
+              <DateTimeField
+                mode="date"
+                label={t('age.label')}
+                value={dob}
+                onChange={(v) => {
+                  setDob(v);
+                  setError(null);
+                }}
+                error={error ?? undefined}
+              />
+              {error ? (
+                <Text className="text-xs font-medium text-danger-light dark:text-danger-dark">{error}</Text>
+              ) : null}
+            </View>
+
+            <View className="gap-3">
+              <PrimaryButton
+                label={t('age.submit')}
+                loading={busy}
+                onPress={() => void submit(dob)}
+                fullWidth
+              />
+              {/* No skip. The way out, for someone unwilling to say, is to
+                  stop using the app — so the sign-out is here rather than
+                  three screens deep behind a gate they cannot pass. */}
+              <PrimaryButton
+                label={t('age.signOut')}
+                variant="secondary"
+                onPress={() => {
+                  void authService.signOut().catch(() => {
+                    toast.show(t('settings.signOutFailed'), 'error');
+                  });
+                }}
+                fullWidth
+              />
+            </View>
+
+            <Text className="text-xs leading-relaxed text-muted-light dark:text-muted-dark">
+              {t('age.privacy')}
             </Text>
-            <Text className="text-[15px] leading-relaxed text-muted-light dark:text-muted-dark">
-              {t('age.why', { n: MIN_SIGNUP_AGE })}
-            </Text>
-          </View>
-
-          <View className="gap-2">
-            <DateTimeField
-              mode="date"
-              label={t('age.label')}
-              value={dob}
-              onChange={(v) => {
-                setDob(v);
-                setError(null);
-              }}
-              error={error ?? undefined}
-            />
-            {error ? (
-              <Text className="text-xs font-medium text-red-500">{error}</Text>
-            ) : null}
-          </View>
-
-          <View className="gap-3">
-            <PrimaryButton
-              label={t('age.submit')}
-              loading={busy}
-              onPress={() => void submit(dob)}
-              fullWidth
-            />
-            {/* No skip. The way out, for someone unwilling to say, is to
-                stop using the app — so the sign-out is here rather than
-                three screens deep behind a gate they cannot pass. */}
-            <PrimaryButton
-              label={t('age.signOut')}
-              variant="secondary"
-              onPress={() => {
-                void authService.signOut().catch(() => {
-                  toast.show(t('settings.signOutFailed'), 'error');
-                });
-              }}
-              fullWidth
-            />
-          </View>
-
-          <Text className="text-xs leading-relaxed text-muted-light dark:text-muted-dark">
-            {t('age.privacy')}
-          </Text>
-        </ScrollView>
-      </KeyboardAvoidingView>
+          </ScrollView>
+        </KeyboardAvoidingView>
+      </ScreenColumn>
     </SafeAreaView>
   );
 }

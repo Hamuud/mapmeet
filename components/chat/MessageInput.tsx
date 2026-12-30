@@ -1,18 +1,18 @@
-import { Ionicons } from '@expo/vector-icons';
 import { useState } from 'react';
 import {
   ActivityIndicator,
   Platform,
   Pressable,
   Text,
-  TextInput,
   View,
 } from 'react-native';
 
 import { useT, type TFunction } from '@/i18n';
+import { fixed } from '@/theme/palette';
+import { Icon, type IconName } from '@/components/ui/Icon';
+import { TextField } from '@/components/ui/TextField';
 import { BottomSheet } from '@/components/ui/BottomSheet';
 import { CHAT_MEDIA_ATTACHMENTS } from '@/config/features';
-import { useIconColor } from '@/hooks/useIconColor';
 import type { MessageWithSender } from '@/types';
 
 type Props = {
@@ -80,7 +80,6 @@ export function MessageInput({
   onCancelVoice,
 }: Props) {
   const t = useT();
-  const iconColor = useIconColor();
   const [draft, setDraft] = useState('');
   const [sending, setSending] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
@@ -111,24 +110,24 @@ export function MessageInput({
   };
 
   return (
-    <View className="border-t border-border-light bg-panel-light dark:border-border-dark dark:bg-panel-dark">
+    <View className="bg-surface-light dark:bg-surface-dark">
       {/* Reply strip */}
       {replyingTo ? (
-        <View className="flex-row items-center gap-2 border-b border-border-light px-4 py-2 dark:border-border-dark">
-          <View className="h-8 w-0.5 rounded-full bg-brand-500" />
+        <View className="flex-row items-center gap-3 px-5 pb-1 pt-2">
+          <View className="h-9 w-[3px] rounded-full bg-brand-500 dark:bg-brand-300" />
           <View className="flex-1">
-            <Text className="text-[11px] font-semibold text-brand-500" numberOfLines={1}>
+            <Text className="text-[13px] font-semibold text-brand-500 dark:text-brand-300" numberOfLines={1}>
               {t('input.replyingTo', { name: replyingTo.sender?.display_name ?? t('input.aMessage') })}
             </Text>
             <Text
-              className="text-[12px] text-muted-light dark:text-muted-dark"
+              className="text-[13px] text-muted-light dark:text-muted-dark"
               numberOfLines={1}
             >
               {replySnippet(replyingTo, t)}
             </Text>
           </View>
           <Pressable onPress={onCancelReply} hitSlop={8} accessibilityLabel={t('input.cancelReply')}>
-            <Ionicons name="close-circle" size={18} color="#8B8880" />
+            <Icon name="close-circle" size={18} tone="muted" />
           </Pressable>
         </View>
       ) : null}
@@ -136,26 +135,26 @@ export function MessageInput({
       {recording ? (
         // Recording bar: red dot + elapsed + cancel + send
         <View className="flex-row items-center gap-3 px-4 py-3">
-          <View className="h-2.5 w-2.5 rounded-full bg-red-500" />
-          <Text className="font-mono text-sm text-text-light dark:text-text-dark">
+          <View className="h-2.5 w-2.5 rounded-full bg-danger-fill" />
+          <Text className="text-[17px] font-semibold text-text-light dark:text-text-dark">
             {fmt(recordingMs)}
           </Text>
-          <Text className="flex-1 text-xs text-muted-light dark:text-muted-dark">
+          <Text className="flex-1 text-[13px] text-muted-light dark:text-muted-dark">
             {t('input.recording')}
           </Text>
           <Pressable
             onPress={onCancelVoice}
             accessibilityLabel={t('input.cancelRecording')}
-            className="h-11 w-11 items-center justify-center rounded-full border border-border-light bg-elevated-light dark:border-border-dark dark:bg-elevated-dark"
+            className="h-11 w-11 items-center justify-center rounded-full bg-panel-light active:opacity-60 dark:bg-panel-dark"
           >
-            <Ionicons name="trash-outline" size={17} color="#B91C1C" />
+            <Icon name="trash-outline" size={20} tone="danger" />
           </Pressable>
           <Pressable
             onPress={onFinishVoice}
             accessibilityLabel={t('input.sendVoice')}
-            className="h-11 w-11 items-center justify-center rounded-full bg-accent-400"
+            className="h-11 w-11 items-center justify-center rounded-full bg-brand-500 active:opacity-80 dark:bg-brand-450"
           >
-            <Ionicons name="paper-plane" size={17} color="#fff" />
+            <Icon name="arrow-up" size={22} tone="white" />
           </Pressable>
         </View>
       ) : (
@@ -168,14 +167,14 @@ export function MessageInput({
                   ? t('input.createPoll')
                   : t('input.addAttachment')
               }
-              className="h-11 w-11 items-center justify-center rounded-full border border-border-light bg-elevated-light dark:border-border-dark dark:bg-elevated-dark"
+              className="h-11 w-11 items-center justify-center rounded-full bg-panel-light active:opacity-60 dark:bg-panel-dark"
             >
-              <Ionicons name="add" size={20} color={iconColor} />
+              <Icon name="add" size={24} />
             </Pressable>
           ) : null}
 
-          <View className="max-h-28 min-h-[44px] flex-1 justify-center rounded-3xl border border-border-light bg-elevated-light px-4 py-2 dark:border-border-dark dark:bg-elevated-dark">
-            <TextInput
+          <View className="max-h-28 min-h-[44px] flex-1 justify-center rounded-[22px] bg-panel-light px-4 py-2 dark:bg-panel-dark">
+            <TextField
               value={draft}
               onChangeText={(v) => {
                 setDraft(v);
@@ -185,7 +184,6 @@ export function MessageInput({
                 if (v.length > 0) onTyping?.();
               }}
               placeholder={t('room.messagePlaceholder')}
-              placeholderTextColor="#8B8880"
               multiline
               // Desktop web: Enter sends, Shift+Enter makes a newline —
               // same contract as Telegram/Slack. RN-web fires onKeyPress
@@ -202,7 +200,7 @@ export function MessageInput({
                   void handleSend();
                 }
               }}
-              className="text-[15px] text-text-light outline-none dark:text-text-dark"
+              className="text-[16px] text-text-light outline-none dark:text-text-dark"
               style={{ maxHeight: 96 }}
             />
           </View>
@@ -212,21 +210,21 @@ export function MessageInput({
               onPress={handleSend}
               disabled={sending}
               accessibilityLabel={t('input.sendMessage')}
-              className="h-11 w-11 items-center justify-center rounded-full bg-accent-400"
+              className="h-11 w-11 items-center justify-center rounded-full bg-brand-500 active:opacity-80 dark:bg-brand-450"
             >
               {sending ? (
-                <ActivityIndicator size="small" color="#fff" />
+                <ActivityIndicator size="small" color={fixed.white} />
               ) : (
-                <Ionicons name="paper-plane" size={17} color="#fff" />
+                <Icon name="arrow-up" size={22} tone="white" />
               )}
             </Pressable>
           ) : (
             <Pressable
               onPress={onStartVoice}
               accessibilityLabel={t('input.recordVoice')}
-              className="h-11 w-11 items-center justify-center rounded-full border border-border-light bg-elevated-light dark:border-border-dark dark:bg-elevated-dark"
+              className="h-11 w-11 items-center justify-center rounded-full bg-panel-light active:opacity-60 dark:bg-panel-dark"
             >
-              <Ionicons name="mic" size={18} color={iconColor} />
+              <Icon name="mic-outline" size={22} />
             </Pressable>
           )}
         </View>
@@ -264,7 +262,7 @@ function AttachMenuItem({
   label,
   onPress,
 }: {
-  icon: keyof typeof Ionicons.glyphMap;
+  icon: IconName;
   label: string;
   onPress: () => void;
 }) {
@@ -273,8 +271,8 @@ function AttachMenuItem({
       onPress={onPress}
       className="flex-row items-center gap-3 rounded-2xl px-2 py-3 active:opacity-70"
     >
-      <View className="h-10 w-10 items-center justify-center rounded-full bg-brand-500/10">
-        <Ionicons name={icon} size={19} color="#4B5FE0" />
+      <View className="h-10 w-10 items-center justify-center rounded-full bg-brand-500/10 dark:bg-brand-300/20">
+        <Icon name={icon} size={19} tone="brand" />
       </View>
       <Text className="text-[15px] font-semibold text-text-light dark:text-text-dark">
         {label}

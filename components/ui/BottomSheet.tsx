@@ -1,8 +1,10 @@
-import { useColorScheme } from 'nativewind';
-import { useEffect, useRef, useState } from 'react';
+import { useFocusEffect } from 'expo-router';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import type { LayoutChangeEvent } from 'react-native';
 
+import { useThemeColors } from '@/hooks/useThemeColors';
 import { useT } from '@/i18n';
+import { useOverlayStore } from '@/store/overlay.store';
 import {
   Animated,
   BackHandler,
@@ -14,6 +16,7 @@ import {
   useWindowDimensions,
   View,
 } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 type Props = {
   open: boolean;
@@ -25,7 +28,7 @@ type Props = {
    *  this uses `max-height` and content-flow sizing; on native we
    *  measure the content via `onLayout` and clamp the animated
    *  container's height to the measured value. Use on short peek-style
-   *  sheets so the primary actions dock right above the tab bar
+   *  sheets so the primary actions sit at the bottom
    *  without a huge empty gap below on tall viewports. */
   autoHeight?: boolean;
   /** On desktop web (≥ `desktopWidth`), render the sheet as a floating
@@ -83,11 +86,23 @@ export function BottomSheet({
   const { height: winHeight, width: winWidth } = useWindowDimensions();
   const sheetHeightPx = Math.round(winHeight * heightPct);
   const useDesktopRail = isWeb && desktopRail && winWidth >= desktopWidth;
-  // Panel fill switches with the app theme. Hardcoded warm-paper
-  // ignored the Dark preference and made web sheets look broken; the
-  // NativeWind class fallback still handles the border/color tokens.
-  const { colorScheme } = useColorScheme();
-  const panelBg = colorScheme === 'dark' ? '#16161C' : '#FDFCF8';
+  const c = useThemeColors();
+
+  // Clear the home indicator; the sheet now reaches the screen's edge.
+  const insets = useSafeAreaInsets();
+  const bottomPad = { paddingBottom: Math.max(insets.bottom, 12) + 12 };
+
+  // Tell the floating tab bar to step aside while this is up. Tied to
+  // focus, so a sheet left open on one tab can't take the bar away from
+  // another one reached by a notification or a link.
+  useFocusEffect(
+    useCallback(() => {
+      if (!open) return;
+      const { push, pop } = useOverlayStore.getState();
+      push();
+      return pop;
+    }, [open]),
+  );
 
   // Web slide-in state. `mounted` controls presence in the tree,
   // `entered` controls the transform + opacity — flipping `entered`
@@ -194,7 +209,7 @@ export function BottomSheet({
               left: 0,
               right: 0,
               bottom: 0,
-              backgroundColor: 'rgba(14, 14, 16, 0.35)',
+              backgroundColor: c.scrim,
               opacity: entered ? 1 : 0,
               // `transition` is honored by react-native-web; RN-Animated's
               // opacity interpolation on web is what we already avoided.
@@ -202,16 +217,16 @@ export function BottomSheet({
             } as any}
           />
           <View
-            className="border border-border-light bg-panel-light shadow-lg shadow-black/25 dark:border-border-dark dark:bg-panel-dark"
+            className="bg-panel-light shadow-lg shadow-black/25 dark:bg-panel-dark"
             style={{
               position: 'absolute',
               right: 20,
               top: 20,
               bottom: 20,
               width: railWidth,
-              borderRadius: 24,
+              borderRadius: 28,
               overflow: 'hidden',
-              backgroundColor: panelBg,
+              backgroundColor: c.card,
               transform: entered
                 ? ([{ translateY: 0 }] as any)
                 : ([{ translateY: winHeight }] as any),
@@ -238,13 +253,13 @@ export function BottomSheet({
             left: 0,
             right: 0,
             bottom: 0,
-            backgroundColor: 'rgba(14, 14, 16, 0.45)',
+            backgroundColor: c.scrim,
             opacity: entered ? 1 : 0,
             transition: 'opacity 200ms ease',
           } as any}
         />
         <View
-          className="border-t border-border-light bg-panel-light dark:border-border-dark dark:bg-panel-dark"
+          className="bg-panel-light dark:bg-panel-dark"
           style={{
             position: 'absolute',
             left: 0,
@@ -253,10 +268,10 @@ export function BottomSheet({
             ...(autoHeight
               ? { maxHeight: sheetHeightPx }
               : { height: sheetHeightPx }),
-            borderTopLeftRadius: 24,
-            borderTopRightRadius: 24,
+            borderTopLeftRadius: 28,
+            borderTopRightRadius: 28,
             overflow: 'hidden',
-            backgroundColor: panelBg,
+            backgroundColor: c.card,
             transform: entered
               ? ([{ translateY: 0 }] as any)
               : ([{ translateY: winHeight }] as any),
@@ -265,10 +280,11 @@ export function BottomSheet({
           } as any}
         >
           <View className="items-center pt-3 pb-2">
-            <View className="h-1.5 w-10 rounded-full bg-border-light dark:bg-border-dark" />
+            <View className="h-[5px] w-9 rounded-full bg-text-light/20 dark:bg-text-dark/25" />
           </View>
           <View
-            className={autoHeight ? 'px-5 pb-6' : 'flex-1 px-5 pb-6'}
+            className={autoHeight ? 'px-5' : 'flex-1 px-5'}
+            style={bottomPad}
           >
             {children}
           </View>
@@ -318,7 +334,7 @@ export function BottomSheet({
           transform: [{ translateY: combinedTranslate }],
           opacity: autoHeight && measuredContentPx == null ? 0 : 1,
         }}
-        className="overflow-hidden rounded-t-3xl border-t border-border-light bg-panel-light dark:border-border-dark dark:bg-panel-dark"
+        className="overflow-hidden rounded-t-3xl bg-panel-light dark:bg-panel-dark"
       >
         {autoHeight ? (
           // AutoHeight branch: wrap in an onLayout probe so we can
@@ -326,9 +342,11 @@ export function BottomSheet({
           // container to that height.
           <View onLayout={onContentLayout}>
             <View className="items-center pt-3 pb-2" {...panResponder.panHandlers}>
-              <View className="h-1.5 w-10 rounded-full bg-border-light dark:bg-border-dark" />
+              <View className="h-[5px] w-9 rounded-full bg-text-light/20 dark:bg-text-dark/25" />
             </View>
-            <View className="px-5 pb-6">{children}</View>
+            <View className="px-5" style={bottomPad}>
+              {children}
+            </View>
           </View>
         ) : (
           // Fixed-height branch: children are direct children of the
@@ -339,9 +357,11 @@ export function BottomSheet({
           // button pokes through.
           <>
             <View className="items-center pt-3 pb-2" {...panResponder.panHandlers}>
-              <View className="h-1.5 w-10 rounded-full bg-border-light dark:bg-border-dark" />
+              <View className="h-[5px] w-9 rounded-full bg-text-light/20 dark:bg-text-dark/25" />
             </View>
-            <View className="flex-1 px-5 pb-6">{children}</View>
+            <View className="flex-1 px-5" style={bottomPad}>
+              {children}
+            </View>
           </>
         )}
       </Animated.View>

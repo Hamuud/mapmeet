@@ -1,7 +1,9 @@
-import { Ionicons } from '@expo/vector-icons';
 import { useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, Pressable, Text, TextInput, View } from 'react-native';
+import { ActivityIndicator, Pressable, Text, View } from 'react-native';
 
+import { useThemeColors } from '@/hooks/useThemeColors';
+import { Icon } from '@/components/ui/Icon';
+import { TextField } from '@/components/ui/TextField';
 import { useT } from '@/i18n';
 
 import { geocodingService, type GeocodeResult } from '@/services/geocoding.service';
@@ -14,6 +16,7 @@ type Props = {
  *  dropdown of matches → picking one bubbles a LatLng up. Purely a
  *  helper — the sheet still owns the source-of-truth coords. */
 export function AddressField({ onSelect }: Props) {
+  const c = useThemeColors();
   const t = useT();
   const [query, setQuery] = useState('');
   const [results, setResults] = useState<GeocodeResult[]>([]);
@@ -56,24 +59,23 @@ export function AddressField({ onSelect }: Props) {
     <View>
       <View
         className={[
-          'flex-row items-center rounded-2xl border px-4',
-          'bg-elevated-light dark:bg-elevated-dark',
+          'flex-row items-center rounded-xl border px-4',
+          'bg-panel-light dark:bg-panel-dark',
           'border-border-light dark:border-border-dark',
           'h-12',
         ].join(' ')}
       >
-        <Ionicons name="search" size={16} color="#8E8E93" />
-        <TextInput
+        <Icon name="search" size={16} tone="muted" />
+        <TextField
           value={query}
           onChangeText={setQuery}
           placeholder={t('address.searchPlaceholder')}
-          placeholderTextColor="#8E8E93"
           autoCapitalize="none"
           autoCorrect={false}
           className="ml-2 flex-1 text-base text-text-light outline-none dark:text-text-dark"
           onFocus={() => setExpanded(true)}
         />
-        {loading ? <ActivityIndicator size="small" color="#3757FF" /> : null}
+        {loading ? <ActivityIndicator size="small" color={c.brandText} /> : null}
       </View>
 
       {expanded && results.length > 0 ? (
@@ -83,7 +85,7 @@ export function AddressField({ onSelect }: Props) {
         // both breaks windowing and warns the user with a big red
         // console error. Nominatim caps at 5 results anyway, so there's
         // nothing to virtualize.
-        <View className="mt-2 overflow-hidden rounded-2xl border border-border-light bg-surface-light dark:border-border-dark dark:bg-surface-dark">
+        <View className="mt-2 overflow-hidden rounded-xl bg-elevated-light dark:bg-elevated-dark">
           {results.map((item, idx) => (
             <Pressable
               key={`${item.coords.latitude}-${item.coords.longitude}-${idx}`}
@@ -101,7 +103,7 @@ export function AddressField({ onSelect }: Props) {
               ].join(' ')}
             >
               <Text
-                className="text-sm text-text-light dark:text-text-dark"
+                className="text-[15px] text-text-light dark:text-text-dark"
                 numberOfLines={2}
               >
                 {item.label}

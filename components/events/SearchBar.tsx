@@ -1,12 +1,16 @@
-import { Ionicons } from '@expo/vector-icons';
+import { GlassSurface } from '@/components/ui/GlassSurface';
+import { Icon } from '@/components/ui/Icon';
+import { TextField } from '@/components/ui/TextField';
 import { useT } from '@/i18n';
-import { Pressable, TextInput, View } from 'react-native';
+import { Pressable, View } from 'react-native';
 
 type Props = {
   value: string;
   onChangeText: (value: string) => void;
   placeholder?: string;
   onSubmit?: () => void;
+  /** Over the map. Elsewhere it is a plain recessed field. */
+  glass?: boolean;
 };
 
 export function SearchBar({
@@ -14,35 +18,34 @@ export function SearchBar({
   onChangeText,
   placeholder,
   onSubmit,
+  glass = false,
 }: Props) {
   const t = useT();
-  return (
-    <View
-      className={[
-        'h-11 flex-row items-center rounded-xl px-3.5',
-        // Solid panel so the search bar stays readable on top of the
-        // native Apple Maps / Google Maps tile mosaic. The /92 alpha
-        // was rendering much lighter than intended on iOS.
-        'bg-panel-light dark:bg-panel-dark',
-        'border border-border-light dark:border-border-dark',
-        'shadow-sm shadow-black/10',
-      ].join(' ')}
-    >
-      <Ionicons name="search" size={16} color="#8B8880" />
-      <TextInput
+  const field = (
+    <>
+      <Icon name="search" size={18} tone="muted" />
+      <TextField
         value={value}
         onChangeText={onChangeText}
         placeholder={placeholder ?? t('sidebar.searchPlaceholder')}
-        placeholderTextColor="#8B8880"
         returnKeyType="search"
         onSubmitEditing={onSubmit}
-        className="ml-2 flex-1 text-[15px] text-text-light outline-none dark:text-text-dark"
+        className="ml-2 h-full flex-1 text-[16px] text-text-light outline-none dark:text-text-dark"
       />
       {value.length > 0 ? (
-        <Pressable onPress={() => onChangeText('')} accessibilityLabel={t('a11y.clear')} hitSlop={8}>
-          <Ionicons name="close-circle" size={16} color="#8B8880" />
+        <Pressable onPress={() => onChangeText('')} accessibilityLabel={t('a11y.clear')} hitSlop={12}>
+          <Icon name="close-circle" size={18} tone="muted" />
         </Pressable>
       ) : null}
+    </>
+  );
+  return glass ? (
+    <GlassSurface level="thick" className="h-12 flex-row items-center px-4">
+      {field}
+    </GlassSurface>
+  ) : (
+    <View className="h-11 flex-row items-center rounded-full bg-elevated-light px-4 dark:bg-elevated-dark">
+      {field}
     </View>
   );
 }

@@ -1,8 +1,9 @@
-import { Ionicons } from '@expo/vector-icons';
 import { useEffect, useState } from 'react';
-import { Image, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
+import { Image, Pressable, ScrollView, Text, View } from 'react-native';
 
 import { useT } from '@/i18n';
+import { Icon } from '@/components/ui/Icon';
+import { TextField } from '@/components/ui/TextField';
 import { BottomSheet } from '@/components/ui/BottomSheet';
 import { PrimaryButton } from '@/components/ui/PrimaryButton';
 import { useToast } from '@/components/ui/Toast';
@@ -40,7 +41,7 @@ export function FeedbackSheet({ open, onClose, userId }: Props) {
   const handleAttach = async () => {
     const remaining = MAX_ATTACHMENTS - media.length;
     if (remaining <= 0) {
-      toast.show(`Up to ${MAX_ATTACHMENTS} attachments.`, 'info');
+      toast.show(t('feedback.maxAttachments', { n: MAX_ATTACHMENTS }), 'info');
       return;
     }
     try {
@@ -81,8 +82,8 @@ export function FeedbackSheet({ open, onClose, userId }: Props) {
       <View className="gap-4 pb-2">
         <View className="gap-0.5">
           <View className="flex-row items-center gap-2">
-            <Ionicons name="chatbubble-ellipses-outline" size={18} color="#4B5FE0" />
-            <Text className="text-lg font-bold text-text-light dark:text-text-dark">
+            <Icon name="chatbubble-ellipses-outline" size={18} tone="brand" />
+            <Text className="text-[22px] font-bold leading-7 text-text-light dark:text-text-dark">
               {t('feedback.title')}
             </Text>
           </View>
@@ -92,12 +93,11 @@ export function FeedbackSheet({ open, onClose, userId }: Props) {
         </View>
 
         {/* Message */}
-        <View className="rounded-2xl border border-border-light bg-elevated-light px-4 py-3 dark:border-border-dark dark:bg-elevated-dark">
-          <TextInput
+        <View className="rounded-xl border border-border-light bg-panel-light px-4 py-3 dark:border-border-dark dark:bg-panel-dark">
+          <TextField
             value={message}
             onChangeText={setMessage}
             placeholder={t('feedback.placeholder')}
-            placeholderTextColor="#8B8880"
             multiline
             maxLength={4000}
             className="min-h-[110px] text-[15px] text-text-light outline-none dark:text-text-dark"
@@ -108,10 +108,10 @@ export function FeedbackSheet({ open, onClose, userId }: Props) {
         {/* Attachments */}
         <View className="gap-2">
           <View className="flex-row items-baseline justify-between">
-            <Text className="font-mono text-[10px] uppercase tracking-wider text-muted-light">
+            <Text className="text-[13px] font-semibold text-muted-light dark:text-muted-dark">
               {t('feedback.attachments')}
             </Text>
-            <Text className="text-[11px] text-muted-light">
+            <Text className="text-[11px] text-muted-light dark:text-muted-dark">
               {media.length}/{MAX_ATTACHMENTS}
             </Text>
           </View>
@@ -132,8 +132,8 @@ export function FeedbackSheet({ open, onClose, userId }: Props) {
                         className="items-center justify-center rounded-xl bg-elevated-light dark:bg-elevated-dark"
                         style={{ width: 76, height: 76 }}
                       >
-                        <Ionicons name="videocam" size={22} color="#8B8880" />
-                        <Text className="mt-1 font-mono text-[9px] uppercase text-muted-light">
+                        <Icon name="videocam" size={22} tone="muted" />
+                        <Text className="mt-1 text-[11px] font-semibold text-muted-light dark:text-muted-dark">
                           {t('feedback.video')}
                         </Text>
                       </View>
@@ -144,7 +144,7 @@ export function FeedbackSheet({ open, onClose, userId }: Props) {
                       hitSlop={6}
                       className="absolute -right-1.5 -top-1.5 h-6 w-6 items-center justify-center rounded-full bg-surface-light dark:bg-surface-dark"
                     >
-                      <Ionicons name="close-circle" size={20} color="#8B8880" />
+                      <Icon name="close-circle" size={20} tone="muted" />
                     </Pressable>
                   </View>
                 ))}
@@ -156,8 +156,8 @@ export function FeedbackSheet({ open, onClose, userId }: Props) {
             onPress={handleAttach}
             className="flex-row items-center justify-center gap-2 rounded-2xl border border-dashed border-border-light bg-panel-light py-3 active:opacity-70 dark:border-border-dark dark:bg-panel-dark"
           >
-            <Ionicons name="images-outline" size={16} color="#4B5FE0" />
-            <Text className="text-[13px] font-semibold text-brand-500">
+            <Icon name="images-outline" size={16} tone="brand" />
+            <Text className="text-[13px] font-semibold text-brand-500 dark:text-brand-300">
               {t('feedback.addMedia')}
             </Text>
           </Pressable>

@@ -51,10 +51,10 @@ export function DateRangeSheet({ open, value, onClose, onApply }: Props) {
     <BottomSheet open={open} onClose={onClose} heightPct={0.6} autoHeight>
       <View className="gap-4">
         <View className="gap-1">
-          <Text className="font-display text-2xl text-text-light dark:text-text-dark">
+          <Text className="text-[22px] font-bold leading-7 text-text-light dark:text-text-dark">
             {t('dates.title')}
           </Text>
-          <Text className="text-sm text-muted-light dark:text-muted-dark">
+          <Text className="mt-1 text-[15px] leading-5 text-ink2-light dark:text-ink2-dark">
             {t('dates.subtitle')}
           </Text>
         </View>

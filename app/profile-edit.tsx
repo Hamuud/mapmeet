@@ -1,5 +1,3 @@
-import { Ionicons } from '@expo/vector-icons';
-import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
 import {
   KeyboardAvoidingView,
@@ -12,13 +10,15 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { useT } from '@/i18n';
+import { ScreenColumn } from '@/components/ui/ScreenColumn';
+import { ScreenHeader } from '@/components/ui/ScreenHeader';
+import { Icon } from '@/components/ui/Icon';
 import { BottomSheet } from '@/components/ui/BottomSheet';
 import { Input } from '@/components/ui/Input';
 import { PrimaryButton } from '@/components/ui/PrimaryButton';
 import { useToast } from '@/components/ui/Toast';
 import { AvatarUpload } from '@/features/profile/AvatarUpload';
 import { useAuth } from '@/hooks/useAuth';
-import { useIconColor } from '@/hooks/useIconColor';
 import { authService } from '@/services/auth.service';
 import { profilesService } from '@/services/profiles.service';
 import { useAuthStore } from '@/store/auth.store';
@@ -34,7 +34,6 @@ export default function ProfileEditScreen() {
   const toast = useToast();
   const { profile, session } = useAuth();
   const setProfile = useAuthStore((s) => s.setProfile);
-  const iconColor = useIconColor();
 
   const [displayName, setDisplayName] = useState('');
   const [bio, setBio] = useState('');
@@ -85,7 +84,7 @@ export default function ProfileEditScreen() {
     setInterests((prev) => {
       if (prev.includes(key)) return prev.filter((k) => k !== key);
       if (prev.length >= MAX_INTERESTS) {
-        toast.show(`Pick up to ${MAX_INTERESTS} interests.`, 'info');
+        toast.show(t('profileEdit.maxInterests', { n: MAX_INTERESTS }), 'info');
         return prev;
       }
       return [...prev, key];
@@ -115,7 +114,7 @@ export default function ProfileEditScreen() {
       setOtpPhone(trimmed);
       setOtpCode('');
       setOtpOpen(true);
-      toast.show(`Code sent to ${trimmed}.`, 'success');
+      toast.show(t('profileEdit.codeSent', { phone: trimmed }), 'success');
     } catch (e) {
       toast.show(
         e instanceof Error ? e.message : t('profileEdit.otpFailed'),
@@ -183,219 +182,192 @@ export default function ProfileEditScreen() {
 
   return (
     <SafeAreaView className="flex-1 bg-surface-light dark:bg-surface-dark" edges={['top']}>
-      <KeyboardAvoidingView
-        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-        className="flex-1"
-      >
-        {/* Header */}
-        <View className="flex-row items-center justify-between border-b border-border-light px-5 py-3 dark:border-border-dark">
-          <Pressable
-            onPress={() => goBack('/(tabs)/profile')}
-            accessibilityLabel={t('common.back')}
-            hitSlop={10}
-            className="h-9 w-9 items-center justify-center rounded-full bg-elevated-light dark:bg-elevated-dark"
-          >
-            <Ionicons name="chevron-back" size={18} color={iconColor} />
-          </Pressable>
-          <Text className="text-lg font-bold text-text-light dark:text-text-dark">
-            {t('profileEdit.title')}
-          </Text>
-          <View className="h-9 w-9" />
-        </View>
-
-        <ScrollView
-          contentContainerStyle={{ padding: 20, gap: 20, paddingBottom: 80 }}
-          keyboardShouldPersistTaps="handled"
-          showsVerticalScrollIndicator={false}
+      <ScreenColumn>
+        <KeyboardAvoidingView
+          behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+          className="flex-1"
         >
-          {/* Avatar */}
-          <View className="items-center">
-            <AvatarUpload profile={profile} />
-          </View>
+          {/* Header */}
+          <ScreenHeader title={t('profileEdit.title')} onBack={() => goBack('/(tabs)/profile')} />
 
-          <Input
-            label={t('profileEdit.displayName')}
-            value={displayName}
-            onChangeText={setDisplayName}
-            placeholder={t('profileEdit.namePlaceholder')}
-          />
-
-          <View>
-            <Text className="mb-1.5 font-mono text-[10px] uppercase tracking-wider text-text-light/70 dark:text-text-dark/70">
-              {t('profileEdit.handle')}
-            </Text>
-            <View className="flex-row items-center rounded-xl border border-border-light bg-elevated-light px-4 py-2.5 dark:border-border-dark dark:bg-elevated-dark">
-              <Text className="text-[15px] text-muted-light">@{profile.username}</Text>
+          <ScrollView
+            contentContainerStyle={{ padding: 20, gap: 20, paddingBottom: 80 }}
+            keyboardShouldPersistTaps="handled"
+            showsVerticalScrollIndicator={false}
+          >
+            {/* Avatar */}
+            <View className="items-center">
+              <AvatarUpload profile={profile} />
             </View>
-            <Text className="mt-1.5 text-xs text-muted-light dark:text-muted-dark">
-              {t('profileEdit.handleHint')}
-            </Text>
-          </View>
 
-          <Input
-            label={t('profileEdit.bio')}
-            value={bio}
-            onChangeText={setBio}
-            placeholder={t('profileEdit.bioPlaceholder')}
-            multiline
-            maxLength={240}
-            helperText={`${bio.length}/240`}
-          />
+            <Input
+              label={t('profileEdit.displayName')}
+              value={displayName}
+              onChangeText={setDisplayName}
+              placeholder={t('profileEdit.namePlaceholder')}
+            />
 
-          {/* Phone + verify chip.
-              - Unverified: input is editable, Verify chip on the right
-                fires the OTP flow. If the user edits the field so it no
-                longer matches `auth.users.phone`, they land back here.
-              - Verified: the field renders read-only with a green tick
-                where the Verify chip used to be, and a small
-                "Change phone number" link below re-opens the editable
-                input. Supabase's phone_change flow makes this safe:
-                the old number stays verified until the OTP for the new
-                one is confirmed, so cancelling loses nothing. */}
-          <View>
-            <Text className="mb-1.5 font-mono text-[10px] uppercase tracking-wider text-text-light/70 dark:text-text-dark/70">
-              {t('profileEdit.phone')}
-            </Text>
-            {isVerified && !changingNumber ? (
-              <>
-                <View className="h-11 flex-row items-center justify-between rounded-xl border border-green-600/40 bg-green-600/10 px-4">
-                  <Text className="text-[15px] text-text-light dark:text-text-dark">
-                    {phone}
-                  </Text>
-                  <View
-                    className="flex-row items-center gap-1"
-                    accessibilityLabel={t('profileEdit.phoneVerified')}
-                  >
-                    <Ionicons name="checkmark-circle" size={18} color="#16A34A" />
-                    <Text className="text-xs font-semibold text-green-700">
-                      {t('profileEdit.verified')}
+            <View>
+              <Text className="mb-1.5 text-[13px] font-semibold text-ink2-light dark:text-ink2-dark">
+                {t('profileEdit.handle')}
+              </Text>
+              <View className="flex-row items-center rounded-xl bg-elevated-light px-4 py-2.5 dark:bg-elevated-dark">
+                <Text className="text-[15px] text-muted-light dark:text-muted-dark">@{profile.username}</Text>
+              </View>
+              <Text className="mt-1.5 text-xs text-muted-light dark:text-muted-dark">
+                {t('profileEdit.handleHint')}
+              </Text>
+            </View>
+
+            <Input
+              label={t('profileEdit.bio')}
+              value={bio}
+              onChangeText={setBio}
+              placeholder={t('profileEdit.bioPlaceholder')}
+              multiline
+              maxLength={240}
+              helperText={`${bio.length}/240`}
+            />
+
+            {/* Phone + verify chip.
+                - Unverified: input is editable, Verify chip on the right
+                  fires the OTP flow. If the user edits the field so it no
+                  longer matches `auth.users.phone`, they land back here.
+                - Verified: the field renders read-only with a green tick
+                  where the Verify chip used to be, and a small
+                  "Change phone number" link below re-opens the editable
+                  input. Supabase's phone_change flow makes this safe:
+                  the old number stays verified until the OTP for the new
+                  one is confirmed, so cancelling loses nothing. */}
+            <View>
+              <Text className="mb-1.5 text-[13px] font-semibold text-ink2-light dark:text-ink2-dark">
+                {t('profileEdit.phone')}
+              </Text>
+              {isVerified && !changingNumber ? (
+                <>
+                  <View className="h-12 flex-row items-center justify-between rounded-xl bg-success-light/10 px-4 dark:bg-success-dark/15">
+                    <Text className="text-[15px] text-text-light dark:text-text-dark">
+                      {phone}
                     </Text>
-                  </View>
-                </View>
-                <Pressable
-                  onPress={() => setChangingNumber(true)}
-                  className="mt-1.5 self-start"
-                  hitSlop={6}
-                  accessibilityRole="button"
-                  accessibilityLabel={t('profileEdit.changePhone')}
-                >
-                  <Text className="text-xs font-semibold text-brand-500 underline">
-                    {t('profileEdit.changePhone')}
-                  </Text>
-                </Pressable>
-              </>
-            ) : (
-              <>
-                <View className="flex-row items-center gap-2">
-                  <View className="flex-1">
-                    <Input
-                      value={phone}
-                      onChangeText={setPhone}
-                      placeholder={t('profileEdit.phonePlaceholder')}
-                      keyboardType="phone-pad"
-                      autoCapitalize="none"
-                    />
-                  </View>
-                  <Pressable
-                    onPress={handleSendOtp}
-                    disabled={!phoneLooksValid || sendingOtp}
-                    className={[
-                      'h-11 flex-row items-center rounded-xl px-3',
-                      !phoneLooksValid || sendingOtp
-                        ? 'bg-elevated-light dark:bg-elevated-dark'
-                        : 'bg-text-light dark:bg-text-dark',
-                    ].join(' ')}
-                  >
-                    <Text
-                      className={[
-                        'text-xs font-semibold',
-                        !phoneLooksValid || sendingOtp
-                          ? 'text-muted-light'
-                          : 'text-surface-light dark:text-surface-dark',
-                      ].join(' ')}
+                    <View
+                      className="flex-row items-center gap-1"
+                      accessibilityLabel={t('profileEdit.phoneVerified')}
                     >
-                      {sendingOtp ? t('profileEdit.sending') : t('profileEdit.verify')}
-                    </Text>
-                  </Pressable>
-                </View>
-                <Text className="mt-1.5 text-xs text-muted-light dark:text-muted-dark">
-                  {t('profileEdit.countryCodeHint')}
-                </Text>
-                {changingNumber ? (
-                  // Bail-out for change mode: nothing was lost — the
-                  // current number stays verified until a new OTP is
-                  // confirmed.
+                      <Icon name="checkmark-circle" size={18} tone="success" />
+                      <Text className="text-xs font-semibold text-success-light dark:text-success-dark">
+                        {t('profileEdit.verified')}
+                      </Text>
+                    </View>
+                  </View>
                   <Pressable
-                    onPress={() => {
-                      setChangingNumber(false);
-                      setPhone(authPhone);
-                    }}
+                    onPress={() => setChangingNumber(true)}
                     className="mt-1.5 self-start"
                     hitSlop={6}
                     accessibilityRole="button"
+                    accessibilityLabel={t('profileEdit.changePhone')}
                   >
-                    <Text className="text-xs font-semibold text-muted-light underline dark:text-muted-dark">
-                      {t('profileEdit.keepCurrent')}
+                    <Text className="text-xs font-semibold text-brand-500 dark:text-brand-300 underline">
+                      {t('profileEdit.changePhone')}
                     </Text>
                   </Pressable>
-                ) : null}
-              </>
-            )}
-          </View>
-
-          {/* Interests */}
-          <View>
-            <View className="mb-2 flex-row items-baseline justify-between">
-              <Text className="font-mono text-[10px] uppercase tracking-wider text-text-light/70 dark:text-text-dark/70">
-                {t('profileEdit.interests')}
-              </Text>
-              <Text className="text-[11px] text-muted-light">
-                {interests.length}/{MAX_INTERESTS}
-              </Text>
+                </>
+              ) : (
+                <>
+                  <View className="flex-row items-center gap-2">
+                    <View className="flex-1">
+                      <Input
+                        value={phone}
+                        onChangeText={setPhone}
+                        placeholder={t('profileEdit.phonePlaceholder')}
+                        keyboardType="phone-pad"
+                        autoCapitalize="none"
+                      />
+                    </View>
+                    <PrimaryButton
+                      label={sendingOtp ? t('profileEdit.sending') : t('profileEdit.verify')}
+                      onPress={handleSendOtp}
+                      disabled={!phoneLooksValid || sendingOtp}
+                    />
+                  </View>
+                  <Text className="mt-1.5 text-xs text-muted-light dark:text-muted-dark">
+                    {t('profileEdit.countryCodeHint')}
+                  </Text>
+                  {changingNumber ? (
+                    // Bail-out for change mode: nothing was lost — the
+                    // current number stays verified until a new OTP is
+                    // confirmed.
+                    <Pressable
+                      onPress={() => {
+                        setChangingNumber(false);
+                        setPhone(authPhone);
+                      }}
+                      className="mt-1.5 self-start"
+                      hitSlop={6}
+                      accessibilityRole="button"
+                    >
+                      <Text className="text-xs font-semibold text-muted-light underline dark:text-muted-dark">
+                        {t('profileEdit.keepCurrent')}
+                      </Text>
+                    </Pressable>
+                  ) : null}
+                </>
+              )}
             </View>
-            <View className="flex-row flex-wrap gap-2">
-              {INTERESTS.map((i) => {
-                const active = interests.includes(i.key);
-                return (
-                  <Pressable
-                    key={i.key}
-                    onPress={() => toggleInterest(i.key)}
-                    className={[
-                      'flex-row items-center gap-1.5 rounded-xl border px-3 py-2',
-                      active
-                        ? 'border-brand-500 bg-brand-500/10'
-                        : 'border-border-light bg-panel-light dark:border-border-dark dark:bg-panel-dark',
-                    ].join(' ')}
-                  >
-                    <Text style={{ fontSize: 14 }}>{i.emoji}</Text>
-                    <Text
+
+            {/* Interests */}
+            <View>
+              <View className="mb-2 flex-row items-baseline justify-between">
+                <Text className="text-[13px] font-semibold text-ink2-light dark:text-ink2-dark">
+                  {t('profileEdit.interests')}
+                </Text>
+                <Text className="text-[11px] text-muted-light dark:text-muted-dark">
+                  {interests.length}/{MAX_INTERESTS}
+                </Text>
+              </View>
+              <View className="flex-row flex-wrap gap-2">
+                {INTERESTS.map((i) => {
+                  const active = interests.includes(i.key);
+                  return (
+                    <Pressable
+                      key={i.key}
+                      onPress={() => toggleInterest(i.key)}
                       className={[
-                        'text-sm font-semibold',
+                        'flex-row items-center gap-1.5 rounded-xl border px-3 py-2',
                         active
-                          ? 'text-brand-500'
-                          : 'text-text-light dark:text-text-dark',
+                          ? 'border-brand-500 bg-brand-500/10 dark:border-brand-300 dark:bg-brand-300/20'
+                          : 'border-transparent bg-panel-light dark:bg-panel-dark',
                       ].join(' ')}
                     >
-                      {t(i.labelKey)}
-                    </Text>
-                  </Pressable>
-                );
-              })}
+                      <Text style={{ fontSize: 14 }}>{i.emoji}</Text>
+                      <Text
+                        className={[
+                          'text-sm font-semibold',
+                          active
+                            ? 'text-brand-500 dark:text-brand-300'
+                            : 'text-text-light dark:text-text-dark',
+                        ].join(' ')}
+                      >
+                        {t(i.labelKey)}
+                      </Text>
+                    </Pressable>
+                  );
+                })}
+              </View>
+              <Text className="mt-2 text-xs text-muted-light dark:text-muted-dark">
+                Shown on your profile; also helps us surface events you'd
+                enjoy.
+              </Text>
             </View>
-            <Text className="mt-2 text-xs text-muted-light dark:text-muted-dark">
-              Shown on your profile; also helps us surface events you'd
-              enjoy.
-            </Text>
-          </View>
 
-          <PrimaryButton
-            label={t('profileEdit.save')}
-            onPress={handleSave}
-            loading={saving}
-            fullWidth
-          />
-        </ScrollView>
-      </KeyboardAvoidingView>
+            <PrimaryButton
+              label={t('profileEdit.save')}
+              onPress={handleSave}
+              loading={saving}
+              fullWidth
+            />
+          </ScrollView>
+        </KeyboardAvoidingView>
+      </ScreenColumn>
 
       {/* OTP verification sheet — bottom-docked so the keyboard from
           the code input doesn't cover it. Auto-height keeps it short. */}

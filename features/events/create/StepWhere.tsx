@@ -1,7 +1,7 @@
-import { Ionicons } from '@expo/vector-icons';
 import { Text, View } from 'react-native';
 
 import { AddressField } from '@/components/events/AddressField';
+import { Icon } from '@/components/ui/Icon';
 import { PrimaryButton } from '@/components/ui/PrimaryButton';
 import { useToast } from '@/components/ui/Toast';
 import { useT, useTMaybe } from '@/i18n';
@@ -71,13 +71,13 @@ export function StepWhere({
           'flex-row items-center gap-3 rounded-2xl border p-4',
           hasPin
             ? 'border-accent-400/40 bg-accent-400/5'
-            : 'border-border-light bg-elevated-light dark:border-border-dark dark:bg-elevated-dark',
+            : 'border-transparent bg-elevated-light dark:bg-elevated-dark',
         ].join(' ')}
       >
-        <Ionicons
+        <Icon
           name={hasPin ? 'location' : 'location-outline'}
           size={18}
-          color={hasPin ? '#FE5800' : '#8B8880'}
+          tone={hasPin ? 'accent' : 'muted'}
         />
         <View className="flex-1">
           <Text
@@ -87,7 +87,7 @@ export function StepWhere({
             {hasPin ? (address ?? t('createEvent.pinDropped')) : t('createEvent.noPin')}
           </Text>
           {hasPin ? (
-            <Text className="mt-0.5 font-mono text-[11px] text-muted-light dark:text-muted-dark">
+            <Text className="mt-0.5 text-[12px] text-muted-light dark:text-muted-dark">
               {latitude.toFixed(5)}, {longitude.toFixed(5)}
             </Text>
           ) : null}
@@ -112,14 +112,14 @@ export function StepWhere({
         <PrimaryButton
           label={t('createEvent.pickOnMap')}
           variant="secondary"
-          leftIcon={<Ionicons name="map" size={15} color="#4B5FE0" />}
+          leftIcon={<Icon name="map" size={15} tone="brand" />}
           onPress={onRequestPickLocation}
           fullWidth
         />
         <PrimaryButton
           label={t('createEvent.useMyLocation')}
           variant="secondary"
-          leftIcon={<Ionicons name="navigate" size={15} color="#4B5FE0" />}
+          leftIcon={<Icon name="navigate" size={15} tone="brand" />}
           onPress={useCurrentLocation}
           fullWidth
         />
@@ -130,7 +130,7 @@ export function StepWhere({
       </Text>
 
       {errors.latitude?.message || errors.longitude?.message ? (
-        <Text className="text-xs text-red-500">
+        <Text className="text-xs text-danger-light dark:text-danger-dark">
           {te(errors.latitude?.message) ?? te(errors.longitude?.message)}
         </Text>
       ) : null}

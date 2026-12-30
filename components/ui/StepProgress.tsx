@@ -32,10 +32,10 @@ export function StepProgress({
   return (
     <View className="gap-2">
       <View className="flex-row items-center justify-between">
-        <Text className="font-mono text-[10px] uppercase tracking-wider text-muted-light dark:text-muted-dark">
+        <Text className="text-[13px] font-semibold text-muted-light dark:text-muted-dark">
           {label}
         </Text>
-        <Text className="font-mono text-[10px] uppercase tracking-wider text-accent-400">
+        <Text className="text-[13px] font-semibold text-accent-600 dark:text-accent-300">
           {stepName}
         </Text>
       </View>
@@ -60,7 +60,7 @@ export function StepProgress({
                 className={[
                   'h-1 w-full rounded-full',
                   filled
-                    ? 'bg-accent-400'
+                    ? 'bg-accent-500'
                     : 'bg-border-light dark:bg-border-dark',
                 ].join(' ')}
               />

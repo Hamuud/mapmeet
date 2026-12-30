@@ -1,7 +1,8 @@
-import { Pressable, ScrollView, Text, View } from 'react-native';
+import { ScrollView } from 'react-native';
 
 import { useT, type TranslationKey } from '@/i18n';
 import type { EventFilter } from '@/types';
+import { Chip } from '@/components/ui/Chip';
 
 const FILTERS: { key: EventFilter; labelKey: TranslationKey }[] = [
   { key: 'all',      labelKey: 'filter.all' },
@@ -35,39 +36,20 @@ export function FilterBar({ value, onChange, dateLabel, onPickDates }: Props) {
     <ScrollView
       horizontal
       showsHorizontalScrollIndicator={false}
-      contentContainerStyle={{ paddingHorizontal: 4, gap: 6 }}
+      // Vertical padding leaves room for the chips' shadows.
+      contentContainerStyle={{ paddingHorizontal: 16, paddingVertical: 8, gap: 8 }}
     >
-      {FILTERS.map((f) => {
-        const active = value === f.key;
-        return (
-          <Pressable
-            key={f.key}
-            onPress={() =>
-              f.key === 'dates' && onPickDates ? onPickDates() : onChange(f.key)
-            }
-            className={[
-              'h-8 flex-row items-center justify-center rounded-full px-3.5',
-              active
-                ? 'bg-text-light dark:bg-text-dark'
-                : 'bg-panel-light dark:bg-panel-dark border border-border-light dark:border-border-dark',
-            ].join(' ')}
-          >
-            {active ? (
-              <View className="mr-1.5 h-1 w-1 rounded-full bg-surface-light dark:bg-surface-dark opacity-70" />
-            ) : null}
-            <Text
-              className={[
-                'text-xs font-semibold',
-                active
-                  ? 'text-surface-light dark:text-surface-dark'
-                  : 'text-text-light/85 dark:text-text-dark/85',
-              ].join(' ')}
-            >
-              {f.key === 'dates' && dateLabel ? dateLabel : t(f.labelKey)}
-            </Text>
-          </Pressable>
-        );
-      })}
+      {FILTERS.map((f) => (
+        <Chip
+          key={f.key}
+          glass
+          selected={value === f.key}
+          label={f.key === 'dates' && dateLabel ? dateLabel : t(f.labelKey)}
+          onPress={() =>
+            f.key === 'dates' && onPickDates ? onPickDates() : onChange(f.key)
+          }
+        />
+      ))}
     </ScrollView>
   );
 }

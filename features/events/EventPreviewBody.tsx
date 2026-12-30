@@ -1,4 +1,3 @@
-import { Ionicons } from '@expo/vector-icons';
 import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
 import {
@@ -14,6 +13,9 @@ import {
 } from 'react-native';
 
 import { useT } from '@/i18n';
+import { useThemeColors } from '@/hooks/useThemeColors';
+import { IconButton } from '@/components/ui/IconButton';
+import { Icon, type IconName } from '@/components/ui/Icon';
 import { Badge } from '@/components/ui/Badge';
 import { PosterImage } from '@/components/ui/PosterImage';
 import { PrimaryButton } from '@/components/ui/PrimaryButton';
@@ -332,7 +334,7 @@ export function EventPreviewBody({
   };
 
   return (
-    <View className="gap-3">
+    <View className="gap-4">
       {/* Poster — imported events ship one; user events don't (yet). */}
       {event.image_url ? (
         // 132 → 180. The sheet caps at 85% of the viewport and shrinks to
@@ -348,8 +350,8 @@ export function EventPreviewBody({
 
       {/* Emoji tile + info column */}
       <View className="flex-row items-center gap-3">
-        <View className="h-14 w-14 items-center justify-center rounded-2xl bg-elevated-light dark:bg-elevated-dark">
-          <Text style={{ fontSize: 26 }}>{event.emoji}</Text>
+        <View className="h-14 w-14 items-center justify-center rounded-xl bg-elevated-light dark:bg-elevated-dark">
+          <Text style={{ fontSize: 28 }}>{event.emoji}</Text>
         </View>
         <View className="flex-1">
           <View className="flex-row flex-wrap items-center gap-1.5">
@@ -358,7 +360,7 @@ export function EventPreviewBody({
               label={`${formatEventDate(event.event_date)} · ${formatEventTime(event.event_time)}`}
             />
             {event.visibility === 'private' ? (
-              <Badge tone="accent" label={t('preview.private')} />
+              <Badge tone="neutral" label={t('preview.private')} />
             ) : null}
             {event.repeat_every ? (
               <Badge
@@ -377,13 +379,13 @@ export function EventPreviewBody({
             ) : null}
           </View>
           <Text
-            className="mt-1 text-base font-bold leading-tight text-text-light dark:text-text-dark"
-            numberOfLines={2}
+            className="mt-1 text-[22px] font-bold leading-7 text-text-light dark:text-text-dark"
+            numberOfLines={3}
           >
             {event.title}
           </Text>
           <Text
-            className="text-xs text-muted-light dark:text-muted-dark"
+            className="text-[13px] text-ink2-light dark:text-ink2-dark"
             numberOfLines={1}
           >
             {t('preview.hostedBy', { name: event.creator.display_name })}
@@ -395,24 +397,13 @@ export function EventPreviewBody({
             Hidden for the host (it's in their Created list) and for
             anything already over. */}
         {!isCreator && !isPast ? (
-          <Pressable
+          <IconButton
+            icon={isSaved ? 'bookmark' : 'bookmark-outline'}
+            tone={isSaved ? 'brand' : 'text'}
+            selected={isSaved}
             onPress={() => void handleToggleSaved()}
-            hitSlop={8}
-            accessibilityRole="button"
             accessibilityLabel={isSaved ? t('saved.remove') : t('saved.add')}
-            className={[
-              'h-10 w-10 items-center justify-center rounded-full border',
-              isSaved
-                ? 'border-brand-500 bg-brand-500/10'
-                : 'border-border-light bg-panel-light dark:border-border-dark dark:bg-panel-dark',
-            ].join(' ')}
-          >
-            <Ionicons
-              name={isSaved ? 'bookmark' : 'bookmark-outline'}
-              size={17}
-              color={isSaved ? '#4B5FE0' : '#8B8880'}
-            />
-          </Pressable>
+          />
         ) : null}
       </View>
 
@@ -420,9 +411,9 @@ export function EventPreviewBody({
           fallback for events created before addresses were stored. */}
       {venue ? (
         <View className="flex-row items-center gap-1.5">
-          <Ionicons name="location" size={13} color="#4B5FE0" />
+          <Icon name="location" size={16} tone="brand" />
           <Text
-            className="flex-1 text-[13px] font-medium text-brand-500"
+            className="flex-1 text-[15px] font-medium text-brand-500 dark:text-brand-300"
             numberOfLines={2}
           >
             {venue}
@@ -437,7 +428,7 @@ export function EventPreviewBody({
           whenever the anchor fell on a fifth weekday. */}
       {event.next_date ? (
         <View className="flex-row items-center gap-1.5">
-          <Ionicons name="repeat" size={13} color="#8B8880" />
+          <Icon name="repeat" size={16} tone="muted" />
           <Text className="text-[13px] text-muted-light dark:text-muted-dark">
             {t('preview.nextOn', { date: formatEventDate(event.next_date) })}
           </Text>
@@ -446,7 +437,7 @@ export function EventPreviewBody({
 
       {/* Description — clamped with a More/Less toggle. Imported events
           carry long blurbs + a poster; at full length they pushed the
-          action buttons under the tab bar, unclickable. */}
+          action buttons off the sheet, unclickable. */}
       {event.description?.trim() ? (
         <DescriptionBlock text={event.description.trim()} />
       ) : null}
@@ -476,10 +467,10 @@ export function EventPreviewBody({
           ) : (
             // We only know the city, so we say so instead of routing
             // people to a centroid and pretending it's the venue.
-            <View className="h-11 flex-row items-center justify-center gap-2 rounded-xl border border-border-light bg-elevated-light px-2 dark:border-border-dark dark:bg-elevated-dark">
-              <Ionicons name="information-circle-outline" size={13} color="#8B8880" />
+            <View className="h-11 flex-row items-center justify-center gap-2 rounded-full bg-elevated-light px-2 dark:bg-elevated-dark">
+              <Icon name="information-circle-outline" size={13} tone="muted" />
               <Text
-                className="text-xs font-semibold text-muted-light"
+                className="text-[13px] font-semibold text-muted-light dark:text-muted-dark"
                 numberOfLines={1}
               >
                 {t('preview.seeVenueAbove')}
@@ -489,9 +480,9 @@ export function EventPreviewBody({
         </View>
         <View style={{ flex: 1.2 }}>
           {isCreator ? (
-            <View className="h-11 flex-row items-center justify-center gap-2 rounded-xl bg-brand-500/10">
-              <Ionicons name="star" size={13} color="#4B5FE0" />
-              <Text className="text-sm font-semibold text-brand-500">
+            <View className="h-11 flex-row items-center justify-center gap-2 rounded-full bg-brand-500/10 dark:bg-brand-300/20">
+              <Icon name="star" size={13} tone="brand" />
+              <Text className="text-[15px] font-semibold text-brand-500 dark:text-brand-300">
                 {t('preview.hosting')}
               </Text>
             </View>
@@ -506,10 +497,10 @@ export function EventPreviewBody({
           ) : isFull ? (
             // Non-interactive "Full" pill — matches the button footprint
             // but reads as a status, not an action.
-            <View className="h-11 flex-row items-center justify-center gap-2 rounded-xl border border-border-light bg-elevated-light dark:border-border-dark dark:bg-elevated-dark">
-              <Ionicons name="lock-closed" size={13} color="#8B8880" />
-              <Text className="text-sm font-semibold text-muted-light">
-                Full · {event.participant_count}/{event.max_participants}
+            <View className="h-11 flex-row items-center justify-center gap-2 rounded-full bg-elevated-light dark:bg-elevated-dark">
+              <Icon name="lock-closed" size={13} tone="muted" />
+              <Text className="text-[15px] font-semibold text-muted-light dark:text-muted-dark">
+                {t('events.fullShort')} · {event.participant_count}/{event.max_participants}
               </Text>
             </View>
           ) : (
@@ -529,9 +520,9 @@ export function EventPreviewBody({
           event and is the thing you came to the screen to do. */}
       {event.is_joined && isEventLive(event) ? (
         arrivedAt ? (
-          <View className="h-10 flex-row items-center justify-center gap-2 rounded-xl bg-brand-500/10">
-            <Ionicons name="checkmark-done" size={14} color="#4B5FE0" />
-            <Text className="text-sm font-semibold text-brand-500">
+          <View className="h-11 flex-row items-center justify-center gap-2 rounded-full bg-brand-500/10 dark:bg-brand-300/20">
+            <Icon name="checkmark-done" size={14} tone="brand" />
+            <Text className="text-[15px] font-semibold text-brand-500 dark:text-brand-300">
               {t('checkin.arrived')}
             </Text>
           </View>
@@ -540,7 +531,7 @@ export function EventPreviewBody({
             label={t('checkin.action')}
             variant="secondary"
             size="sm"
-            leftIcon={<Ionicons name="location" size={13} color="#4B5FE0" />}
+            leftIcon={<Icon name="location" size={13} tone="brand" />}
             loading={checkingIn}
             onPress={() => void handleCheckIn()}
             fullWidth
@@ -555,7 +546,7 @@ export function EventPreviewBody({
           is: they are the things you do *after* deciding, and a row of
           icons says that. Captions stay, because a shield glyph on its
           own does not tell anyone it means "tell a friend where I am". */}
-      <View className="flex-row items-start justify-around gap-1 border-t border-border-light pt-3 dark:border-border-dark">
+      <View className="flex-row items-start justify-around gap-1 pt-1">
         {!isPast ? (
           <SheetAction
             icon="calendar-outline"
@@ -644,8 +635,8 @@ export function EventPreviewBody({
           hitSlop={6}
           className="flex-row items-center justify-center gap-1.5 py-1"
         >
-          <Ionicons name="repeat" size={12} color="#8B8880" />
-          <Text className="text-[11px] font-medium text-muted-light dark:text-muted-dark">
+          <Icon name="repeat" size={16} tone="muted" />
+          <Text className="text-[13px] font-medium text-muted-light dark:text-muted-dark">
             {t('preview.stopRepeating')}
           </Text>
         </Pressable>
@@ -681,8 +672,8 @@ export function EventPreviewBody({
           hitSlop={6}
           className="flex-row items-center justify-center gap-1.5 py-1"
         >
-          <Ionicons name="flag-outline" size={12} color="#8B8880" />
-          <Text className="text-[11px] font-medium text-muted-light dark:text-muted-dark">
+          <Icon name="flag-outline" size={16} tone="muted" />
+          <Text className="text-[13px] font-medium text-muted-light dark:text-muted-dark">
             {t('report.event')}
           </Text>
         </Pressable>
@@ -741,9 +732,6 @@ export function EventPreviewBody({
   );
 }
 
-const DANGER = '#B91C1C';
-const BRAND = '#4B5FE0';
-
 /** One action in the icon row: a tappable glyph with a caption under it.
  *
  *  Sized so six fit across a 375pt phone without the captions
@@ -761,12 +749,13 @@ function SheetAction({
   busy = false,
   tone = 'brand',
 }: {
-  icon: keyof typeof Ionicons.glyphMap;
+  icon: IconName;
   label: string;
   onPress: () => void;
   busy?: boolean;
   tone?: 'brand' | 'danger';
 }) {
+  const c = useThemeColors();
   const danger = tone === 'danger';
   return (
     <Pressable
@@ -779,22 +768,22 @@ function SheetAction({
     >
       <View
         className={[
-          'h-11 w-11 items-center justify-center rounded-full border',
+          'h-12 w-12 items-center justify-center rounded-full',
           danger
-            ? 'border-red-500/30 bg-red-500/10'
-            : 'border-border-light bg-elevated-light dark:border-border-dark dark:bg-elevated-dark',
+            ? 'bg-danger-light/10 dark:bg-danger-dark/15'
+            : 'bg-brand-500/10 dark:bg-brand-300/20',
         ].join(' ')}
       >
         {busy ? (
-          <ActivityIndicator size="small" color={danger ? DANGER : BRAND} />
+          <ActivityIndicator size="small" color={danger ? c.dangerText : c.brandText} />
         ) : (
-          <Ionicons name={icon} size={18} color={danger ? DANGER : BRAND} />
+          <Icon name={icon} size={22} tone={danger ? 'danger' : 'brand'} />
         )}
       </View>
       <Text
         className={[
-          'text-center text-[9.5px] font-medium leading-tight',
-          danger ? 'text-red-700' : 'text-ink2-light dark:text-ink2-dark',
+          'text-center text-[11px] font-medium leading-[14px]',
+          danger ? 'text-danger-light dark:text-danger-dark' : 'text-ink2-light dark:text-ink2-dark',
         ].join(' ')}
         numberOfLines={2}
       >
@@ -812,7 +801,7 @@ const DESC_TOGGLE_MIN_CHARS = 140;
 /** Event description with a More/Less toggle.
  *
  *  Collapsed: 3 lines, so the peek stays short and the action buttons
- *  dock above the tab bar even with a poster. Expanded: the full text,
+ *  stay in view even with a poster. Expanded: the full text,
  *  growing the sheet (autoHeight re-measures) — but capped at ~30% of
  *  the viewport and scrollable inside that cap, so on small phones the
  *  longest description still can't shove the buttons off screen. */
@@ -824,7 +813,7 @@ function DescriptionBlock({ text }: { text: string }) {
 
   const body = (
     <Text
-      className="text-sm leading-snug text-text-light dark:text-text-dark"
+      className="text-[15px] leading-[21px] text-text-light dark:text-text-dark"
       numberOfLines={expanded ? undefined : DESC_PREVIEW_LINES}
     >
       {text}
@@ -852,13 +841,13 @@ function DescriptionBlock({ text }: { text: string }) {
           accessibilityLabel={expanded ? t('preview.collapseDescription') : t('preview.expandDescription')}
           className="flex-row items-center gap-1 self-start"
         >
-          <Text className="text-[13px] font-semibold text-brand-500">
+          <Text className="text-[13px] font-semibold text-brand-500 dark:text-brand-300">
             {expanded ? t('preview.less') : t('preview.more')}
           </Text>
-          <Ionicons
+          <Icon
             name={expanded ? 'chevron-up' : 'chevron-down'}
-            size={12}
-            color="#4B5FE0"
+            size={16}
+            tone="brand"
           />
         </Pressable>
       ) : null}
@@ -909,7 +898,7 @@ function AttendeesRow({
               className="h-8 w-8 items-center justify-center rounded-full border-2 border-panel-light bg-elevated-light dark:border-panel-dark dark:bg-elevated-dark"
               style={{ marginLeft: -8 }}
             >
-              <Text className="text-[10px] font-semibold text-ink2-light dark:text-ink2-dark">
+              <Text className="text-[11px] font-semibold text-ink2-light dark:text-ink2-dark">
                 +{overflow}
               </Text>
             </View>
@@ -917,20 +906,20 @@ function AttendeesRow({
         </View>
       ) : (
         <View className="h-8 w-8 items-center justify-center rounded-full bg-elevated-light dark:bg-elevated-dark">
-          <Ionicons name="people" size={14} color="#8B8880" />
+          <Icon name="people" size={14} tone="muted" />
         </View>
       )}
-        <Text className="text-xs font-medium text-ink2-light dark:text-ink2-dark">
+        <Text className="text-[15px] text-ink2-light dark:text-ink2-dark">
           {loading && attendees.length === 0
             ? t('common.loading')
             : t('preview.going', { count: total })}
           {maxParticipants ? t('preview.cap', { n: maxParticipants }) : ''}
         </Text>
-        <Ionicons name="chevron-forward" size={12} color="#8B8880" />
+        <Icon name="chevron-forward" size={16} tone="muted" />
       </View>
 
       {friends > 0 ? (
-        <Text className="text-xs font-semibold text-brand-500">
+        <Text className="text-[13px] font-semibold text-brand-500 dark:text-brand-300">
           {t('attendees.friendsGoing', { count: friends })}
         </Text>
       ) : null}
@@ -945,7 +934,7 @@ function AttendeeAvatar({ attendee, index }: { attendee: EventAttendee; index: n
     .toUpperCase();
   return (
     <View
-      className="h-8 w-8 items-center justify-center overflow-hidden rounded-full border-2 border-panel-light bg-brand-500/20 dark:border-panel-dark"
+      className="h-8 w-8 items-center justify-center overflow-hidden rounded-full border-2 border-panel-light bg-brand-500/10 dark:bg-brand-300/20 dark:border-panel-dark"
       style={{ marginLeft: index === 0 ? 0 : -8 }}
     >
       {attendee.avatar_url ? (
@@ -954,7 +943,7 @@ function AttendeeAvatar({ attendee, index }: { attendee: EventAttendee; index: n
           style={{ width: '100%', height: '100%' }}
         />
       ) : (
-        <Text className="text-xs font-semibold text-brand-500">{initial}</Text>
+        <Text className="text-xs font-semibold text-brand-500 dark:text-brand-300">{initial}</Text>
       )}
     </View>
   );

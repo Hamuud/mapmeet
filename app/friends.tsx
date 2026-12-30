@@ -1,17 +1,21 @@
-import { Ionicons } from '@expo/vector-icons';
 import { router } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
 import { FlatList, Pressable, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { useT } from '@/i18n';
+import { ScreenColumn } from '@/components/ui/ScreenColumn';
+import { PrimaryButton } from '@/components/ui/PrimaryButton';
+import { IconButton } from '@/components/ui/IconButton';
+import { SegmentedControl } from '@/components/ui/SegmentedControl';
+import { ScreenHeader } from '@/components/ui/ScreenHeader';
+import { Icon } from '@/components/ui/Icon';
 import { Avatar } from '@/components/ui/Avatar';
 import { ConfirmationDialog } from '@/components/ui/ConfirmationDialog';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { useToast } from '@/components/ui/Toast';
 import { VerifiedBadge } from '@/components/ui/VerifiedBadge';
 import { useAuth } from '@/hooks/useAuth';
-import { useIconColor } from '@/hooks/useIconColor';
 import { SearchBar } from '@/components/events/SearchBar';
 import { friendshipsService, type FriendRow } from '@/services/friendships.service';
 import { profilesService, type PublicProfile } from '@/services/profiles.service';
@@ -27,7 +31,6 @@ const SEARCH_DEBOUNCE_MS = 250;
 export default function FriendsScreen() {
   const t = useT();
   const toast = useToast();
-  const iconColor = useIconColor();
   const { session } = useAuth();
   const viewerId = session?.user.id ?? null;
 
@@ -115,7 +118,7 @@ export default function FriendsScreen() {
       try {
         await friendshipsService.request(row.other.id);
         await load();
-        toast.show(`You and ${row.other.display_name} are friends now.`, 'success');
+        toast.show(t('friends.nowFriends', { name: row.other.display_name }), 'success');
       } catch (e) {
         toast.show(e instanceof Error ? e.message : t('friends.acceptFailed'), 'error');
       }
@@ -139,125 +142,110 @@ export default function FriendsScreen() {
 
   return (
     <SafeAreaView className="flex-1 bg-surface-light dark:bg-surface-dark" edges={['top']}>
-      <View className="flex-row items-center justify-between border-b border-border-light px-5 py-3 dark:border-border-dark">
-        <Pressable
-          onPress={() => goBack('/(tabs)/profile')}
-          accessibilityLabel={t('common.back')}
-          hitSlop={10}
-          className="h-9 w-9 items-center justify-center rounded-full bg-elevated-light dark:bg-elevated-dark"
-        >
-          <Ionicons name="chevron-back" size={18} color={iconColor} />
-        </Pressable>
-        <Text className="text-lg font-bold text-text-light dark:text-text-dark">
-          {t('friends.title')}
-        </Text>
-        <View className="h-9 w-9" />
-      </View>
+      <ScreenColumn>
+        <ScreenHeader title={t('friends.title')} onBack={() => goBack('/(tabs)/profile')} />
 
-      <View className="px-5 pb-3 pt-2">
-        <SearchBar
-          value={query}
-          onChangeText={setQuery}
-          placeholder={t('friends.searchPlaceholder')}
-        />
+        <View className="px-5 pb-3 pt-2">
+          <SearchBar
+            value={query}
+            onChangeText={setQuery}
+            placeholder={t('friends.searchPlaceholder')}
+          />
 
-        {/* The tabs are about your own friends, so they go away while a
-            search is running — leaving them would imply the results
-            below belong to whichever one is highlighted. */}
-        {isSearching ? null : (
-          <View className="mt-2 flex-row rounded-2xl border border-border-light bg-elevated-light p-1 dark:border-border-dark dark:bg-elevated-dark">
-            <Segment
-              label={t('friends.tabFriends')}
-              count={friends.length}
-              selected={tab === 'friends'}
-              onPress={() => setTab('friends')}
-            />
-            <Segment
-              label={t('friends.tabRequests')}
-              count={pending.length}
-              selected={tab === 'requests'}
-              onPress={() => setTab('requests')}
-            />
-          </View>
-        )}
-      </View>
+          {/* The tabs are about your own friends, so they go away while a
+              search is running — leaving them would imply the results
+              below belong to whichever one is highlighted. */}
+          {isSearching ? null : (
+            <View className="mt-3">
+              <SegmentedControl
+                value={tab}
+                onChange={setTab}
+                options={[
+                  { value: 'friends', label: t('friends.tabFriends'), count: friends.length },
+                  { value: 'requests', label: t('friends.tabRequests'), badge: pending.length },
+                ]}
+              />
+            </View>
+          )}
+        </View>
 
-      {isSearching ? (
+        {isSearching ? (
+          <FlatList
+            data={results}
+            keyExtractor={(row) => row.id}
+            showsVerticalScrollIndicator={false}
+            keyboardShouldPersistTaps="handled"
+            contentContainerStyle={{
+              paddingHorizontal: 20,
+              paddingBottom: 40,
+              gap: 8,
+              flexGrow: 1,
+            }}
+            renderItem={({ item }) => (
+              <PersonRowView person={item} onPress={() => openProfile(item.username)} />
+            )}
+            ListEmptyComponent={
+              searching ? (
+                <EmptyState emoji="🔎" title={t('friends.searching')} />
+              ) : (
+                <EmptyState
+                  emoji="🕵️"
+                  title={t('friends.searchNoResults')}
+                  description={t('friends.searchNoResultsHint')}
+                />
+              )
+            }
+          />
+        ) : (
         <FlatList
-          data={results}
+          data={list}
           keyExtractor={(row) => row.id}
           showsVerticalScrollIndicator={false}
-          keyboardShouldPersistTaps="handled"
-          contentContainerStyle={{
-            paddingHorizontal: 20,
-            paddingBottom: 20,
-            gap: 10,
-            flexGrow: 1,
-          }}
+          contentContainerStyle={{ paddingHorizontal: 20, paddingBottom: 40, gap: 8, flexGrow: 1 }}
           renderItem={({ item }) => (
-            <PersonRowView person={item} onPress={() => openProfile(item.username)} />
+            <FriendRowView
+              row={item}
+              mode={tab}
+              onOpenDm={() =>
+                router.navigate({
+                  pathname: '/dm/[username]',
+                  params: { username: item.other.username },
+                })
+              }
+              onOpenProfile={() =>
+                router.navigate({
+                  pathname: '/user/[username]',
+                  params: { username: item.other.username },
+                })
+              }
+              onAccept={() => accept(item)}
+              onRemove={() =>
+                tab === 'friends' ? setPendingUnfriend(item) : remove(item)
+              }
+            />
           )}
           ListEmptyComponent={
-            searching ? (
-              <EmptyState emoji="🔎" title={t('friends.searching')} />
+            loading ? (
+              <EmptyState emoji="⏳" title={t('common.loading')} />
+            ) : tab === 'friends' ? (
+              <EmptyState
+                emoji="🫂"
+                title={t('friends.empty')}
+                description={t('friends.emptyHint')}
+                actionLabel={t('events.openMap')}
+                onAction={() => router.navigate('/(tabs)/map')}
+              />
             ) : (
               <EmptyState
-                emoji="🕵️"
-                title={t('friends.searchNoResults')}
-                description={t('friends.searchNoResultsHint')}
+                emoji="📥"
+                title={t('friends.noRequests')}
+                description={t('friends.noRequestsHint')}
               />
             )
           }
         />
-      ) : (
-      <FlatList
-        data={list}
-        keyExtractor={(row) => row.id}
-        showsVerticalScrollIndicator={false}
-        contentContainerStyle={{ paddingHorizontal: 20, paddingBottom: 20, gap: 10, flexGrow: 1 }}
-        renderItem={({ item }) => (
-          <FriendRowView
-            row={item}
-            mode={tab}
-            onOpenDm={() =>
-              router.navigate({
-                pathname: '/dm/[username]',
-                params: { username: item.other.username },
-              })
-            }
-            onOpenProfile={() =>
-              router.navigate({
-                pathname: '/user/[username]',
-                params: { username: item.other.username },
-              })
-            }
-            onAccept={() => accept(item)}
-            onRemove={() =>
-              tab === 'friends' ? setPendingUnfriend(item) : remove(item)
-            }
-          />
         )}
-        ListEmptyComponent={
-          loading ? (
-            <EmptyState emoji="⏳" title={t('common.loading')} />
-          ) : tab === 'friends' ? (
-            <EmptyState
-              emoji="🫂"
-              title={t('friends.empty')}
-              description={t('friends.emptyHint')}
-              actionLabel={t('events.openMap')}
-              onAction={() => router.navigate('/(tabs)/map')}
-            />
-          ) : (
-            <EmptyState
-              emoji="📥"
-              title={t('friends.noRequests')}
-              description={t('friends.noRequestsHint')}
-            />
-          )
-        }
-      />
-      )}
+      </ScreenColumn>
 
       <ConfirmationDialog
         open={!!pendingUnfriend}
@@ -273,46 +261,6 @@ export default function FriendsScreen() {
         onCancel={() => setPendingUnfriend(null)}
       />
     </SafeAreaView>
-  );
-}
-
-function Segment({
-  label,
-  count,
-  selected,
-  onPress,
-}: {
-  label: string;
-  count: number;
-  selected: boolean;
-  onPress: () => void;
-}) {
-  return (
-    <Pressable
-      onPress={onPress}
-      className={[
-        'flex-1 flex-row items-center justify-center gap-1.5 rounded-xl py-2',
-        selected ? 'bg-panel-light dark:bg-panel-dark' : '',
-      ].join(' ')}
-    >
-      <Text
-        className={[
-          'text-sm font-semibold',
-          selected
-            ? 'text-text-light dark:text-text-dark'
-            : 'text-muted-light dark:text-muted-dark',
-        ].join(' ')}
-      >
-        {label}
-      </Text>
-      {count > 0 ? (
-        <View className="h-4 min-w-[16px] items-center justify-center rounded-full bg-accent-400 px-1">
-          <Text className="text-[9px] font-bold text-white">
-            {count > 99 ? '99+' : count}
-          </Text>
-        </View>
-      ) : null}
-    </Pressable>
   );
 }
 
@@ -333,9 +281,9 @@ function PersonRowView({
     <Pressable
       onPress={onPress}
       accessibilityLabel={`@${person.username}`}
-      className="flex-row items-center gap-3 rounded-2xl border border-border-light bg-panel-light p-3 active:opacity-80 dark:border-border-dark dark:bg-panel-dark"
+      className="flex-row items-center gap-3 rounded-2xl bg-panel-light p-3 active:opacity-80 dark:bg-panel-dark"
     >
-      <Avatar name={person.display_name} uri={person.avatar_url} size="sm" />
+      <Avatar name={person.display_name} uri={person.avatar_url} size="md" />
       <View className="flex-1">
         <View className="flex-row items-center gap-1">
           <Text
@@ -346,11 +294,11 @@ function PersonRowView({
           </Text>
           <VerifiedBadge role={person.role} size={12} />
         </View>
-        <Text className="text-xs text-muted-light" numberOfLines={1}>
+        <Text className="text-[13px] text-muted-light dark:text-muted-dark" numberOfLines={1}>
           @{person.username}
         </Text>
       </View>
-      <Ionicons name="chevron-forward" size={16} color="#8B8880" />
+      <Icon name="chevron-forward" size={16} tone="muted" />
     </Pressable>
   );
 }
@@ -372,9 +320,9 @@ function FriendRowView({
 }) {
   const t = useT();
   return (
-    <View className="flex-row items-center gap-3 rounded-2xl border border-border-light bg-panel-light p-3 dark:border-border-dark dark:bg-panel-dark">
+    <View className="flex-row items-center gap-3 rounded-2xl bg-panel-light p-3 dark:bg-panel-dark">
       <Pressable onPress={onOpenProfile} className="flex-1 flex-row items-center gap-3">
-        <Avatar name={row.other.display_name} uri={row.other.avatar_url} size="sm" />
+        <Avatar name={row.other.display_name} uri={row.other.avatar_url} size="md" />
         <View className="flex-1">
           <View className="flex-row items-center gap-1">
             <Text
@@ -385,43 +333,38 @@ function FriendRowView({
             </Text>
             <VerifiedBadge role={row.other.role} size={12} />
           </View>
-          <Text className="text-xs text-muted-light" numberOfLines={1}>
+          <Text className="text-[13px] text-muted-light dark:text-muted-dark" numberOfLines={1}>
             @{row.other.username}
           </Text>
         </View>
       </Pressable>
       {mode === 'friends' ? (
         <View className="flex-row gap-2">
-          <Pressable
+          <IconButton
+            icon="chatbubble-outline"
+            size={36}
+            tone="brand"
             onPress={onOpenDm}
-            className="h-9 flex-row items-center rounded-full bg-brand-500 px-3"
-          >
-            <Ionicons name="chatbubble-outline" size={13} color="#fff" />
-            <Text className="ml-1.5 text-xs font-semibold text-white">{t('friends.message')}</Text>
-          </Pressable>
-          <Pressable
+            accessibilityLabel={t('friends.message')}
+          />
+          <IconButton
+            icon="close"
+            size={36}
+            tone="muted"
             onPress={onRemove}
-            className="h-9 w-9 items-center justify-center rounded-full border border-red-300"
             accessibilityLabel={t('friends.unfriend')}
-          >
-            <Ionicons name="close" size={14} color="#EF4444" />
-          </Pressable>
+          />
         </View>
       ) : (
         <View className="flex-row gap-2">
-          <Pressable
-            onPress={onAccept}
-            className="h-9 flex-row items-center rounded-full bg-brand-500 px-3"
-          >
-            <Text className="text-xs font-semibold text-white">{t('friends.accept')}</Text>
-          </Pressable>
-          <Pressable
+          <PrimaryButton label={t('friends.accept')} size="sm" onPress={onAccept} />
+          <IconButton
+            icon="close"
+            size={36}
+            tone="muted"
             onPress={onRemove}
-            className="h-9 w-9 items-center justify-center rounded-full border border-red-300"
             accessibilityLabel={t('friends.reject')}
-          >
-            <Ionicons name="close" size={14} color="#EF4444" />
-          </Pressable>
+          />
         </View>
       )}
     </View>

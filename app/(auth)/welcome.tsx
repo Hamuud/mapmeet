@@ -1,4 +1,3 @@
-import { Ionicons } from '@expo/vector-icons';
 import { router } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
 import {
@@ -10,6 +9,8 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { ScreenColumn } from '@/components/ui/ScreenColumn';
+import { Icon } from '@/components/ui/Icon';
 import { Avatar } from '@/components/ui/Avatar';
 import { Input } from '@/components/ui/Input';
 import { PrimaryButton } from '@/components/ui/PrimaryButton';
@@ -119,82 +120,84 @@ export default function WelcomeScreen() {
 
   return (
     <SafeAreaView className="flex-1 bg-surface-light dark:bg-surface-dark">
-      <KeyboardAvoidingView
-        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-        className="flex-1"
-      >
-        <ScrollView
-          contentContainerStyle={{ padding: 24, gap: 20, flexGrow: 1 }}
-          keyboardShouldPersistTaps="handled"
+      <ScreenColumn narrow>
+        <KeyboardAvoidingView
+          behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+          className="flex-1"
         >
-          <View className="items-center gap-3 pt-6">
-            <Avatar
-              name={profile?.display_name ?? ''}
-              uri={profile?.avatar_url ?? null}
-              size="lg"
+          <ScrollView
+            contentContainerStyle={{ padding: 24, gap: 20, flexGrow: 1 }}
+            keyboardShouldPersistTaps="handled"
+          >
+            <View className="items-center gap-3 pt-6">
+              <Avatar
+                name={profile?.display_name ?? ''}
+                uri={profile?.avatar_url ?? null}
+                size="lg"
+              />
+              <Text className="text-[32px] font-bold leading-[38px] text-text-light dark:text-text-dark">
+                {t('welcome.title')}
+              </Text>
+              <Text className="text-center text-sm leading-snug text-muted-light dark:text-muted-dark">
+                {t('welcome.subtitle')}
+              </Text>
+            </View>
+
+            <Input
+              label={t('auth.displayName')}
+              value={displayName}
+              onChangeText={setDisplayName}
+              maxLength={40}
+              autoCapitalize="words"
             />
-            <Text className="font-display text-4xl leading-tight text-text-light dark:text-text-dark">
-              {t('welcome.title')}
-            </Text>
-            <Text className="text-center text-sm leading-snug text-muted-light dark:text-muted-dark">
-              {t('welcome.subtitle')}
-            </Text>
-          </View>
 
-          <Input
-            label={t('auth.displayName')}
-            value={displayName}
-            onChangeText={setDisplayName}
-            maxLength={40}
-            autoCapitalize="words"
-          />
-
-          <Input
-            label={t('auth.username')}
-            value={username}
-            onChangeText={(v) => setUsername(v.replace(/\s/g, ''))}
-            autoCapitalize="none"
-            autoCorrect={false}
-            maxLength={24}
-            error={error}
-            helperText={
-              checking
-                ? t('welcome.checking')
-                : wellFormed && !taken
-                  ? t('welcome.available', { username: trimmed })
-                  : t('welcome.usernameHint')
-            }
-            leftAdornment={
-              <Text className="text-[15px] text-muted-light">@</Text>
-            }
-            rightAdornment={
-              wellFormed && !taken && !checking ? (
-                <Ionicons name="checkmark-circle" size={16} color="#0E9384" />
-              ) : null
-            }
-          />
-
-          <View className="flex-1" />
-
-          <View className="gap-2">
-            <PrimaryButton
-              label={t('welcome.continue')}
-              onPress={() => void finish(false)}
-              loading={busy}
-              disabled={!wellFormed || taken || checking || !displayName.trim()}
-              fullWidth
-              size="lg"
+            <Input
+              label={t('auth.username')}
+              value={username}
+              onChangeText={(v) => setUsername(v.replace(/\s/g, ''))}
+              autoCapitalize="none"
+              autoCorrect={false}
+              maxLength={24}
+              error={error}
+              helperText={
+                checking
+                  ? t('welcome.checking')
+                  : wellFormed && !taken
+                    ? t('welcome.available', { username: trimmed })
+                    : t('welcome.usernameHint')
+              }
+              leftAdornment={
+                <Text className="text-[15px] text-muted-light dark:text-muted-dark">@</Text>
+              }
+              rightAdornment={
+                wellFormed && !taken && !checking ? (
+                  <Icon name="checkmark-circle" size={16} tone="success" />
+                ) : null
+              }
             />
-            <PrimaryButton
-              label={t('welcome.skip')}
-              variant="ghost"
-              onPress={() => void finish(true)}
-              disabled={busy}
-              fullWidth
-            />
-          </View>
-        </ScrollView>
-      </KeyboardAvoidingView>
+
+            <View className="flex-1" />
+
+            <View className="gap-2">
+              <PrimaryButton
+                label={t('welcome.continue')}
+                onPress={() => void finish(false)}
+                loading={busy}
+                disabled={!wellFormed || taken || checking || !displayName.trim()}
+                fullWidth
+                size="lg"
+              />
+              <PrimaryButton
+                label={t('welcome.skip')}
+                variant="ghost"
+                onPress={() => void finish(true)}
+                disabled={busy}
+                fullWidth
+              />
+            </View>
+          </ScrollView>
+        </KeyboardAvoidingView>
+      </ScreenColumn>
     </SafeAreaView>
   );
 }

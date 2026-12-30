@@ -1,4 +1,3 @@
-import { Ionicons } from '@expo/vector-icons';
 import { router } from 'expo-router';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import {
@@ -14,6 +13,8 @@ import {
 
 import { useT, type TFunction } from '@/i18n';
 import { AudioBubble } from '@/components/chat/AudioBubble';
+import { PrimaryButton } from '@/components/ui/PrimaryButton';
+import { Icon } from '@/components/ui/Icon';
 import { Avatar } from '@/components/ui/Avatar';
 import { VerifiedBadge } from '@/components/ui/VerifiedBadge';
 import { invitesService, type InvitePreview } from '@/services/invites.service';
@@ -65,7 +66,7 @@ function AnnouncementText({ text }: { text: string }) {
   const parts = text.split(URL_RE);
   return (
     <Text
-      className="text-[12.5px] leading-snug text-text-light dark:text-text-dark"
+      className="text-[15px] leading-5 text-text-light dark:text-text-dark"
       style={isWeb ? ({ wordBreak: 'break-word' } as object) : undefined}
     >
       {/* Not URL_RE.test(): /g regexes are stateful (lastIndex) and
@@ -74,7 +75,7 @@ function AnnouncementText({ text }: { text: string }) {
         /^https?:\/\//.test(part) ? (
           <Text
             key={i}
-            className="font-semibold text-brand-500 underline"
+            className="font-semibold text-brand-500 dark:text-brand-300 underline"
             style={isWeb ? ({ wordBreak: 'break-all' } as object) : undefined}
             onPress={() => void Linking.openURL(part).catch(() => {})}
             accessibilityRole="link"
@@ -92,10 +93,12 @@ function AnnouncementText({ text }: { text: string }) {
 /** Delivery ticks on own messages: one ✓ = sent, two = read. The read
  *  pair overlaps (second check pulled left) like Telegram/WhatsApp
  *  instead of sitting side by side as two separate characters. */
-function Ticks({ read }: { read: boolean }) {
-  const cls = read
-    ? 'text-[11px] font-semibold text-brand-300'
-    : 'text-[11px] text-surface-light/60 dark:text-surface-dark/60';
+function Ticks({ read, onBrand }: { read: boolean; onBrand: boolean }) {
+  const cls = [
+    'text-[11px]',
+    read ? 'font-semibold' : '',
+    onBrand ? 'text-white/90' : 'text-muted-light dark:text-muted-dark',
+  ].join(' ');
   if (!read) return <Text className={cls}>✓</Text>;
   return (
     <View className="flex-row">
@@ -113,17 +116,17 @@ function snippet(m: MessageWithSender, t: TFunction): string {
     case 'text':
       return m.text ?? '';
     case 'image':
-      return '📷 Photo';
+      return t('chat.photo');
     case 'video':
-      return '🎥 Video';
+      return t('chat.video');
     case 'location':
-      return '📍 Location';
+      return t('chat.locationMsg');
     case 'audio':
-      return '🎤 Voice message';
+      return t('chat.voiceMessage');
     case 'poll':
       return `📊 ${m.poll?.question ?? t('chat.poll')}`;
     case 'invite':
-      return '🎟 Event invite';
+      return t('chat.eventInvite');
     case 'system':
       return m.text ?? '';
   }
@@ -210,8 +213,8 @@ export function MessageBubble({
     if (!isAnnouncement) {
       return (
         <View className="my-1.5 items-center px-6">
-          <View className="rounded-full bg-accent-400/10 px-3 py-1">
-            <Text className="font-mono text-[10px] uppercase tracking-wider text-accent-400">
+          <View className="rounded-full bg-elevated-light px-3 py-1 dark:bg-elevated-dark">
+            <Text className="text-center text-[12px] font-medium text-ink2-light dark:text-ink2-dark">
               {text}
             </Text>
           </View>
@@ -221,7 +224,7 @@ export function MessageBubble({
     return (
       <View className="my-1.5 items-center px-4">
         <View
-          className="w-full rounded-2xl bg-accent-400/10 px-4 py-3"
+          className="w-full rounded-2xl bg-panel-light px-4 py-3 dark:bg-panel-dark"
           style={{ maxWidth: 520 }}
         >
           <AnnouncementText text={text} />
@@ -255,13 +258,16 @@ export function MessageBubble({
       <Pressable
         onPress={() => onToggleReaction(message, favoriteReaction)}
         accessibilityLabel={t('room.react', { emoji: favoriteReaction })}
-        className="mx-1.5 h-8 w-8 items-center justify-center self-center rounded-full border border-border-light bg-elevated-light shadow-sm shadow-black/20 dark:border-border-dark dark:bg-elevated-dark"
+        className="mx-1.5 h-8 w-8 items-center justify-center self-center rounded-full bg-elevated-light shadow-sm shadow-black/20 dark:bg-elevated-dark"
       >
         <Text style={{ fontSize: 15 }}>{favoriteReaction}</Text>
       </Pressable>
     ) : null;
 
   const isPoll = message.type === 'poll';
+  // Polls and invites carry their own controls, so they stay on a card
+  // even when they are yours; everything else you send is brand-filled.
+  const onBrand = isOwn && !isPoll && message.type !== 'invite';
   const bubble = (
     <View
       className={`${isPoll ? 'w-[380px] max-w-[94%]' : 'max-w-[78%]'} ${
@@ -272,15 +278,16 @@ export function MessageBubble({
         onLongPress={() => onLongPress?.(message)}
         delayLongPress={350}
         className={[
-          'rounded-2xl px-3.5 py-2.5',
-          isOwn
-            ? 'rounded-br-md bg-text-light dark:bg-text-dark'
-            : 'rounded-bl-md border border-border-light bg-panel-light dark:border-border-dark dark:bg-panel-dark',
+          'rounded-2xl px-3.5 py-2',
+          isOwn ? 'rounded-br-lg' : 'rounded-bl-lg',
+          onBrand
+            ? 'bg-brand-500 dark:bg-brand-450'
+            : 'bg-panel-light dark:bg-panel-dark',
         ].join(' ')}
       >
         {!isOwn ? (
           <View className="mb-0.5 flex-row items-center gap-1">
-            <Text className="shrink text-[11px] font-semibold text-brand-500">
+            <Text className="shrink text-[13px] font-semibold text-brand-500 dark:text-brand-300">
               {senderName}
             </Text>
             <VerifiedBadge role={message.sender?.role} size={11} />
@@ -291,16 +298,16 @@ export function MessageBubble({
           <View
             className={[
               'mb-1.5 rounded-lg border-l-2 px-2 py-1',
-              isOwn
-                ? 'border-surface-light/60 bg-surface-light/10 dark:border-surface-dark/60 dark:bg-surface-dark/10'
-                : 'border-brand-500 bg-brand-500/10',
+              onBrand
+                ? 'border-white/70 bg-white/15'
+                : 'border-brand-500 bg-brand-500/10 dark:border-brand-300 dark:bg-brand-300/20',
             ].join(' ')}
           >
             <Text
               className={
-                isOwn
-                  ? 'text-[11px] font-semibold text-surface-light/90 dark:text-surface-dark/90'
-                  : 'text-[11px] font-semibold text-brand-500'
+                onBrand
+                  ? 'text-[13px] font-semibold text-white'
+                  : 'text-[13px] font-semibold text-brand-500 dark:text-brand-300'
               }
               numberOfLines={1}
             >
@@ -308,9 +315,9 @@ export function MessageBubble({
             </Text>
             <Text
               className={
-                isOwn
-                  ? 'text-[12px] text-surface-light/70 dark:text-surface-dark/70'
-                  : 'text-[12px] text-muted-light dark:text-muted-dark'
+                onBrand
+                  ? 'text-[13px] text-white/90'
+                  : 'text-[13px] text-muted-light dark:text-muted-dark'
               }
               numberOfLines={1}
             >
@@ -322,9 +329,9 @@ export function MessageBubble({
         {message.type === 'text' ? (
           <Text
             className={
-              isOwn
-                ? 'text-[15px] leading-snug text-surface-light dark:text-surface-dark'
-                : 'text-[15px] leading-snug text-text-light dark:text-text-dark'
+              onBrand
+                ? 'text-[16px] leading-[21px] text-white'
+                : 'text-[16px] leading-[21px] text-text-light dark:text-text-dark'
             }
           >
             {message.text}
@@ -340,30 +347,30 @@ export function MessageBubble({
             uri={message.media_url}
             durationMs={message.duration_ms}
             waveform={message.waveform}
-            isOwn={isOwn}
+            isOwn={onBrand}
           />
         ) : message.type === 'location' ? (
           <Text
             className={
-              isOwn
-                ? 'text-[15px] text-surface-light dark:text-surface-dark'
+              onBrand
+                ? 'text-[15px] text-white'
                 : 'text-[15px] text-text-light dark:text-text-dark'
             }
           >
             📍 {message.latitude?.toFixed(5)}, {message.longitude?.toFixed(5)}
           </Text>
         ) : message.type === 'invite' && message.event_invite_token ? (
-          <InviteCard token={message.event_invite_token} isOwn={isOwn} />
+          <InviteCard token={message.event_invite_token} isOwn={false} />
         ) : message.type === 'poll' && message.poll ? (
           <PollCard
             poll={message.poll}
             details={pollDetails ?? null}
-            isOwn={isOwn}
+            isOwn={false}
             onVote={(optionId) => onVotePoll?.(message, optionId)}
             onViewResults={onViewResults ? () => onViewResults(message) : undefined}
           />
         ) : (
-          <Text className="text-[15px] italic text-muted-light">
+          <Text className="text-[15px] italic text-muted-light dark:text-muted-dark">
             {t('bubble.unsupported')}
           </Text>
         )}
@@ -371,10 +378,10 @@ export function MessageBubble({
         <View className="mt-1 flex-row items-center gap-1 self-end">
           <Text
             className={[
-              'font-mono text-[9px] uppercase',
-              isOwn
-                ? 'text-surface-light/60 dark:text-surface-dark/60'
-                : 'text-muted-light',
+              'text-[11px] font-medium',
+              onBrand
+                ? 'text-white/90'
+                : 'text-muted-light dark:text-muted-dark',
             ].join(' ')}
           >
             {timeLabel(message.created_at)}
@@ -383,11 +390,11 @@ export function MessageBubble({
               otherwise fall back to ✓ (sent) / ✓✓ (read) ticks. */}
           {isOwn ? (
             read && message.read_at ? (
-              <Text className="font-mono text-[9px] uppercase text-brand-300">
-                · read {timeLabel(message.read_at)}
+              <Text className="text-[11px] font-medium text-white/90">
+                · {t('bubble.readAt', { time: timeLabel(message.read_at) })}
               </Text>
             ) : (
-              <Ticks read={read} />
+              <Ticks read={read} onBrand={onBrand} />
             )
           ) : null}
         </View>
@@ -404,18 +411,18 @@ export function MessageBubble({
                 key={emoji}
                 onPress={() => onToggleReaction?.(message, emoji)}
                 className={[
-                  'flex-row items-center gap-1 rounded-full border px-2 py-0.5',
+                  'min-h-[28px] flex-row items-center gap-1 rounded-full px-2.5',
                   mine
-                    ? 'border-brand-500 bg-brand-500/15'
-                    : 'border-border-light bg-panel-light dark:border-border-dark dark:bg-panel-dark',
+                    ? 'bg-brand-500/10 dark:bg-brand-300/20'
+                    : 'bg-panel-light dark:bg-panel-dark',
                 ].join(' ')}
               >
-                <Text style={{ fontSize: 12 }}>{emoji}</Text>
+                <Text style={{ fontSize: 14 }}>{emoji}</Text>
                 <Text
                   className={
                     mine
-                      ? 'text-[10px] font-bold text-brand-500'
-                      : 'text-[10px] font-semibold text-muted-light'
+                      ? 'text-[13px] font-semibold text-brand-500 dark:text-brand-300'
+                      : 'text-[13px] font-medium text-ink2-light dark:text-ink2-dark'
                   }
                 >
                   {users.length}
@@ -481,7 +488,7 @@ export function MessageBubble({
           }}
         >
           <View className="h-8 w-8 items-center justify-center rounded-full bg-elevated-light dark:bg-elevated-dark">
-            <Ionicons name="arrow-undo" size={15} color="#4B5FE0" />
+            <Icon name="arrow-undo" size={15} tone="brand" />
           </View>
         </Animated.View>
         <Animated.View
@@ -526,12 +533,12 @@ function InviteCard({ token, isOwn }: { token: string; isOwn: boolean }) {
 
   if (state === 'loading') {
     return (
-      <Text className="text-[13px] italic text-muted-light">{t('bubble.loadingInvite')}</Text>
+      <Text className="text-[13px] italic text-muted-light dark:text-muted-dark">{t('bubble.loadingInvite')}</Text>
     );
   }
   if (state === 'gone' || !preview) {
     return (
-      <Text className="text-[13px] italic text-muted-light">
+      <Text className="text-[13px] italic text-muted-light dark:text-muted-dark">
         {t('bubble.inviteGone')}
       </Text>
     );
@@ -556,7 +563,7 @@ function InviteCard({ token, isOwn }: { token: string; isOwn: boolean }) {
   return (
     <View className="w-[240px] gap-2">
       <View className="flex-row items-center gap-2.5">
-        <View className="h-11 w-11 items-center justify-center rounded-xl bg-surface-light dark:bg-surface-dark">
+        <View className="h-11 w-11 items-center justify-center rounded-xl bg-elevated-light dark:bg-elevated-dark">
           <Text style={{ fontSize: 22 }}>{preview.event_emoji}</Text>
         </View>
         <View className="flex-1">
@@ -574,7 +581,7 @@ function InviteCard({ token, isOwn }: { token: string; isOwn: boolean }) {
             className={
               isOwn
                 ? 'text-[11px] text-surface-light/70 dark:text-surface-dark/70'
-                : 'text-[11px] text-muted-light'
+                : 'text-[12px] text-muted-light dark:text-muted-dark'
             }
             numberOfLines={1}
           >
@@ -589,7 +596,7 @@ function InviteCard({ token, isOwn }: { token: string; isOwn: boolean }) {
           className={
             isOwn
               ? 'text-[11px] text-surface-light/70 dark:text-surface-dark/70'
-              : 'text-[11px] text-muted-light'
+              : 'text-[12px] text-muted-light dark:text-muted-dark'
           }
           numberOfLines={1}
         >
@@ -597,23 +604,19 @@ function InviteCard({ token, isOwn }: { token: string; isOwn: boolean }) {
         </Text>
       ) : null}
 
-      <Pressable
-        onPress={handleAccept}
+      <PrimaryButton
+        label={
+          expired
+            ? t('bubble.inviteExpired')
+            : joining
+              ? t('bubble.joining')
+              : t('bubble.acceptInvite')
+        }
+        size="sm"
         disabled={expired || joining}
-        className={[
-          'items-center rounded-xl py-2.5',
-          expired ? 'bg-elevated-light dark:bg-elevated-dark' : 'bg-brand-500 active:opacity-90',
-        ].join(' ')}
-      >
-        <Text
-          className={[
-            'text-[13px] font-bold',
-            expired ? 'text-muted-light' : 'text-white',
-          ].join(' ')}
-        >
-          {expired ? t('bubble.inviteExpired') : joining ? t('bubble.joining') : t('bubble.acceptInvite')}
-        </Text>
-      </Pressable>
+        onPress={handleAccept}
+        fullWidth
+      />
     </View>
   );
 }
@@ -664,34 +667,34 @@ function PollCard({
               onPress={() => onVote(opt.id)}
               accessibilityLabel={t('poll.vote', { option: opt.text })}
               className={[
-                'overflow-hidden rounded-xl border bg-surface-light px-3 py-2 dark:bg-surface-dark',
-                mine ? 'border-brand-500' : 'border-border-light dark:border-border-dark',
+                'overflow-hidden rounded-xl border bg-elevated-light px-3 py-2.5 dark:bg-elevated-dark',
+                mine ? 'border-brand-500 dark:border-brand-300' : 'border-transparent',
               ].join(' ')}
             >
               {/* Fill bar */}
               <View
                 pointerEvents="none"
-                className={mine ? 'absolute inset-y-0 left-0 bg-brand-500/20' : 'absolute inset-y-0 left-0 bg-brand-500/10'}
+                className={mine ? 'absolute inset-y-0 left-0 bg-brand-500/10 dark:bg-brand-300/20' : 'absolute inset-y-0 left-0 bg-brand-500/10 dark:bg-brand-300/20'}
                 style={{ width: `${pct}%` }}
               />
               <View className="flex-row items-center gap-2">
                 <View
                   className={[
-                    'h-4 w-4 items-center justify-center rounded-full border',
-                    mine ? 'border-brand-500 bg-brand-500' : 'border-muted-light',
+                    'h-5 w-5 items-center justify-center rounded-full border',
+                    mine ? 'border-brand-500 bg-brand-500' : 'border-muted-light dark:border-muted-dark',
                   ].join(' ')}
                 >
-                  {mine ? <Ionicons name="checkmark" size={11} color="#fff" /> : null}
+                  {mine ? <Icon name="checkmark" size={13} tone="white" /> : null}
                 </View>
                 <Text
-                  className="flex-1 text-[14px] text-text-light dark:text-text-dark"
+                  className="flex-1 text-[15px] text-text-light dark:text-text-dark"
                   numberOfLines={2}
                 >
                   {opt.text}
                 </Text>
-                <Text className="text-[12px] font-semibold text-muted-light">{pct}%</Text>
+                <Text className="text-[12px] font-semibold text-muted-light dark:text-muted-dark">{pct}%</Text>
               </View>
-              <View className="mt-0.5 flex-row items-center justify-between pl-6">
+              <View className="mt-0.5 flex-row items-center justify-between pl-7">
                 {voters.length > 0 ? (
                   <View className="flex-row">
                     {voters.slice(0, 3).map((v, idx) => (
@@ -700,7 +703,7 @@ function PollCard({
                       </View>
                     ))}
                     {voters.length > 3 ? (
-                      <Text className="ml-1 self-center text-[10px] text-muted-light">
+                      <Text className="ml-1 self-center text-[12px] text-muted-light dark:text-muted-dark">
                         +{voters.length - 3}
                       </Text>
                     ) : null}
@@ -708,7 +711,7 @@ function PollCard({
                 ) : (
                   <View />
                 )}
-                <Text className="text-[11px] text-muted-light">
+                <Text className="text-[12px] text-muted-light dark:text-muted-dark">
                   {t('poll.votes', { count: votes })}
                 </Text>
               </View>
@@ -720,13 +723,13 @@ function PollCard({
       <View className="flex-row items-center gap-1.5">
         {poll.anonymous ? (
           <>
-            <Ionicons name="eye-off-outline" size={12} color="#8B8880" />
-            <Text className="text-[11px] text-muted-light">
+            <Icon name="eye-off-outline" size={12} tone="muted" />
+            <Text className="text-[12px] text-muted-light dark:text-muted-dark">
               {t('poll.anonymousTally', { tally: t('poll.votes', { count: total }) })}
             </Text>
           </>
         ) : (
-          <Text className="text-[11px] text-muted-light">
+          <Text className="text-[12px] text-muted-light dark:text-muted-dark">
             {t('poll.tapToVote', { tally: t('poll.votes', { count: total }) })}
           </Text>
         )}
@@ -736,10 +739,10 @@ function PollCard({
       {!poll.anonymous && hasVoted && onViewResults ? (
         <Pressable
           onPress={onViewResults}
-          className="mt-0.5 flex-row items-center justify-center gap-1.5 rounded-xl border border-border-light bg-surface-light py-2 active:opacity-70 dark:border-border-dark dark:bg-surface-dark"
+          className="mt-0.5 h-9 flex-row items-center justify-center gap-1.5 rounded-full bg-brand-500/10 active:opacity-70 dark:bg-brand-300/20"
         >
-          <Ionicons name="bar-chart-outline" size={14} color="#4B5FE0" />
-          <Text className="text-[13px] font-semibold text-brand-500">{t('poll.viewResults')}</Text>
+          <Icon name="bar-chart-outline" size={14} tone="brand" />
+          <Text className="text-[13px] font-semibold text-brand-500 dark:text-brand-300">{t('poll.viewResults')}</Text>
         </Pressable>
       ) : null}
     </View>

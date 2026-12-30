@@ -1,7 +1,8 @@
-import { Ionicons } from '@expo/vector-icons';
 import { useState } from 'react';
-import { Pressable, Text, TextInput, View } from 'react-native';
+import { Pressable, Text, View } from 'react-native';
 
+import { Icon } from '@/components/ui/Icon';
+import { TextField } from '@/components/ui/TextField';
 import {
   DEFAULT_STAR_GLYPH,
   MAX_EFFECT_GLYPHS,
@@ -49,7 +50,7 @@ export function PinGlyphField({ value, onChange }: Props) {
   return (
     <View className="gap-2">
       <View className="flex-row items-center justify-between">
-        <Text className="font-mono text-[10px] uppercase tracking-wider text-text-light/70 dark:text-text-dark/70">
+        <Text className="text-[13px] font-semibold text-ink2-light dark:text-ink2-dark">
           {t('pinStyle.fallingGlyphs')}
         </Text>
         <Text className="text-[11px] text-muted-light dark:text-muted-dark">
@@ -63,15 +64,15 @@ export function PinGlyphField({ value, onChange }: Props) {
             key={`${g}-${i}`}
             onPress={() => removeAt(i)}
             accessibilityLabel={t('pinStyle.removeGlyph', { glyph: g })}
-            className="h-11 flex-row items-center gap-1.5 rounded-2xl border border-border-light bg-elevated-light px-3 dark:border-border-dark dark:bg-elevated-dark"
+            className="h-11 flex-row items-center gap-1.5 rounded-xl bg-elevated-light px-3 dark:bg-elevated-dark"
           >
             <Text style={{ fontSize: 18 }}>{g}</Text>
-            <Ionicons name="close" size={12} color="#8B8880" />
+            <Icon name="close" size={12} tone="muted" />
           </Pressable>
         ))}
 
         {glyphs.length === 0 ? (
-          <View className="h-11 flex-row items-center gap-2 rounded-2xl border border-dashed border-border-light px-3 dark:border-border-dark">
+          <View className="h-11 flex-row items-center gap-2 rounded-xl border border-dashed border-border-light px-3 dark:border-border-dark">
             <Text style={{ fontSize: 16 }}>{DEFAULT_STAR_GLYPH}</Text>
             <Text className="text-[12px] text-muted-light dark:text-muted-dark">
               {t('pinStyle.defaultGlyph')}
@@ -82,8 +83,8 @@ export function PinGlyphField({ value, onChange }: Props) {
 
       {!full ? (
         <View className="flex-row items-center gap-2">
-          <View className="h-11 w-24 justify-center rounded-xl border border-border-light bg-elevated-light px-3 dark:border-border-dark dark:bg-elevated-dark">
-            <TextInput
+          <View className="h-11 w-24 justify-center rounded-xl bg-elevated-light px-3 dark:bg-elevated-dark">
+            <TextField
               value={draft}
               onChangeText={(v) => {
                 // Commit as soon as an emoji lands — this field only
@@ -98,7 +99,6 @@ export function PinGlyphField({ value, onChange }: Props) {
                 setDraft(v.trim() ? draft : '');
               }}
               placeholder="🚀"
-              placeholderTextColor="#8B8880"
               // Same cap as the event emoji field: a family or flag is
               // several UTF-16 units and must not be chopped mid-pair.
               maxLength={16}
@@ -113,7 +113,7 @@ export function PinGlyphField({ value, onChange }: Props) {
                 key={g}
                 onPress={() => add(g)}
                 accessibilityLabel={t('pinStyle.addGlyphNamed', { glyph: g })}
-                className="h-9 w-9 items-center justify-center rounded-xl border border-border-light bg-panel-light dark:border-border-dark dark:bg-panel-dark"
+                className="h-9 w-9 items-center justify-center rounded-xl bg-elevated-light dark:bg-elevated-dark"
               >
                 <Text style={{ fontSize: 16 }}>{g}</Text>
               </Pressable>

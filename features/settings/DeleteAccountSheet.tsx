@@ -1,8 +1,9 @@
-import { Ionicons } from '@expo/vector-icons';
 import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { Modal, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
+import { Modal, Pressable, ScrollView, Text, View } from 'react-native';
 
+import { Icon } from '@/components/ui/Icon';
+import { TextField } from '@/components/ui/TextField';
 import { BottomSheet } from '@/components/ui/BottomSheet';
 import { Input } from '@/components/ui/Input';
 import { PrimaryButton } from '@/components/ui/PrimaryButton';
@@ -110,18 +111,18 @@ export function DeleteAccountSheet({ open, onClose }: Props) {
         <View className="gap-4 pb-2">
           <View className="gap-1">
             <View className="flex-row items-center gap-2">
-              <Ionicons name="trash-outline" size={18} color="#B91C1C" />
-              <Text className="text-lg font-bold text-text-light dark:text-text-dark">
+              <Icon name="trash-outline" size={18} tone="danger" />
+              <Text className="text-[22px] font-bold leading-7 text-text-light dark:text-text-dark">
                 {t('account.deleteTitle')}
               </Text>
             </View>
-            <Text className="text-xs text-muted-light dark:text-muted-dark">
+            <Text className="text-[15px] leading-5 text-ink2-light dark:text-ink2-dark">
               {t('account.deleteIntro')}
             </Text>
           </View>
 
-          <View className="gap-1 rounded-2xl border border-border-light bg-elevated-light p-3.5 dark:border-border-dark dark:bg-elevated-dark">
-            <Text className="font-mono text-[10px] uppercase tracking-wider text-muted-light">
+          <View className="gap-1 rounded-2xl bg-elevated-light p-3.5 dark:bg-elevated-dark">
+            <Text className="text-[13px] font-semibold text-muted-light dark:text-muted-dark">
               {t('account.whatHappens')}
             </Text>
             <Text className="text-[13px] leading-snug text-ink2-light dark:text-ink2-dark">
@@ -129,7 +130,7 @@ export function DeleteAccountSheet({ open, onClose }: Props) {
             </Text>
           </View>
 
-          <Text className="font-mono text-[10px] uppercase tracking-wider text-muted-light">
+          <Text className="text-[13px] font-semibold text-muted-light dark:text-muted-dark">
             {t('account.reasonLabel')}
           </Text>
 
@@ -145,17 +146,17 @@ export function DeleteAccountSheet({ open, onClose }: Props) {
                     className={[
                       'flex-row items-center gap-3 rounded-2xl border px-4 py-3',
                       on
-                        ? 'border-red-400 bg-red-500/5'
-                        : 'border-border-light bg-panel-light dark:border-border-dark dark:bg-panel-dark',
+                        ? 'border-danger-light dark:border-danger-dark bg-danger-light/10 dark:bg-danger-dark/15'
+                        : 'border-transparent bg-elevated-light dark:bg-elevated-dark',
                     ].join(' ')}
                   >
                     <View
                       className={[
                         'h-5 w-5 items-center justify-center rounded-full border',
-                        on ? 'border-red-500 bg-red-500' : 'border-muted-light',
+                        on ? 'border-danger-light dark:border-danger-dark bg-danger-fill' : 'border-muted-light',
                       ].join(' ')}
                     >
-                      {on ? <Ionicons name="checkmark" size={13} color="#fff" /> : null}
+                      {on ? <Icon name="checkmark" size={13} tone="white" /> : null}
                     </View>
                     <Text className="flex-1 text-[15px] text-text-light dark:text-text-dark">
                       {t(REASON_LABEL[key])}
@@ -165,15 +166,14 @@ export function DeleteAccountSheet({ open, onClose }: Props) {
               })}
 
               <View className="mt-2 gap-1.5">
-                <Text className="font-mono text-[10px] uppercase tracking-wider text-muted-light">
+                <Text className="text-[13px] font-semibold text-muted-light dark:text-muted-dark">
                   {t('account.detailsLabel')}
                 </Text>
-                <View className="rounded-2xl border border-border-light bg-elevated-light px-4 py-3 dark:border-border-dark dark:bg-elevated-dark">
-                  <TextInput
+                <View className="rounded-xl border border-border-light bg-panel-light px-4 py-3 dark:border-border-dark dark:bg-panel-dark">
+                  <TextField
                     value={details}
                     onChangeText={setDetails}
                     placeholder={t('account.detailsPlaceholder')}
-                    placeholderTextColor="#8B8880"
                     multiline
                     maxLength={2000}
                     className="min-h-[72px] text-[15px] text-text-light outline-none dark:text-text-dark"
@@ -204,13 +204,13 @@ export function DeleteAccountSheet({ open, onClose }: Props) {
       >
         <Pressable
           onPress={() => (busy ? null : setConfirmOpen(false))}
-          className="flex-1 items-center justify-center bg-black/60 px-6"
+          className="flex-1 items-center justify-center bg-scrim-light dark:bg-scrim-dark px-6"
         >
           <Pressable
             onPress={(e) => e.stopPropagation()}
-            className="w-full max-w-md rounded-3xl bg-surface-light p-6 dark:bg-surface-dark"
+            className="w-full max-w-md rounded-3xl bg-panel-light p-6 dark:bg-panel-dark"
           >
-            <Text className="text-lg font-semibold text-text-light dark:text-text-dark">
+            <Text className="text-[17px] font-semibold text-text-light dark:text-text-dark">
               {t('account.confirmTitle')}
             </Text>
             <Text className="mt-2 text-sm text-muted-light dark:text-muted-dark">
@@ -233,10 +233,10 @@ export function DeleteAccountSheet({ open, onClose }: Props) {
                 error={error ?? undefined}
                 rightAdornment={
                   <Pressable onPress={() => setShowPassword((v) => !v)} hitSlop={6}>
-                    <Ionicons
+                    <Icon
                       name={showPassword ? 'eye-off-outline' : 'eye-outline'}
                       size={16}
-                      color="#8B8880"
+                      tone="muted"
                     />
                   </Pressable>
                 }

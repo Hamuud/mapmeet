@@ -1,6 +1,7 @@
-import { Ionicons } from '@expo/vector-icons';
 import { FlatList, Pressable, Text, View } from 'react-native';
 
+import { IconButton } from '@/components/ui/IconButton';
+import { Icon } from '@/components/ui/Icon';
 import { Avatar } from '@/components/ui/Avatar';
 import { BottomSheet } from '@/components/ui/BottomSheet';
 import { VerifiedBadge } from '@/components/ui/VerifiedBadge';
@@ -46,17 +47,10 @@ export function AttendeesSheet({
     <BottomSheet open={open} onClose={onClose} heightPct={0.8} autoHeight>
       <View className="gap-3">
         <View className="flex-row items-center justify-between">
-          <Text className="font-display text-2xl text-text-light dark:text-text-dark">
+          <Text className="text-[22px] font-bold leading-7 text-text-light dark:text-text-dark">
             {t('attendees.title', { count: total })}
           </Text>
-          <Pressable
-            onPress={onClose}
-            hitSlop={8}
-            accessibilityLabel={t('common.close')}
-            className="h-8 w-8 items-center justify-center rounded-full bg-elevated-light dark:bg-elevated-dark"
-          >
-            <Ionicons name="close" size={16} color="#8B8880" />
-          </Pressable>
+          <IconButton icon="close" onPress={onClose} accessibilityLabel={t('common.close')} />
         </View>
 
         <FlatList
@@ -85,8 +79,8 @@ export function AttendeesSheet({
                   </Text>
                   <VerifiedBadge role={item.role} size={14} />
                   {item.is_friend ? (
-                    <View className="rounded-full bg-brand-500/10 px-2 py-0.5">
-                      <Text className="text-[10px] font-semibold text-brand-500">
+                    <View className="rounded-full bg-brand-500/10 dark:bg-brand-300/20 px-2 py-0.5">
+                      <Text className="text-[11px] font-semibold text-brand-500 dark:text-brand-300">
                         {t('attendees.friend')}
                       </Text>
                     </View>
@@ -99,7 +93,7 @@ export function AttendeesSheet({
                   @{item.username}
                 </Text>
               </View>
-              <Ionicons name="chevron-forward" size={14} color="#8B8880" />
+              <Icon name="chevron-forward" size={14} tone="muted" />
             </Pressable>
           )}
           ListEmptyComponent={
@@ -113,7 +107,7 @@ export function AttendeesSheet({
             numbers quietly disagree — "12 going" over eight faces looks
             like a bug until you know it isn't. */}
         {hidden > 0 ? (
-          <Text className="border-t border-border-light pt-2.5 text-xs text-muted-light dark:border-border-dark dark:text-muted-dark">
+          <Text className="text-[13px] text-muted-light dark:text-muted-dark">
             {t('attendees.hidden', { count: hidden })}
           </Text>
         ) : null}

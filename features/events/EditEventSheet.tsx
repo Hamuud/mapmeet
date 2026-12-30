@@ -1,4 +1,3 @@
-import { Ionicons } from '@expo/vector-icons';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useEffect } from 'react';
 import { Controller, useForm } from 'react-hook-form';
@@ -7,22 +6,21 @@ import {
   Platform,
   Pressable,
   ScrollView,
-  Switch,
   Text,
   View,
 } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useT, useTMaybe } from '@/i18n';
 import { EmojiPicker } from '@/components/events/EmojiPicker';
 import { PinStyleField } from '@/components/events/PinStyleField';
 import { TagsField } from '@/components/events/TagsField';
+import { Icon } from '@/components/ui/Icon';
+import { Toggle } from '@/components/ui/Toggle';
 import { BottomSheet } from '@/components/ui/BottomSheet';
 import { DateTimeField } from '@/components/ui/DateTimeField';
 import { Input } from '@/components/ui/Input';
 import { PrimaryButton } from '@/components/ui/PrimaryButton';
 import { useToast } from '@/components/ui/Toast';
-import { useIconColor } from '@/hooks/useIconColor';
 import { MapMarker } from '@/components/map/MapMarker';
 import { resolveColorValue } from '@/features/events/pinStyle';
 import { eventsService } from '@/services/events.service';
@@ -44,8 +42,6 @@ export function EditEventSheet({ event, open, onClose }: Props) {
   const scrollLocked = useScrollLockStore((s) => s.locked);
   const te = useTMaybe();
   const toast = useToast();
-  const insets = useSafeAreaInsets();
-  const iconColor = useIconColor();
   const patchEvent = useEventsStore((s) => s.patchEvent);
   const role = useModerationStore((s) => s.role);
   const canStyle = canStylePin(role);
@@ -136,19 +132,18 @@ export function EditEventSheet({ event, open, onClose }: Props) {
         className="flex-1"
       >
         <View
-          className="flex-row items-center justify-between border-b border-border-light pb-3 dark:border-border-dark"
-          style={{ paddingTop: insets.top }}
+          className="flex-row items-center justify-between pb-3"
         >
-          <Text className="text-2xl font-bold text-text-light dark:text-text-dark">
+          <Text className="text-[22px] font-bold leading-7 text-text-light dark:text-text-dark">
             {t('editEvent.title')}
           </Text>
           <Pressable
             onPress={onClose}
             accessibilityLabel={t('common.close')}
             hitSlop={10}
-            className="h-9 w-9 items-center justify-center rounded-full bg-elevated-light dark:bg-elevated-dark"
+            className="h-11 w-11 items-center justify-center rounded-full bg-elevated-light dark:bg-elevated-dark"
           >
-            <Ionicons name="close" size={18} color={iconColor} />
+            <Icon name="close" size={20} />
           </Pressable>
         </View>
 
@@ -176,7 +171,7 @@ export function EditEventSheet({ event, open, onClose }: Props) {
           />
 
           <View>
-            <Text className="mb-2 text-sm font-medium text-text-light dark:text-text-dark">
+            <Text className="mb-1.5 text-[13px] font-semibold text-ink2-light dark:text-ink2-dark">
               {t('createEvent.emoji')}
             </Text>
             <EmojiPicker value={emoji} onChange={(v) => setValue('emoji', v)} />
@@ -209,9 +204,9 @@ export function EditEventSheet({ event, open, onClose }: Props) {
               never change it. Hidden entirely for anyone unentitled, and
               the DB preserves the stored values if premium has lapsed. */}
           {canStyle ? (
-            <View className="gap-3 rounded-2xl border border-border-light bg-elevated-light p-4 dark:border-border-dark dark:bg-elevated-dark">
+            <View className="gap-3 rounded-2xl bg-elevated-light p-4 dark:bg-elevated-dark">
               <View className="flex-row items-center gap-2">
-                <Ionicons name="sparkles" size={14} color="#D98C00" />
+                <Icon name="sparkles" size={14} tone="warning" />
                 <Text className="text-sm font-semibold text-text-light dark:text-text-dark">
                   {t('pinStyle.title')}
                 </Text>
@@ -293,19 +288,18 @@ export function EditEventSheet({ event, open, onClose }: Props) {
             )}
           />
 
-          <View className="flex-row items-center justify-between rounded-2xl border border-border-light bg-elevated-light p-4 dark:border-border-dark dark:bg-elevated-dark">
+          <View className="flex-row items-center justify-between rounded-2xl bg-elevated-light p-4 dark:bg-elevated-dark">
             <View className="flex-1 pr-4">
               <Text className="text-sm font-semibold text-text-light dark:text-text-dark">
                 {t('createEvent.privateEvent')}
               </Text>
-              <Text className="mt-1 text-xs text-muted-light dark:text-muted-dark">
+              <Text className="text-[15px] leading-5 text-ink2-light dark:text-ink2-dark">
                 {t('createEvent.privateHint')}
               </Text>
             </View>
-            <Switch
+            <Toggle
               value={visibility === 'private'}
               onValueChange={(v) => setValue('visibility', v ? 'private' : 'public')}
-              trackColor={{ true: '#3757FF' }}
             />
           </View>
 

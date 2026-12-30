@@ -1,9 +1,9 @@
-import { Ionicons } from '@expo/vector-icons';
 import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { Pressable, ScrollView, Text, View } from 'react-native';
 
 import { useT } from '@/i18n';
+import { Icon } from '@/components/ui/Icon';
 import { Avatar } from '@/components/ui/Avatar';
 import { BottomSheet } from '@/components/ui/BottomSheet';
 import { ConfirmationDialog } from '@/components/ui/ConfirmationDialog';
@@ -58,7 +58,7 @@ export function MembersSheet({ event, open, viewerId, onClose }: Props) {
     try {
       await messagesService.removeParticipant(event.id, target.id);
       setMembers((prev) => prev.filter((m) => m.id !== target.id));
-      toast.show(`${target.display_name} removed.`, 'success');
+      toast.show(t('members.removed', { name: target.display_name }), 'success');
     } catch (e) {
       toast.show(e instanceof Error ? e.message : t('room.couldNotRemove'), 'error');
     }
@@ -96,10 +96,10 @@ export function MembersSheet({ event, open, viewerId, onClose }: Props) {
                         {m.display_name}
                       </Text>
                       {memberIsHost ? (
-                        <Ionicons name="star" size={11} color="#FE5800" />
+                        <Icon name="star" size={12} tone="brand" />
                       ) : null}
                     </View>
-                    <Text className="text-xs text-muted-light" numberOfLines={1}>
+                    <Text className="text-xs text-muted-light dark:text-muted-dark" numberOfLines={1}>
                       @{m.username}
                     </Text>
                   </View>
@@ -107,9 +107,9 @@ export function MembersSheet({ event, open, viewerId, onClose }: Props) {
                 {isHost && !memberIsHost ? (
                   <Pressable
                     onPress={() => setPendingRemove(m)}
-                    className="rounded-full border border-red-300 px-3 py-1.5"
+                    className="rounded-full border border-danger-light dark:border-danger-dark px-3 py-1.5"
                   >
-                    <Text className="text-xs font-semibold text-red-600">Remove</Text>
+                    <Text className="text-xs font-semibold text-danger-light dark:text-danger-dark">{t('common.remove')}</Text>
                   </Pressable>
                 ) : null}
               </View>

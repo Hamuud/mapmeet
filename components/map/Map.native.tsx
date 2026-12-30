@@ -24,6 +24,7 @@ import { useCluster } from './useCluster';
 import type { MapProps, MapRef, MapStyle } from './Map.types';
 import { isAnimatedEffect, resolvePinStyle } from '@/features/events/pinStyle';
 import { useT } from '@/i18n';
+import { useTabBarInset } from '@/components/ui/FloatingTabBar';
 import type { EventWithCreator, LatLng } from '@/types';
 
 const DEFAULT_DELTA = { latitudeDelta: 0.05, longitudeDelta: 0.05 };
@@ -59,6 +60,7 @@ export const Map = forwardRef<MapRef, MapProps>(function Map(
 ) {
   const t = useT();
   const mapRef = useRef<MapView | null>(null);
+  const bottomInset = useTabBarInset();
   const [region, setRegion] = useState<Region>({
     ...initialCenter,
     ...DEFAULT_DELTA,
@@ -123,6 +125,10 @@ export const Map = forwardRef<MapRef, MapProps>(function Map(
       showsMyLocationButton={false}
       showsCompass={false}
       toolbarEnabled={false}
+      // Keeps the provider's logo and legal link clear of the floating
+      // tab bar, which the map now runs under.
+      mapPadding={{ top: 0, right: 0, bottom: bottomInset, left: 0 }}
+      legalLabelInsets={{ top: 0, right: 0, bottom: bottomInset, left: 16 }}
       onRegionChangeComplete={handleRegionChangeComplete}
       onLongPress={(e: LongPressEvent) => {
         const { latitude, longitude } = e.nativeEvent.coordinate;
@@ -322,7 +328,7 @@ function ClusterBubble({
           className="absolute -right-1 -top-1 items-center justify-center rounded-full bg-text-light dark:bg-text-dark"
           style={{ height: 20, minWidth: 20, paddingHorizontal: 4 }}
         >
-          <Text className="text-[10px] font-bold text-surface-light dark:text-surface-dark">
+          <Text className="text-[11px] font-bold text-surface-light dark:text-surface-dark">
             {count}
           </Text>
         </View>

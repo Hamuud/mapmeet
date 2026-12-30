@@ -24,17 +24,17 @@ export function PollResultsSheet({ open, onClose, poll, details }: Props) {
     <BottomSheet open={open} onClose={onClose} heightPct={0.8} autoHeight>
       <View className="gap-3 pb-2">
         <View className="gap-0.5">
-          <Text className="text-lg font-bold text-text-light dark:text-text-dark" numberOfLines={2}>
+          <Text className="text-[22px] font-bold leading-7 text-text-light dark:text-text-dark" numberOfLines={2}>
             {poll?.question ?? t('poll.results')}
           </Text>
-          <Text className="text-xs text-muted-light">
-            {total} {total === 1 ? 'vote' : 'votes'}
+          <Text className="text-xs text-muted-light dark:text-muted-dark">
+            {t('poll.votes', { count: total })}
           </Text>
         </View>
 
         {poll?.anonymous ? (
-          <View className="rounded-2xl border border-border-light bg-panel-light p-4 dark:border-border-dark dark:bg-panel-dark">
-            <Text className="text-sm text-muted-light">
+          <View className="rounded-2xl bg-elevated-light p-4 dark:bg-elevated-dark">
+            <Text className="text-sm text-muted-light dark:text-muted-dark">
               {t('poll.anonymousNote')}
             </Text>
           </View>
@@ -54,9 +54,15 @@ export function PollResultsSheet({ open, onClose, poll, details }: Props) {
                       >
                         {opt.text}
                       </Text>
-                      <Text className="text-[13px] font-semibold text-muted-light">
+                      <Text className="text-[13px] font-semibold text-muted-light dark:text-muted-dark">
                         {votes} · {pct}%
                       </Text>
+                    </View>
+                    <View className="h-1.5 overflow-hidden rounded-full bg-elevated-light dark:bg-elevated-dark">
+                      <View
+                        className="h-full rounded-full bg-brand-500 dark:bg-brand-450"
+                        style={{ width: `${pct}%` }}
+                      />
                     </View>
                     {voters.length > 0 ? (
                       <View className="gap-1.5">
@@ -83,7 +89,7 @@ export function PollResultsSheet({ open, onClose, poll, details }: Props) {
                         ))}
                       </View>
                     ) : (
-                      <Text className="text-xs text-muted-light">No votes yet</Text>
+                      <Text className="text-xs text-muted-light dark:text-muted-dark">{t('poll.noVotes')}</Text>
                     )}
                   </View>
                 );

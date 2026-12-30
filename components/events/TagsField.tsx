@@ -1,9 +1,10 @@
-import { Ionicons } from '@expo/vector-icons';
 import { useState } from 'react';
-import { Pressable, Text, TextInput, View } from 'react-native';
+import { Pressable, Text, View } from 'react-native';
 
 import { useT } from '@/i18n';
 
+import { Icon } from '@/components/ui/Icon';
+import { TextField } from '@/components/ui/TextField';
 import { useToast } from '@/components/ui/Toast';
 import { appendTag, normalizeTag } from '@/utils/tags';
 
@@ -62,39 +63,39 @@ export function TagsField({ value, onChange, error }: Props) {
   return (
     <View className="w-full">
       <View className="mb-1.5 flex-row items-center justify-between">
-        <Text className="text-sm font-medium text-text-light dark:text-text-dark">
+        <Text className="text-[13px] font-semibold text-ink2-light dark:text-ink2-dark">
           {t('tags.label')}
         </Text>
         <Text className="text-[11px] text-muted-light dark:text-muted-dark">
-          {value.length}/5 · at least one
+          {t('tags.count', { n: value.length })}
         </Text>
       </View>
 
       <View
         className={[
-          'flex-row flex-wrap items-center gap-2 rounded-2xl border px-3 py-2',
-          'bg-elevated-light dark:bg-elevated-dark',
-          error ? 'border-red-500' : 'border-border-light dark:border-border-dark',
+          'min-h-[48px] flex-row flex-wrap items-center gap-2 rounded-xl border px-4 py-2',
+          'bg-panel-light dark:bg-panel-dark',
+          error ? 'border-danger-light dark:border-danger-dark' : 'border-border-light dark:border-border-dark',
         ].join(' ')}
       >
         {value.map((tag) => (
           <View
             key={tag}
-            className="flex-row items-center gap-1 rounded-full bg-brand-500/15 px-2.5 py-1"
+            className="flex-row items-center gap-1 rounded-full bg-brand-500/10 dark:bg-brand-300/20 px-2.5 py-1"
           >
-            <Text className="text-xs font-semibold text-brand-500">#{tag}</Text>
+            <Text className="text-xs font-semibold text-brand-500 dark:text-brand-300">#{tag}</Text>
             <Pressable
               onPress={() => remove(tag)}
               accessibilityLabel={t('tags.remove', { tag })}
               hitSlop={6}
             >
-              <Ionicons name="close" size={12} color="#3757FF" />
+              <Icon name="close" size={12} tone="brand" />
             </Pressable>
           </View>
         ))}
 
         {!atMax ? (
-          <TextInput
+          <TextField
             value={draft}
             onChangeText={(t) => {
               // Commit as soon as the user types a separator so they can
@@ -109,16 +110,15 @@ export function TagsField({ value, onChange, error }: Props) {
               }
             }}
             placeholder={value.length === 0 ? t('tags.placeholderEmpty') : t('tags.placeholderMore')}
-            placeholderTextColor="#8B8880"
             autoCapitalize="none"
             autoCorrect={false}
-            className="min-w-[80px] flex-1 text-sm text-text-light outline-none dark:text-text-dark"
+            className="min-w-[80px] flex-1 text-[15px] text-text-light outline-none dark:text-text-dark"
           />
         ) : null}
       </View>
 
       {error ? (
-        <Text className="mt-1.5 text-xs text-red-500">{error}</Text>
+        <Text className="mt-1.5 text-xs text-danger-light dark:text-danger-dark">{error}</Text>
       ) : (
         <Text className="mt-1.5 text-[11px] text-muted-light dark:text-muted-dark">
           {t('tags.hint')}

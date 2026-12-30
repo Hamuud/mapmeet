@@ -41,7 +41,7 @@ export function PinStyleField({
       <PinColorField value={color} onChange={onColorChange} freeform={freeform} />
 
       <View className="gap-2">
-        <Text className="font-mono text-[10px] uppercase tracking-wider text-text-light/70 dark:text-text-dark/70">
+        <Text className="text-[13px] font-semibold text-ink2-light dark:text-ink2-dark">
           {t('pinStyle.effect')}
         </Text>
         <View className="flex-row flex-wrap gap-2">
@@ -55,13 +55,13 @@ export function PinStyleField({
                   'rounded-xl border px-3.5 py-2.5',
                   on
                     ? 'border-accent-400 bg-accent-400/10'
-                    : 'border-border-light bg-elevated-light dark:border-border-dark dark:bg-elevated-dark',
+                    : 'border-transparent bg-elevated-light dark:bg-elevated-dark',
                 ].join(' ')}
               >
                 <Text
                   className={[
                     'text-[13px] font-semibold',
-                    on ? 'text-accent-500' : 'text-text-light dark:text-text-dark',
+                    on ? 'text-brand-500 dark:text-brand-300' : 'text-text-light dark:text-text-dark',
                   ].join(' ')}
                 >
                   {t(e.labelKey)}

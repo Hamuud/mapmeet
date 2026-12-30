@@ -1,8 +1,8 @@
-import { Ionicons } from '@expo/vector-icons';
 import { useEffect, useState } from 'react';
 import { Linking, Platform, Pressable, ScrollView, Share, Text, View } from 'react-native';
 
 import { useT } from '@/i18n';
+import { Icon, type IconName } from '@/components/ui/Icon';
 import { Avatar } from '@/components/ui/Avatar';
 import { BottomSheet } from '@/components/ui/BottomSheet';
 import { PrimaryButton } from '@/components/ui/PrimaryButton';
@@ -94,7 +94,7 @@ export function ShareSheet({
   const channels: {
     key: string;
     label: string;
-    icon: keyof typeof Ionicons.glyphMap;
+    icon: IconName;
     bg: string;
     href: (u: string) => string;
   }[] = [
@@ -161,10 +161,10 @@ export function ShareSheet({
     <BottomSheet open={open} onClose={onClose} autoHeight>
       <View className="gap-4 pb-2">
         <View className="gap-0.5">
-          <Text className="text-lg font-bold text-text-light dark:text-text-dark">
+          <Text className="text-[22px] font-bold leading-7 text-text-light dark:text-text-dark">
             {t('share.title')}
           </Text>
-          <Text className="text-xs text-muted-light">
+          <Text className="mt-1 text-[15px] leading-5 text-ink2-light dark:text-ink2-dark">
             {t('share.hint')}
           </Text>
         </View>
@@ -173,7 +173,7 @@ export function ShareSheet({
             invite straight into their DMs. */}
         {onSendToFriend && friends.length > 0 ? (
           <View className="gap-2">
-            <Text className="font-mono text-[10px] uppercase tracking-wider text-muted-light">
+            <Text className="text-[13px] font-semibold text-muted-light dark:text-muted-dark">
               {t('share.sendToFriend')}
             </Text>
             <ScrollView horizontal showsHorizontalScrollIndicator={false}>
@@ -197,12 +197,12 @@ export function ShareSheet({
                           size="lg"
                         />
                         {sent ? (
-                          <View className="absolute -bottom-0.5 -right-0.5 h-6 w-6 items-center justify-center rounded-full border-2 border-panel-light bg-green-500 dark:border-panel-dark">
-                            <Ionicons name="checkmark" size={13} color="#fff" />
+                          <View className="absolute -bottom-0.5 -right-0.5 h-6 w-6 items-center justify-center rounded-full border-2 border-panel-light bg-success-light dark:border-panel-dark">
+                            <Icon name="checkmark" size={13} tone="white" />
                           </View>
                         ) : sending ? (
                           <View className="absolute -bottom-0.5 -right-0.5 h-6 w-6 items-center justify-center rounded-full border-2 border-panel-light bg-brand-500 dark:border-panel-dark">
-                            <Ionicons name="ellipsis-horizontal" size={13} color="#fff" />
+                            <Icon name="ellipsis-horizontal" size={13} tone="white" />
                           </View>
                         ) : null}
                       </View>
@@ -210,7 +210,7 @@ export function ShareSheet({
                         className={[
                           'text-center text-[11px]',
                           sent
-                            ? 'font-semibold text-green-600'
+                            ? 'font-semibold text-success-light dark:text-success-dark'
                             : 'text-text-light dark:text-text-dark',
                         ].join(' ')}
                         numberOfLines={1}
@@ -244,7 +244,7 @@ export function ShareSheet({
                 className="h-14 w-14 items-center justify-center rounded-full"
                 style={{ backgroundColor: c.bg }}
               >
-                <Ionicons name={c.icon} size={26} color="#fff" />
+                <Icon name={c.icon} size={26} tone="white" />
               </View>
               <Text className="text-xs font-medium text-text-light dark:text-text-dark">
                 {c.label}
@@ -259,7 +259,7 @@ export function ShareSheet({
             label={url ? t('share.copyLink') : t('share.creatingLink')}
             variant="secondary"
             loading={!url}
-            leftIcon={<Ionicons name="copy-outline" size={15} color="#4B5FE0" />}
+            leftIcon={<Icon name="copy-outline" size={15} tone="brand" />}
             onPress={handleCopy}
             fullWidth
           />
@@ -267,7 +267,7 @@ export function ShareSheet({
             label={t('share.moreOptions')}
             variant="ghost"
             disabled={!url}
-            leftIcon={<Ionicons name="ellipsis-horizontal" size={15} color="#8B8880" />}
+            leftIcon={<Icon name="ellipsis-horizontal" size={15} tone="muted" />}
             onPress={handleMore}
             fullWidth
           />

@@ -1,4 +1,3 @@
-import { Ionicons } from '@expo/vector-icons';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
@@ -20,6 +19,9 @@ import { TypingIndicator } from '@/components/chat/TypingIndicator';
 import { UnreadDivider } from '@/components/chat/UnreadDivider';
 import { MessageSearchSheet } from '@/features/chat/MessageSearchSheet';
 import { useRoomExtras } from '@/hooks/useRoomExtras';
+import { RoomHeader, useRoomHeaderHeight } from '@/components/chat/RoomHeader';
+import { ScreenColumn } from '@/components/ui/ScreenColumn';
+import { Icon } from '@/components/ui/Icon';
 import { Avatar } from '@/components/ui/Avatar';
 import { BottomSheet } from '@/components/ui/BottomSheet';
 import { ConfirmationDialog } from '@/components/ui/ConfirmationDialog';
@@ -31,7 +33,6 @@ import { PollComposerSheet } from '@/features/chat/PollComposerSheet';
 import { PollResultsSheet } from '@/features/chat/PollResultsSheet';
 import { useVoiceRecorder } from '@/features/chat/useVoiceRecorder';
 import { useAuth } from '@/hooks/useAuth';
-import { useIconColor } from '@/hooks/useIconColor';
 import { dmsService } from '@/services/dms.service';
 import { friendshipsService, type FriendshipState } from '@/services/friendships.service';
 import { pollsService } from '@/services/polls.service';
@@ -53,7 +54,6 @@ export default function DmRoomScreen() {
   const { username: handleParam } = useLocalSearchParams<{ username: string }>();
   const handle = (handleParam ?? '').trim();
   const toast = useToast();
-  const iconColor = useIconColor();
   const insets = useSafeAreaInsets();
   const { session, profile } = useAuth();
   const viewerId = session?.user.id ?? null;
@@ -315,6 +315,7 @@ export default function DmRoomScreen() {
     }
   }, [other, dmId, refetch, toast]);
 
+  const [headerHeight, setHeaderHeight] = useRoomHeaderHeight();
   const extras = useRoomExtras({
     scope: 'dm',
     targetId: dmId,
@@ -334,218 +335,188 @@ export default function DmRoomScreen() {
 
   return (
     <SafeAreaView className="flex-1 bg-surface-light dark:bg-surface-dark" edges={['top']}>
-      {/* Header */}
-      <View className="flex-row items-center gap-2.5 border-b border-border-light px-3 py-2 dark:border-border-dark">
-        <Pressable
-          onPress={() => goBack('/(tabs)/chat')}
-          accessibilityLabel={t('common.back')}
-          hitSlop={10}
-          className="h-9 w-9 items-center justify-center rounded-full bg-elevated-light dark:bg-elevated-dark"
+      <ScreenColumn>
+        {/* Header */}
+        <KeyboardAvoidingView
+          behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+          className="flex-1"
         >
-          <Ionicons name="chevron-back" size={18} color={iconColor} />
-        </Pressable>
-        <Pressable
-          onPress={() =>
-            router.navigate({ pathname: '/user/[username]', params: { username: other.username } })
-          }
-          className="flex-1 flex-row items-center gap-2.5 active:opacity-80"
-        >
-          <Avatar
-            name={other.display_name}
-            uri={block.theyBlocked ? null : other.avatar_url}
-            size="sm"
-          />
-          <View className="flex-1">
-            <View className="flex-row items-center gap-1">
-              <Text
-                className="shrink text-[15px] font-bold text-text-light dark:text-text-dark"
-                numberOfLines={1}
-              >
-                {other.display_name}
-              </Text>
-              <VerifiedBadge role={other.role} size={13} />
-            </View>
-            <Text
-              className={[
-                'text-xs',
-                !block.theyBlocked && isOnline(other.last_seen_at, now)
-                  ? 'font-semibold text-green-500'
-                  : 'text-muted-light',
-              ].join(' ')}
-              numberOfLines={1}
-            >
-              {block.theyBlocked
-                ? t('presence.longAgo')
-                : formatLastSeen(other.last_seen_at, now)}
-            </Text>
-          </View>
-        </Pressable>
-        <Pressable
-          onPress={() => setSearchOpen(true)}
-          accessibilityLabel={t('room.search')}
-          hitSlop={8}
-          className="h-9 w-9 items-center justify-center rounded-full bg-elevated-light dark:bg-elevated-dark"
-        >
-          <Ionicons name="search" size={16} color={iconColor} />
-        </Pressable>
-
-        <Pressable
-          onPress={() => {
-            void extras
-              .toggleMute()
-              .then((next) =>
-                toast.show(t(next ? 'chat.mutedToast' : 'chat.unmutedToast'), 'success'),
-              )
-              .catch(() => toast.show(t('chat.muteFailed'), 'error'));
-          }}
-          accessibilityLabel={t(extras.muted ? 'chat.unmute' : 'chat.mute')}
-          hitSlop={8}
-          className="h-9 w-9 items-center justify-center rounded-full bg-elevated-light dark:bg-elevated-dark"
-        >
-          <Ionicons
-            name={extras.muted ? 'notifications-off' : 'notifications-outline'}
-            size={16}
-            color={extras.muted ? '#FE5800' : iconColor}
-          />
-        </Pressable>
-
-        {friendship !== 'friends' && !block.iBlocked && !block.theyBlocked ? (
-          <Pressable
-            onPress={handleAddFriend}
-            className="rounded-full bg-brand-500 px-3 py-1.5"
-            accessibilityLabel={friendship === 'incoming' ? t('dm.acceptRequest') : t('dm.sendRequest')}
-          >
-            <Text className="text-xs font-semibold text-white">
-              {friendship === 'incoming'
-                ? t('dm.accept')
-                : friendship === 'outgoing'
-                  ? t('dm.requested')
-                  : t('dm.addFriend')}
-            </Text>
-          </Pressable>
-        ) : null}
-        <Pressable
-          onPress={() => setMenuOpen(true)}
-          accessibilityLabel={t('dm.moreOptions')}
-          hitSlop={10}
-          className="h-9 w-9 items-center justify-center rounded-full bg-elevated-light dark:bg-elevated-dark"
-        >
-          <Ionicons name="ellipsis-vertical" size={17} color={iconColor} />
-        </Pressable>
-      </View>
-
-      <KeyboardAvoidingView
-        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-        className="flex-1"
-      >
-        <FlatList
-          ref={listRef}
-          data={visible}
-          keyExtractor={(m) => m.id}
-          inverted
-          showsVerticalScrollIndicator={false}
-          onScroll={extras.onScroll}
-          scrollEventThrottle={64}
-          onViewableItemsChanged={extras.onViewableItemsChanged}
-          viewabilityConfig={extras.viewabilityConfig}
-          ListHeaderComponent={<TypingIndicator names={extras.typerNames} />}
-          contentContainerStyle={{ paddingVertical: 12 }}
-          renderItem={({ item }) => {
-            return (
-              <View>
-                {item.id === extras.firstUnreadId ? (
-                  <UnreadDivider count={extras.unreadCount} />
-                ) : null}
-                <MessageBubble
-                  message={item}
-                  isOwn={item.sender_id === viewerId}
-                  repliedTo={item.reply_to ? (byId.get(item.reply_to) ?? null) : null}
-                  viewerId={viewerId}
-                  favoriteReaction={favoriteReaction}
-                  pollDetails={pollDetails.get(item.id) ?? null}
-                  onLongPress={(m) => setActionTarget(m)}
-                  onContextMenu={(m) => setActionTarget(m)}
-                  onReply={(m) => setReplyingTo(m)}
-                  onToggleReaction={handleToggleReaction}
-                  onVotePoll={handleVotePoll}
-                  onViewResults={(m) => setResultsTarget(m)}
+          <FlatList
+            ref={listRef}
+            data={visible}
+            keyExtractor={(m) => m.id}
+            inverted
+            showsVerticalScrollIndicator={false}
+            onScroll={extras.onScroll}
+            scrollEventThrottle={64}
+            onViewableItemsChanged={extras.onViewableItemsChanged}
+            viewabilityConfig={extras.viewabilityConfig}
+            ListHeaderComponent={<TypingIndicator names={extras.typerNames} />}
+            // Inverted: the bottom padding is what clears the header.
+            contentContainerStyle={{ paddingTop: 8, paddingBottom: headerHeight + 8 }}
+            renderItem={({ item }) => {
+              return (
+                <View>
+                  {item.id === extras.firstUnreadId ? (
+                    <UnreadDivider count={extras.unreadCount} />
+                  ) : null}
+                  <MessageBubble
+                    message={item}
+                    isOwn={item.sender_id === viewerId}
+                    repliedTo={item.reply_to ? (byId.get(item.reply_to) ?? null) : null}
+                    viewerId={viewerId}
+                    favoriteReaction={favoriteReaction}
+                    pollDetails={pollDetails.get(item.id) ?? null}
+                    onLongPress={(m) => setActionTarget(m)}
+                    onContextMenu={(m) => setActionTarget(m)}
+                    onReply={(m) => setReplyingTo(m)}
+                    onToggleReaction={handleToggleReaction}
+                    onVotePoll={handleVotePoll}
+                    onViewResults={(m) => setResultsTarget(m)}
+                  />
+                </View>
+              );
+            }}
+            ListEmptyComponent={
+              <View className="flex-1" style={{ transform: [{ scaleY: -1 }] }}>
+                <EmptyState
+                  emoji="👋"
+                  title={t('room.sayHi')}
+                  description={
+                    friendship === 'friends'
+                      ? t('dm.friendsHint')
+                      : t('dm.notFriendsHint')
+                  }
                 />
               </View>
-            );
-          }}
-          ListEmptyComponent={
-            <View style={{ transform: [{ scaleY: -1 }] }}>
-              <EmptyState
-                emoji="👋"
-                title={t('room.sayHi')}
-                description={
-                  friendship === 'friends'
-                    ? "You're friends — chat away."
-                    : "You aren't friends yet — you can send one message. Adding each other as friends unlocks the rest."
+            }
+          />
+
+          <FloatingDate iso={extras.dateIso} visible={extras.dateVisible} top={headerHeight + 4} />
+
+          <JumpToLatest
+            visible={extras.showJump}
+            count={extras.missedCount}
+            onPress={extras.jumpToLatest}
+            bottom={insets.bottom + 70}
+          />
+
+          {friendship !== 'friends' && !nonFriendBlocked && !block.iBlocked && !block.theyBlocked ? (
+            <View className="flex-row items-center gap-3 px-5 py-2">
+              <Text className="flex-1 text-[13px] leading-[18px] text-ink2-light dark:text-ink2-dark">
+                {t('dm.addHint')}
+              </Text>
+              <PrimaryButton
+                label={
+                  friendship === 'incoming'
+                    ? t('dm.accept')
+                    : friendship === 'outgoing'
+                      ? t('dm.requested')
+                      : t('dm.addFriend')
                 }
+                accessibilityLabel={
+                  friendship === 'incoming' ? t('dm.acceptRequest') : t('dm.sendRequest')
+                }
+                variant="secondary"
+                size="sm"
+                onPress={handleAddFriend}
               />
             </View>
-          }
-        />
+          ) : null}
 
-        <FloatingDate iso={extras.dateIso} visible={extras.dateVisible} top={8} />
-
-        <JumpToLatest
-          visible={extras.showJump}
-          count={extras.missedCount}
-          onPress={extras.jumpToLatest}
-          bottom={insets.bottom + 70}
-        />
-
-        <View style={{ paddingBottom: insets.bottom }}>
-          {block.iBlocked ? (
-            // I blocked them — Telegram-style Unblock bar in place of the
-            // composer. Unblocking restores messaging.
-            <Pressable
-              onPress={handleUnblock}
-              className="flex-row items-center justify-center gap-2 border-t border-border-light bg-panel-light py-4 dark:border-border-dark dark:bg-panel-dark active:opacity-70"
-            >
-              <Ionicons name="lock-open-outline" size={16} color="#B91C1C" />
-              <Text className="text-[15px] font-bold uppercase tracking-wide text-red-600">
-                {t('dm.unblock')}
-              </Text>
-            </Pressable>
-          ) : block.theyBlocked ? (
-            <View className="flex-row items-center justify-center gap-2 border-t border-border-light bg-panel-light py-4 dark:border-border-dark dark:bg-panel-dark">
-              <Ionicons name="ban" size={14} color="#8B8880" />
-              <Text className="text-xs text-muted-light">
-                {t('dm.cannotMessage')}
-              </Text>
-            </View>
-          ) : nonFriendBlocked ? (
-            <View className="flex-row items-center gap-2 border-t border-border-light bg-panel-light px-4 py-3 dark:border-border-dark dark:bg-panel-dark">
-              <Ionicons name="lock-closed" size={14} color="#8B8880" />
-              <Text className="flex-1 text-xs text-muted-light">
-                Add {other.display_name} as a friend to send more messages.
-              </Text>
-              <Pressable onPress={handleAddFriend} className="rounded-full bg-brand-500 px-3 py-1.5">
-                <Text className="text-xs font-semibold text-white">
-                  {friendship === 'incoming' ? t('dm.accept') : t('dm.addFriend')}
+          <View style={{ paddingBottom: insets.bottom }}>
+            {block.iBlocked ? (
+              // I blocked them — Telegram-style Unblock bar in place of the
+              // composer. Unblocking restores messaging.
+              <Pressable
+                onPress={handleUnblock}
+                className="flex-row items-center justify-center gap-2 py-4 active:opacity-70"
+              >
+                <Icon name="lock-open-outline" size={16} tone="danger" />
+                <Text className="text-[15px] font-semibold text-danger-light dark:text-danger-dark">
+                  {t('dm.unblock')}
                 </Text>
               </Pressable>
-            </View>
-          ) : (
-            <MessageInput
-              onTyping={extras.notifyTyping}
-              onSend={handleSend}
-              onAttach={() => toast.show(t('room.attachSoon'), 'info')}
-              onCreatePoll={() => setPollOpen(true)}
-              replyingTo={replyingTo}
-              onCancelReply={() => setReplyingTo(null)}
-              recording={recorder.state === 'recording'}
-              recordingMs={recorder.elapsedMs}
-              onStartVoice={handleStartVoice}
-              onFinishVoice={handleFinishVoice}
-              onCancelVoice={() => void recorder.cancel()}
+            ) : block.theyBlocked ? (
+              <View className="flex-row items-center justify-center gap-2 py-4">
+                <Icon name="ban" size={14} tone="muted" />
+                <Text className="text-[13px] text-muted-light dark:text-muted-dark">
+                  {t('dm.cannotMessage')}
+                </Text>
+              </View>
+            ) : nonFriendBlocked ? (
+              <View className="flex-row items-center gap-2 px-5 py-3">
+                <Icon name="lock-closed" size={14} tone="muted" />
+                <Text className="flex-1 text-[13px] text-muted-light dark:text-muted-dark">
+                  {t('dm.addToContinue', { name: other.display_name })}
+                </Text>
+                <PrimaryButton label={friendship === 'incoming' ? t('dm.accept') : t('dm.addFriend')} size="sm" onPress={handleAddFriend} />
+              </View>
+            ) : (
+              <MessageInput
+                onTyping={extras.notifyTyping}
+                onSend={handleSend}
+                onAttach={() => toast.show(t('room.attachSoon'), 'info')}
+                onCreatePoll={() => setPollOpen(true)}
+                replyingTo={replyingTo}
+                onCancelReply={() => setReplyingTo(null)}
+                recording={recorder.state === 'recording'}
+                recordingMs={recorder.elapsedMs}
+                onStartVoice={handleStartVoice}
+                onFinishVoice={handleFinishVoice}
+                onCancelVoice={() => void recorder.cancel()}
+              />
+            )}
+          </View>
+        </KeyboardAvoidingView>
+
+        {/* After the list, so it is painted over it. */}
+        <RoomHeader
+          onBack={() => goBack('/(tabs)/chat')}
+          avatar={
+            <Avatar
+              name={other.display_name}
+              uri={block.theyBlocked ? null : other.avatar_url}
+              size="sm"
             />
-          )}
-        </View>
-      </KeyboardAvoidingView>
+          }
+          title={other.display_name}
+          titleBadge={<VerifiedBadge role={other.role} size={13} />}
+          subtitle={
+            block.theyBlocked ? t('presence.longAgo') : formatLastSeen(other.last_seen_at, now)
+          }
+          subtitleLive={!block.theyBlocked && isOnline(other.last_seen_at, now)}
+          onPressTitle={() =>
+            router.navigate({ pathname: '/user/[username]', params: { username: other.username } })
+          }
+          onHeight={setHeaderHeight}
+          actions={[
+            {
+              icon: 'search',
+              label: t('room.search'),
+              onPress: () => setSearchOpen(true),
+            },
+            {
+              icon: extras.muted ? 'notifications-off' : 'notifications-outline',
+              label: t(extras.muted ? 'chat.unmute' : 'chat.mute'),
+              active: extras.muted,
+              onPress: () => {
+                void extras
+                  .toggleMute()
+                  .then((next) =>
+                    toast.show(t(next ? 'chat.mutedToast' : 'chat.unmutedToast'), 'success'),
+                  )
+                  .catch(() => toast.show(t('chat.muteFailed'), 'error'));
+              },
+            },
+            {
+              icon: 'ellipsis-horizontal',
+              label: t('dm.moreOptions'),
+              onPress: () => setMenuOpen(true),
+            },
+          ]}
+        />
+      </ScreenColumn>
 
       {/* Overflow menu: block / unblock */}
       <BottomSheet open={menuOpen} onClose={() => setMenuOpen(false)} autoHeight>
@@ -554,7 +525,7 @@ export default function DmRoomScreen() {
             <PrimaryButton
               label={t('dm.unblockUser', { name: other.display_name })}
               variant="secondary"
-              leftIcon={<Ionicons name="lock-open-outline" size={14} color="#4B5FE0" />}
+              leftIcon={<Icon name="lock-open-outline" size={14} tone="brand" />}
               onPress={handleUnblock}
               fullWidth
             />
@@ -562,7 +533,7 @@ export default function DmRoomScreen() {
             <PrimaryButton
               label={t('dm.blockUser', { name: other.display_name })}
               variant="destructive-outline"
-              leftIcon={<Ionicons name="ban" size={14} color="#B91C1C" />}
+              leftIcon={<Icon name="ban" size={14} tone="danger" />}
               onPress={() => {
                 setMenuOpen(false);
                 setConfirmBlock(true);
@@ -618,7 +589,7 @@ export default function DmRoomScreen() {
           <PrimaryButton
             label={t('room.reply')}
             variant="secondary"
-            leftIcon={<Ionicons name="arrow-undo-outline" size={14} color="#4B5FE0" />}
+            leftIcon={<Icon name="arrow-undo-outline" size={14} tone="brand" />}
             onPress={() => {
               setReplyingTo(actionTarget);
               setActionTarget(null);

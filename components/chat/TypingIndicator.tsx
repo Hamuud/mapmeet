@@ -2,6 +2,7 @@ import { useEffect, useRef } from 'react';
 import { Animated, Easing, Text, View } from 'react-native';
 
 import { useT } from '@/i18n';
+import { useThemeColors } from '@/hooks/useThemeColors';
 
 /** Three dots that rise and fall in sequence.
  *
@@ -11,6 +12,7 @@ import { useT } from '@/i18n';
  *  the same whether the connection is live or died a minute ago. The
  *  motion IS the liveness. */
 function Dot({ delay }: { delay: number }) {
+  const { textTertiary } = useThemeColors();
   const v = useRef(new Animated.Value(0)).current;
   useEffect(() => {
     const loop = Animated.loop(
@@ -43,7 +45,7 @@ function Dot({ delay }: { delay: number }) {
         width: 4,
         height: 4,
         borderRadius: 2,
-        backgroundColor: '#8B8880',
+        backgroundColor: textTertiary,
         transform: [
           { translateY: v.interpolate({ inputRange: [0, 1], outputRange: [0, -3] }) },
         ],

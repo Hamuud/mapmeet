@@ -1,4 +1,3 @@
-import { Ionicons } from '@expo/vector-icons';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
@@ -20,6 +19,9 @@ import { TypingIndicator } from '@/components/chat/TypingIndicator';
 import { UnreadDivider } from '@/components/chat/UnreadDivider';
 import { MessageSearchSheet } from '@/features/chat/MessageSearchSheet';
 import { useRoomExtras } from '@/hooks/useRoomExtras';
+import { RoomHeader, useRoomHeaderHeight } from '@/components/chat/RoomHeader';
+import { ScreenColumn } from '@/components/ui/ScreenColumn';
+import { Icon } from '@/components/ui/Icon';
 import { Avatar } from '@/components/ui/Avatar';
 import { BottomSheet } from '@/components/ui/BottomSheet';
 import { ConfirmationDialog } from '@/components/ui/ConfirmationDialog';
@@ -34,7 +36,6 @@ import { PollComposerSheet } from '@/features/chat/PollComposerSheet';
 import { PollResultsSheet } from '@/features/chat/PollResultsSheet';
 import { useVoiceRecorder } from '@/features/chat/useVoiceRecorder';
 import { useAuth } from '@/hooks/useAuth';
-import { useIconColor } from '@/hooks/useIconColor';
 import { groupsService, type GroupMember } from '@/services/groups.service';
 import { invitesService } from '@/services/invites.service';
 import { pollsService } from '@/services/polls.service';
@@ -53,7 +54,6 @@ export default function GroupRoomScreen() {
   const t = useT();
   const { id: groupId } = useLocalSearchParams<{ id: string }>();
   const toast = useToast();
-  const iconColor = useIconColor();
   const insets = useSafeAreaInsets();
   const { session, profile } = useAuth();
   const viewerId = session?.user.id ?? null;
@@ -265,7 +265,7 @@ export default function GroupRoomScreen() {
     try {
       await groupsService.removeMember(groupId, target.id);
       setMembers((prev) => prev.filter((m) => m.id !== target.id));
-      toast.show(`${target.display_name} removed.`, 'success');
+      toast.show(t('members.removed', { name: target.display_name }), 'success');
     } catch (e) {
       toast.show(e instanceof Error ? e.message : t('room.couldNotRemove'), 'error');
     }
@@ -283,6 +283,7 @@ export default function GroupRoomScreen() {
     }
   }, [groupId, toast]);
 
+  const [headerHeight, setHeaderHeight] = useRoomHeaderHeight();
   const extras = useRoomExtras({
     scope: 'group',
     targetId: groupId ?? null,
@@ -302,147 +303,124 @@ export default function GroupRoomScreen() {
 
   return (
     <SafeAreaView className="flex-1 bg-surface-light dark:bg-surface-dark" edges={['top']}>
-      {/* Header — back · emoji/name/count · share */}
-      <View className="flex-row items-center gap-2.5 border-b border-border-light px-3 py-2 dark:border-border-dark">
-        <Pressable
-          onPress={() => goBack('/(tabs)/chat')}
-          accessibilityLabel={t('common.back')}
-          hitSlop={10}
-          className="h-9 w-9 items-center justify-center rounded-full bg-elevated-light dark:bg-elevated-dark"
+      <ScreenColumn>
+        {/* Header — back · emoji/name/count · share */}
+        <KeyboardAvoidingView
+          behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+          className="flex-1"
         >
-          <Ionicons name="chevron-back" size={18} color={iconColor} />
-        </Pressable>
-        <Pressable
-          onPress={() => setDetailsOpen(true)}
-          className="flex-1 flex-row items-center gap-2.5 active:opacity-80"
-        >
-          <GroupAvatar emoji={group.emoji} avatarUrl={group.avatar_url} size={40} radius={14} />
-          <View className="flex-1">
-            <Text className="text-[15px] font-bold text-text-light dark:text-text-dark" numberOfLines={1}>
-              {group.name}
-            </Text>
-            <Text className="text-xs text-muted-light" numberOfLines={1}>
-              {members.length} {members.length === 1 ? 'member' : 'members'}
-            </Text>
-          </View>
-          <Ionicons name="chevron-down" size={14} color="#8B8880" />
-        </Pressable>
-        <Pressable
-          onPress={() => setSearchOpen(true)}
-          accessibilityLabel={t('room.search')}
-          hitSlop={8}
-          className="h-9 w-9 items-center justify-center rounded-full bg-elevated-light dark:bg-elevated-dark"
-        >
-          <Ionicons name="search" size={16} color={iconColor} />
-        </Pressable>
-
-        <Pressable
-          onPress={() => {
-            void extras
-              .toggleMute()
-              .then((next) =>
-                toast.show(t(next ? 'chat.mutedToast' : 'chat.unmutedToast'), 'success'),
-              )
-              .catch(() => toast.show(t('chat.muteFailed'), 'error'));
-          }}
-          accessibilityLabel={t(extras.muted ? 'chat.unmute' : 'chat.mute')}
-          hitSlop={8}
-          className="h-9 w-9 items-center justify-center rounded-full bg-elevated-light dark:bg-elevated-dark"
-        >
-          <Ionicons
-            name={extras.muted ? 'notifications-off' : 'notifications-outline'}
-            size={16}
-            color={extras.muted ? '#FE5800' : iconColor}
-          />
-        </Pressable>
-
-        <Pressable
-          onPress={handleShare}
-          accessibilityLabel={t('group.shareInvite')}
-          hitSlop={10}
-          className="h-9 w-9 items-center justify-center rounded-full bg-elevated-light dark:bg-elevated-dark"
-        >
-          <Ionicons name="share-social-outline" size={17} color={iconColor} />
-        </Pressable>
-      </View>
-
-      <KeyboardAvoidingView
-        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-        className="flex-1"
-      >
-        <FlatList
-          ref={listRef}
-          data={visible}
-          inverted
-          keyExtractor={(m) => m.id}
-          showsVerticalScrollIndicator={false}
-          onScroll={extras.onScroll}
-          scrollEventThrottle={64}
-          onViewableItemsChanged={extras.onViewableItemsChanged}
-          viewabilityConfig={extras.viewabilityConfig}
-          ListHeaderComponent={<TypingIndicator names={extras.typerNames} />}
-          contentContainerStyle={{ paddingVertical: 12 }}
-          renderItem={({ item }) => {
-            return (
-              <View>
-                {item.id === extras.firstUnreadId ? (
-                  <UnreadDivider count={extras.unreadCount} />
-                ) : null}
-                <MessageBubble
-                  message={item}
-                  isOwn={item.sender_id === viewerId}
-                  repliedTo={item.reply_to ? (byId.get(item.reply_to) ?? null) : null}
-                  viewerId={viewerId}
-                  favoriteReaction={favoriteReaction}
-                  pollDetails={pollDetails.get(item.id) ?? null}
-                  onLongPress={(m) => setActionTarget(m)}
-                  onContextMenu={(m) => setActionTarget(m)}
-                  onReply={(m) => setReplyingTo(m)}
-                  onPressAvatar={(sender) =>
-                    router.navigate({ pathname: '/user/[username]', params: { username: sender.username } })
-                  }
-                  onToggleReaction={handleToggleReaction}
-                  onVotePoll={handleVotePoll}
-                  onViewResults={(m) => setResultsTarget(m)}
+          <FlatList
+            ref={listRef}
+            data={visible}
+            inverted
+            keyExtractor={(m) => m.id}
+            showsVerticalScrollIndicator={false}
+            onScroll={extras.onScroll}
+            scrollEventThrottle={64}
+            onViewableItemsChanged={extras.onViewableItemsChanged}
+            viewabilityConfig={extras.viewabilityConfig}
+            ListHeaderComponent={<TypingIndicator names={extras.typerNames} />}
+            // Inverted: the bottom padding is what clears the header.
+            contentContainerStyle={{ paddingTop: 8, paddingBottom: headerHeight + 8 }}
+            renderItem={({ item }) => {
+              return (
+                <View>
+                  {item.id === extras.firstUnreadId ? (
+                    <UnreadDivider count={extras.unreadCount} />
+                  ) : null}
+                  <MessageBubble
+                    message={item}
+                    isOwn={item.sender_id === viewerId}
+                    repliedTo={item.reply_to ? (byId.get(item.reply_to) ?? null) : null}
+                    viewerId={viewerId}
+                    favoriteReaction={favoriteReaction}
+                    pollDetails={pollDetails.get(item.id) ?? null}
+                    onLongPress={(m) => setActionTarget(m)}
+                    onContextMenu={(m) => setActionTarget(m)}
+                    onReply={(m) => setReplyingTo(m)}
+                    onPressAvatar={(sender) =>
+                      router.navigate({ pathname: '/user/[username]', params: { username: sender.username } })
+                    }
+                    onToggleReaction={handleToggleReaction}
+                    onVotePoll={handleVotePoll}
+                    onViewResults={(m) => setResultsTarget(m)}
+                  />
+                </View>
+              );
+            }}
+            ListEmptyComponent={
+              <View className="flex-1" style={{ transform: [{ scaleY: -1 }] }}>
+                <EmptyState
+                  emoji="👋"
+                  title={t('room.sayHi')}
+                  description={t('room.sayHiGroupHint')}
                 />
               </View>
-            );
-          }}
-          ListEmptyComponent={
-            <View style={{ transform: [{ scaleY: -1 }] }}>
-              <EmptyState
-                emoji="👋"
-                title={t('room.sayHi')}
-                description={t('room.sayHiGroupHint')}
-              />
-            </View>
-          }
-        />
-
-        <FloatingDate iso={extras.dateIso} visible={extras.dateVisible} top={8} />
-
-        <JumpToLatest
-          visible={extras.showJump}
-          count={extras.missedCount}
-          onPress={extras.jumpToLatest}
-          bottom={insets.bottom + 70}
-        />
-
-        <View style={{ paddingBottom: insets.bottom }}>
-          <MessageInput
-            onSend={handleSend}
-            onAttach={() => toast.show(t('room.attachSoon'), 'info')}
-            onCreatePoll={() => setPollOpen(true)}
-            replyingTo={replyingTo}
-            onCancelReply={() => setReplyingTo(null)}
-            recording={recorder.state === 'recording'}
-            recordingMs={recorder.elapsedMs}
-            onStartVoice={handleStartVoice}
-            onFinishVoice={handleFinishVoice}
-            onCancelVoice={() => void recorder.cancel()}
+            }
           />
-        </View>
-      </KeyboardAvoidingView>
+
+          <FloatingDate iso={extras.dateIso} visible={extras.dateVisible} top={headerHeight + 4} />
+
+          <JumpToLatest
+            visible={extras.showJump}
+            count={extras.missedCount}
+            onPress={extras.jumpToLatest}
+            bottom={insets.bottom + 70}
+          />
+
+          <View style={{ paddingBottom: insets.bottom }}>
+            <MessageInput
+              onSend={handleSend}
+              onAttach={() => toast.show(t('room.attachSoon'), 'info')}
+              onCreatePoll={() => setPollOpen(true)}
+              replyingTo={replyingTo}
+              onCancelReply={() => setReplyingTo(null)}
+              recording={recorder.state === 'recording'}
+              recordingMs={recorder.elapsedMs}
+              onStartVoice={handleStartVoice}
+              onFinishVoice={handleFinishVoice}
+              onCancelVoice={() => void recorder.cancel()}
+            />
+          </View>
+        </KeyboardAvoidingView>
+
+        {/* After the list, so it is painted over it. */}
+        <RoomHeader
+          onBack={() => goBack('/(tabs)/chat')}
+          avatar={
+            <GroupAvatar emoji={group.emoji} avatarUrl={group.avatar_url} size={34} radius={12} />
+          }
+          title={group.name}
+          subtitle={t('chat.members', { count: members.length })}
+          onPressTitle={() => setDetailsOpen(true)}
+          onHeight={setHeaderHeight}
+          actions={[
+            {
+              icon: 'search',
+              label: t('room.search'),
+              onPress: () => setSearchOpen(true),
+            },
+            {
+              icon: extras.muted ? 'notifications-off' : 'notifications-outline',
+              label: t(extras.muted ? 'chat.unmute' : 'chat.mute'),
+              active: extras.muted,
+              onPress: () => {
+                void extras
+                  .toggleMute()
+                  .then((next) =>
+                    toast.show(t(next ? 'chat.mutedToast' : 'chat.unmutedToast'), 'success'),
+                  )
+                  .catch(() => toast.show(t('chat.muteFailed'), 'error'));
+              },
+            },
+            {
+              icon: 'share-outline',
+              label: t('group.shareInvite'),
+              onPress: handleShare,
+            },
+          ]}
+        />
+      </ScreenColumn>
 
       {/* Message actions: reactions + reply */}
       <BottomSheet open={!!actionTarget} onClose={() => setActionTarget(null)} autoHeight>
@@ -466,7 +444,7 @@ export default function GroupRoomScreen() {
           <PrimaryButton
             label={t('room.reply')}
             variant="secondary"
-            leftIcon={<Ionicons name="arrow-undo-outline" size={14} color="#4B5FE0" />}
+            leftIcon={<Icon name="arrow-undo-outline" size={14} tone="brand" />}
             onPress={() => {
               setReplyingTo(actionTarget);
               setActionTarget(null);
@@ -485,26 +463,24 @@ export default function GroupRoomScreen() {
               <Text className="text-lg font-bold text-text-light dark:text-text-dark" numberOfLines={1}>
                 {group.name}
               </Text>
-              <Text className="font-mono text-[10px] uppercase tracking-wider text-muted-light">
+              <Text className="text-[13px] font-semibold text-muted-light dark:text-muted-dark">
                 {members.length} {members.length === 1 ? 'member' : 'members'}
               </Text>
             </View>
             {/* Creator only. The RPC refuses anyone else regardless, so
                 hiding this is about not offering what would be denied. */}
             {isCreator ? (
-              <Pressable
+              <PrimaryButton
+                label={t('settings.edit')}
+                variant="secondary"
+                size="sm"
+                leftIcon={<Icon name="create-outline" size={16} />}
                 onPress={() => {
                   setDetailsOpen(false);
                   setEditOpen(true);
                 }}
                 accessibilityLabel={t('group.editAction')}
-                className="h-9 flex-row items-center gap-1.5 rounded-full border border-border-light px-3 active:opacity-70 dark:border-border-dark"
-              >
-                <Ionicons name="create-outline" size={14} color={iconColor} />
-                <Text className="text-[13px] font-semibold text-text-light dark:text-text-dark">
-                  {t('settings.edit')}
-                </Text>
-              </Pressable>
+              />
             ) : null}
           </View>
           <View className="gap-2">
@@ -530,10 +506,10 @@ export default function GroupRoomScreen() {
                           {m.id === viewerId ? ' (you)' : ''}
                         </Text>
                         {memberIsCreator ? (
-                          <Ionicons name="star" size={11} color="#FE5800" />
+                          <Icon name="star" size={12} tone="brand" />
                         ) : null}
                       </View>
-                      <Text className="text-xs text-muted-light" numberOfLines={1}>
+                      <Text className="text-xs text-muted-light dark:text-muted-dark" numberOfLines={1}>
                         @{m.username}
                       </Text>
                     </View>
@@ -541,10 +517,10 @@ export default function GroupRoomScreen() {
                   {isCreator && !memberIsCreator ? (
                     <Pressable
                       onPress={() => setPendingRemove(m)}
-                      className="rounded-full border border-red-300 px-3 py-1.5 active:opacity-70"
+                      className="rounded-full border border-danger-light dark:border-danger-dark px-3 py-1.5 active:opacity-70"
                       accessibilityLabel={t('group.removeMember', { name: m.display_name })}
                     >
-                      <Text className="text-xs font-semibold text-red-600">Remove</Text>
+                      <Text className="text-xs font-semibold text-danger-light dark:text-danger-dark">{t('common.remove')}</Text>
                     </Pressable>
                   ) : null}
                 </View>
@@ -554,7 +530,7 @@ export default function GroupRoomScreen() {
           <PrimaryButton
             label={t('group.inviteFriends')}
             variant="secondary"
-            leftIcon={<Ionicons name="person-add-outline" size={14} color="#4B5FE0" />}
+            leftIcon={<Icon name="person-add-outline" size={14} tone="brand" />}
             onPress={() => {
               setDetailsOpen(false);
               setAddOpen(true);
@@ -564,7 +540,7 @@ export default function GroupRoomScreen() {
           <PrimaryButton
             label={t('group.shareInviteLink')}
             variant="secondary"
-            leftIcon={<Ionicons name="share-social-outline" size={14} color="#4B5FE0" />}
+            leftIcon={<Icon name="share-social-outline" size={14} tone="brand" />}
             onPress={() => {
               setDetailsOpen(false);
               void handleShare();

@@ -1,4 +1,3 @@
-import { Ionicons } from '@expo/vector-icons';
 import { useCallback, useEffect, useState } from 'react';
 import {
   ActivityIndicator,
@@ -6,19 +5,25 @@ import {
   Pressable,
   ScrollView,
   Text,
-  TextInput,
   View,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { currentBcp47, useT, type TranslationKey } from '@/i18n';
+import { fixed } from '@/theme/palette';
+import { ScreenColumn } from '@/components/ui/ScreenColumn';
+import { ScreenHeader } from '@/components/ui/ScreenHeader';
+import { IconButton } from '@/components/ui/IconButton';
+import { SegmentedControl } from '@/components/ui/SegmentedControl';
+import { Icon } from '@/components/ui/Icon';
+import { TextField } from '@/components/ui/TextField';
 import { Avatar } from '@/components/ui/Avatar';
 import { BottomSheet } from '@/components/ui/BottomSheet';
+import { Chip as FilterChip } from '@/components/ui/Chip';
 import { ConfirmationDialog } from '@/components/ui/ConfirmationDialog';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { PrimaryButton } from '@/components/ui/PrimaryButton';
 import { useToast } from '@/components/ui/Toast';
-import { useIconColor } from '@/hooks/useIconColor';
 import {
   ASSIGNABLE_ROLES,
   type AssignableRole,
@@ -55,7 +60,6 @@ export default function AdminScreen() {
     return key ? t(key) : code;
   };
   const toast = useToast();
-  const iconColor = useIconColor();
   const [isAdmin, setIsAdmin] = useState<boolean | null>(null);
   const [isOwner, setIsOwner] = useState(false);
   const [tab, setTab] = useState<Tab>('reports');
@@ -185,180 +189,138 @@ export default function AdminScreen() {
 
   return (
     <SafeAreaView className="flex-1 bg-surface-light dark:bg-surface-dark" edges={['top']}>
-      <View className="flex-row items-center gap-2.5 border-b border-border-light px-3 py-3 dark:border-border-dark">
-        <Pressable
-          onPress={() => goBack('/settings')}
-          accessibilityLabel={t('common.back')}
-          hitSlop={10}
-          className="h-9 w-9 items-center justify-center rounded-full bg-elevated-light dark:bg-elevated-dark"
-        >
-          <Ionicons name="chevron-back" size={18} color={iconColor} />
-        </Pressable>
-        <View className="flex-1">
-          <Text className="text-lg font-bold text-text-light dark:text-text-dark">
-            {t('admin.title')}
-          </Text>
-          <Text className="text-xs text-muted-light">{reports.length} shown</Text>
-        </View>
-        <Pressable
-          onPress={() => void load()}
-          accessibilityLabel={t('admin.refresh')}
-          hitSlop={10}
-          className="h-9 w-9 items-center justify-center rounded-full bg-elevated-light dark:bg-elevated-dark"
-        >
-          <Ionicons name="refresh" size={17} color={iconColor} />
-        </Pressable>
-      </View>
-
-      {/* Reports / Roles. Any staff member sees the tab: admins need it
-          to grant premium. What the panel offers inside is what differs
-          — staff tiers stay owner-only, and assign_role re-checks. */}
-      {isAdmin ? (
-        <View className="flex-row gap-6 border-b border-border-light px-4 dark:border-border-dark">
-          {(['reports', 'roles'] as Tab[]).map((t) => (
-            <Pressable key={t} onPress={() => setTab(t)} className="pb-2.5 pt-2">
-              <View
-                className={[
-                  'border-b-2',
-                  tab === t ? 'border-text-light dark:border-text-dark' : 'border-transparent',
-                ].join(' ')}
-              >
-                <Text
-                  className={[
-                    'pb-1.5 text-sm font-semibold capitalize',
-                    tab === t
-                      ? 'text-text-light dark:text-text-dark'
-                      : 'text-muted-light',
-                  ].join(' ')}
-                >
-                  {t}
-                </Text>
-              </View>
-            </Pressable>
-          ))}
-        </View>
-      ) : null}
-
-      {tab === 'roles' && isAdmin ? <RolesPanel isOwner={!!isOwner} /> : null}
-
-      {/* Status filter */}
-      {tab === 'reports' ? (
-      <View className="border-b border-border-light px-3 py-2 dark:border-border-dark">
-        <ScrollView horizontal showsHorizontalScrollIndicator={false}>
-          <View className="flex-row gap-2">
-            {FILTERS.map((f) => {
-              const on = filter === f.key;
-              return (
-                <Pressable
-                  key={f.key}
-                  onPress={() => setFilter(f.key)}
-                  className={[
-                    'rounded-full px-3.5 py-1.5',
-                    on
-                      ? 'bg-text-light dark:bg-text-dark'
-                      : 'border border-border-light bg-panel-light dark:border-border-dark dark:bg-panel-dark',
-                  ].join(' ')}
-                >
-                  <Text
-                    className={[
-                      'text-xs font-semibold',
-                      on
-                        ? 'text-surface-light dark:text-surface-dark'
-                        : 'text-muted-light',
-                    ].join(' ')}
-                  >
-                    {t(f.labelKey)}
-                  </Text>
-                </Pressable>
-              );
-            })}
-          </View>
-        </ScrollView>
-      </View>
-      ) : null}
-
-      {tab === 'reports' ? (
-      <FlatList
-        data={reports}
-        keyExtractor={(r) => r.id}
-        showsVerticalScrollIndicator={false}
-        contentContainerStyle={{ padding: 16, gap: 10, flexGrow: 1 }}
-        ListEmptyComponent={
-          loading ? null : (
-            <EmptyState
-              emoji="✅"
-              title={t('admin.nothingToReview')}
-              description={
-                filter === 'open'
-                  ? t('admin.noOpen')
-                  : t('admin.noneInBucket')
-              }
+      <ScreenColumn>
+        <ScreenHeader
+          title={t('admin.title')}
+          onBack={() => goBack('/settings')}
+          trailing={
+            <IconButton
+              icon="refresh"
+              onPress={() => void load()}
+              accessibilityLabel={t('admin.refresh')}
             />
-          )
-        }
-        renderItem={({ item }) => (
-          <Pressable
-            onPress={() => setTarget(item)}
-            className="gap-2 rounded-2xl border border-border-light bg-panel-light p-4 active:opacity-80 dark:border-border-dark dark:bg-panel-dark"
-          >
-            <View className="flex-row items-center gap-2.5">
-              {item.target_user_id ? (
-                <Avatar
-                  name={item.target_display_name ?? '?'}
-                  uri={item.target_avatar_url}
-                  size="sm"
-                />
-              ) : (
-                <View className="h-9 w-9 items-center justify-center rounded-full bg-elevated-light dark:bg-elevated-dark">
-                  <Ionicons name="pricetag-outline" size={15} color="#8B8880" />
-                </View>
-              )}
-              <View className="flex-1">
-                <Text
-                  className="text-sm font-bold text-text-light dark:text-text-dark"
-                  numberOfLines={1}
-                >
-                  {item.target_display_name ?? item.target_text ?? t('admin.unknownTarget')}
-                </Text>
-                <Text className="text-[11px] text-muted-light" numberOfLines={1}>
-                  {item.target_type}
-                  {item.target_username ? ` · @${item.target_username}` : ''} · by @
-                  {item.reporter_username} · {formatRelativeTime(item.created_at)}
-                </Text>
-              </View>
-              {item.status !== 'open' ? (
-                <View className="rounded-full bg-elevated-light px-2 py-0.5 dark:bg-elevated-dark">
-                  <Text className="font-mono text-[9px] uppercase text-muted-light">
-                    {item.status}
-                  </Text>
-                </View>
-              ) : null}
-            </View>
+          }
+        />
 
-            <View className="flex-row flex-wrap gap-1">
-              {item.reasons.map((r) => (
-                <View key={r} className="rounded-full bg-red-500/10 px-2 py-0.5">
-                  <Text className="text-[10px] font-semibold text-red-600">
-                    {tReason(r)}
-                  </Text>
-                </View>
+        {/* Reports / Roles. Any staff member sees the tab: admins need it
+            to grant premium. What the panel offers inside is what differs
+            — staff tiers stay owner-only, and assign_role re-checks. */}
+        {isAdmin ? (
+          <View className="px-5 py-3">
+            <SegmentedControl
+              value={tab}
+              onChange={setTab}
+              options={[
+                { value: 'reports', label: 'Reports', count: reports.length },
+                { value: 'roles', label: 'Roles' },
+              ]}
+            />
+          </View>
+        ) : null}
+
+        {tab === 'roles' && isAdmin ? <RolesPanel isOwner={!!isOwner} /> : null}
+
+        {/* Status filter */}
+        {tab === 'reports' ? (
+        <View className="px-5 pb-2">
+          <ScrollView horizontal showsHorizontalScrollIndicator={false}>
+            <View className="flex-row gap-2">
+              {FILTERS.map((f) => (
+                <FilterChip
+                  key={f.key}
+                  label={t(f.labelKey)}
+                  selected={filter === f.key}
+                  onPress={() => setFilter(f.key)}
+                />
               ))}
             </View>
+          </ScrollView>
+        </View>
+        ) : null}
 
-            {item.details ? (
-              <Text
-                className="text-[13px] leading-snug text-ink2-light dark:text-ink2-dark"
-                numberOfLines={3}
-              >
-                {item.details}
-              </Text>
-            ) : null}
+        {tab === 'reports' ? (
+        <FlatList
+          data={reports}
+          keyExtractor={(r) => r.id}
+          showsVerticalScrollIndicator={false}
+          contentContainerStyle={{ padding: 16, gap: 10, flexGrow: 1 }}
+          ListEmptyComponent={
+            loading ? null : (
+              <EmptyState
+                emoji="✅"
+                title={t('admin.nothingToReview')}
+                description={
+                  filter === 'open'
+                    ? t('admin.noOpen')
+                    : t('admin.noneInBucket')
+                }
+              />
+            )
+          }
+          renderItem={({ item }) => (
+            <Pressable
+              onPress={() => setTarget(item)}
+              className="gap-2 rounded-2xl bg-panel-light p-4 active:opacity-80 dark:bg-panel-dark"
+            >
+              <View className="flex-row items-center gap-2.5">
+                {item.target_user_id ? (
+                  <Avatar
+                    name={item.target_display_name ?? '?'}
+                    uri={item.target_avatar_url}
+                    size="sm"
+                  />
+                ) : (
+                  <View className="h-9 w-9 items-center justify-center rounded-full bg-elevated-light dark:bg-elevated-dark">
+                    <Icon name="pricetag-outline" size={15} tone="muted" />
+                  </View>
+                )}
+                <View className="flex-1">
+                  <Text
+                    className="text-sm font-bold text-text-light dark:text-text-dark"
+                    numberOfLines={1}
+                  >
+                    {item.target_display_name ?? item.target_text ?? t('admin.unknownTarget')}
+                  </Text>
+                  <Text className="text-[11px] text-muted-light dark:text-muted-dark" numberOfLines={1}>
+                    {item.target_type}
+                    {item.target_username ? ` · @${item.target_username}` : ''} · by @
+                    {item.reporter_username} · {formatRelativeTime(item.created_at)}
+                  </Text>
+                </View>
+                {item.status !== 'open' ? (
+                  <View className="rounded-full bg-elevated-light px-2 py-0.5 dark:bg-elevated-dark">
+                    <Text className="text-[11px] font-semibold text-muted-light dark:text-muted-dark">
+                      {item.status}
+                    </Text>
+                  </View>
+                ) : null}
+              </View>
 
-            <StatusStrip report={item} />
-          </Pressable>
-        )}
-      />
-      ) : null}
+              <View className="flex-row flex-wrap gap-1">
+                {item.reasons.map((r) => (
+                  <View key={r} className="rounded-full bg-danger-light/10 dark:bg-danger-dark/15 px-2 py-0.5">
+                    <Text className="text-[11px] font-semibold text-danger-light dark:text-danger-dark">
+                      {tReason(r)}
+                    </Text>
+                  </View>
+                ))}
+              </View>
+
+              {item.details ? (
+                <Text
+                  className="text-[13px] leading-snug text-ink2-light dark:text-ink2-dark"
+                  numberOfLines={3}
+                >
+                  {item.details}
+                </Text>
+              ) : null}
+
+              <StatusStrip report={item} />
+            </Pressable>
+          )}
+        />
+        ) : null}
+      </ScreenColumn>
 
       {/* Action sheet */}
       <BottomSheet open={!!target} onClose={() => setTarget(null)} heightPct={0.9} autoHeight>
@@ -368,7 +330,7 @@ export default function AdminScreen() {
               <Text className="text-lg font-bold text-text-light dark:text-text-dark">
                 {target.target_display_name ?? target.target_text ?? t('admin.report')}
               </Text>
-              <Text className="text-xs text-muted-light">
+              <Text className="text-xs text-muted-light dark:text-muted-dark">
                 Reported by @{target.reporter_username} ·{' '}
                 {target.reasons.map(tReason).join(', ')}
               </Text>
@@ -377,7 +339,7 @@ export default function AdminScreen() {
             <StatusStrip report={target} />
 
             {/* Report outcome */}
-            <Text className="mt-1 font-mono text-[10px] uppercase tracking-wider text-muted-light">
+            <Text className="mt-1 text-[13px] font-semibold text-muted-light dark:text-muted-dark">
               {t('admin.report')}
             </Text>
             <View className="flex-row gap-2">
@@ -413,7 +375,7 @@ export default function AdminScreen() {
               <PrimaryButton
                 label={t('admin.deleteReview')}
                 variant="destructive-outline"
-                leftIcon={<Ionicons name="trash-outline" size={14} color="#B91C1C" />}
+                leftIcon={<Icon name="trash-outline" size={14} tone="danger" />}
                 onPress={() =>
                   void act(
                     () => reportsService.deleteReview(target.target_id!),
@@ -432,7 +394,7 @@ export default function AdminScreen() {
             target.target_id &&
             target.target_event_tags ? (
               <>
-                <Text className="mt-1 font-mono text-[10px] uppercase tracking-wider text-muted-light">
+                <Text className="mt-1 text-[13px] font-semibold text-muted-light dark:text-muted-dark">
                   {t('admin.eventTags')}
                 </Text>
                 <View className="flex-row flex-wrap gap-2">
@@ -443,15 +405,15 @@ export default function AdminScreen() {
                       onPress={() => void removeTag(target, tag)}
                       accessibilityRole="button"
                       accessibilityLabel={t('admin.removeTag', { tag })}
-                      className="flex-row items-center gap-1.5 rounded-xl border border-red-300 bg-panel-light px-3 py-2 active:opacity-70 dark:bg-panel-dark"
+                      className="flex-row items-center gap-1.5 rounded-xl border border-danger-light dark:border-danger-dark bg-panel-light px-3 py-2 active:opacity-70 dark:bg-panel-dark"
                     >
                       <Text className="text-[13px] font-semibold text-text-light dark:text-text-dark">
                         #{tag}
                       </Text>
                       {removingTag === tag ? (
-                        <ActivityIndicator size="small" color="#B91C1C" />
+                        <ActivityIndicator size="small" color={fixed.danger} />
                       ) : (
-                        <Ionicons name="close-circle" size={14} color="#B91C1C" />
+                        <Icon name="close-circle" size={14} tone="danger" />
                       )}
                     </Pressable>
                   ))}
@@ -465,7 +427,7 @@ export default function AdminScreen() {
                 <PrimaryButton
                   label={t('admin.deleteEvent')}
                   variant="destructive-outline"
-                  leftIcon={<Ionicons name="trash-outline" size={14} color="#B91C1C" />}
+                  leftIcon={<Icon name="trash-outline" size={14} tone="danger" />}
                   onPress={() => setConfirmDeleteEvent(target)}
                   fullWidth
                 />
@@ -474,13 +436,13 @@ export default function AdminScreen() {
 
             {target.target_user_id ? (
               <>
-                <Text className="mt-1 font-mono text-[10px] uppercase tracking-wider text-muted-light">
+                <Text className="mt-1 text-[13px] font-semibold text-muted-light dark:text-muted-dark">
                   {t('admin.actOnAccount')}
                 </Text>
                 <PrimaryButton
                   label={t('admin.issueWarning')}
                   variant="secondary"
-                  leftIcon={<Ionicons name="alert-circle-outline" size={14} color="#4B5FE0" />}
+                  leftIcon={<Icon name="alert-circle-outline" size={14} tone="brand" />}
                   onPress={() =>
                     void act(
                       () =>
@@ -495,7 +457,7 @@ export default function AdminScreen() {
                   fullWidth
                 />
 
-                <Text className="font-mono text-[10px] uppercase tracking-wider text-muted-light">
+                <Text className="text-[13px] font-semibold text-muted-light dark:text-muted-dark">
                   {t('admin.mute')}
                 </Text>
                 <View className="flex-row flex-wrap gap-2">
@@ -514,7 +476,7 @@ export default function AdminScreen() {
                           t('admin.mutedFor', { label: t(m.labelKey) }),
                         )
                       }
-                      className="rounded-xl border border-border-light bg-elevated-light px-4 py-2 active:opacity-70 dark:border-border-dark dark:bg-elevated-dark"
+                      className="rounded-xl bg-elevated-light px-4 py-2 active:opacity-70 dark:bg-elevated-dark"
                     >
                       <Text className="text-[13px] font-semibold text-text-light dark:text-text-dark">
                         {t(m.labelKey)}
@@ -536,7 +498,7 @@ export default function AdminScreen() {
                       }
                       className="rounded-xl border border-brand-500 px-4 py-2 active:opacity-70"
                     >
-                      <Text className="text-[13px] font-semibold text-brand-500">
+                      <Text className="text-[13px] font-semibold text-brand-500 dark:text-brand-300">
                         {t('admin.unmute')}
                       </Text>
                     </Pressable>
@@ -675,15 +637,14 @@ function RolesPanel({ isOwner }: { isOwner: boolean }) {
   return (
     <ScrollView contentContainerStyle={{ padding: 16, gap: 16 }} showsVerticalScrollIndicator={false}>
       <View className="gap-2">
-        <Text className="font-mono text-[10px] uppercase tracking-wider text-muted-light">
+        <Text className="text-[13px] font-semibold text-muted-light dark:text-muted-dark">
           {t('admin.assignRole')}
         </Text>
-        <View className="h-12 justify-center rounded-2xl border border-border-light bg-elevated-light px-4 dark:border-border-dark dark:bg-elevated-dark">
-          <TextInput
+        <View className="h-12 justify-center rounded-2xl bg-elevated-light px-4 dark:bg-elevated-dark">
+          <TextField
             value={username}
             onChangeText={setUsername}
             placeholder={t('admin.usernamePlaceholder')}
-            placeholderTextColor="#8B8880"
             autoCapitalize="none"
             autoCorrect={false}
             className="text-[15px] text-text-light outline-none dark:text-text-dark"
@@ -700,8 +661,8 @@ function RolesPanel({ isOwner }: { isOwner: boolean }) {
                 className={[
                   'flex-row items-center gap-3 rounded-2xl border px-4 py-3',
                   on
-                    ? 'border-brand-500 bg-brand-500/5'
-                    : 'border-border-light bg-panel-light dark:border-border-dark dark:bg-panel-dark',
+                    ? 'border-brand-500 bg-brand-500/10 dark:border-brand-300 dark:bg-brand-300/20'
+                    : 'border-transparent bg-panel-light dark:bg-panel-dark',
                 ].join(' ')}
               >
                 <View
@@ -716,7 +677,7 @@ function RolesPanel({ isOwner }: { isOwner: boolean }) {
                   <Text className="text-[15px] font-semibold text-text-light dark:text-text-dark">
                     {t(r.labelKey)}
                   </Text>
-                  <Text className="text-xs text-muted-light">{t(r.hintKey)}</Text>
+                  <Text className="text-xs text-muted-light dark:text-muted-dark">{t(r.hintKey)}</Text>
                 </View>
               </Pressable>
             );
@@ -733,41 +694,41 @@ function RolesPanel({ isOwner }: { isOwner: boolean }) {
       </View>
 
       <View className="gap-2">
-        <Text className="font-mono text-[10px] uppercase tracking-wider text-muted-light">
+        <Text className="text-[13px] font-semibold text-muted-light dark:text-muted-dark">
           {t('admin.currentRoles', { n: staff.length })}
         </Text>
         {staff.map((m) => (
           <View
             key={m.id}
-            className="flex-row items-center gap-3 rounded-2xl border border-border-light bg-panel-light p-3 dark:border-border-dark dark:bg-panel-dark"
+            className="flex-row items-center gap-3 rounded-2xl bg-panel-light p-3 dark:bg-panel-dark"
           >
             <Avatar name={m.display_name} uri={m.avatar_url} size="sm" />
             <View className="flex-1">
               <Text className="text-sm font-semibold text-text-light dark:text-text-dark">
                 {m.display_name}
               </Text>
-              <Text className="text-xs text-muted-light">@{m.username}</Text>
+              <Text className="text-xs text-muted-light dark:text-muted-dark">@{m.username}</Text>
             </View>
             <View
               className={`rounded-full px-2.5 py-1 ${
                 m.role === 'owner'
-                  ? 'bg-brand-500/15'
+                  ? 'bg-brand-500/10 dark:bg-brand-300/20'
                   : m.role === 'premium'
-                    ? 'bg-[#D98C00]/15'
+                    ? 'bg-warning-light/10 dark:bg-warning-dark/20'
                     : m.role === 'designer'
                       ? 'bg-[#7C3AED]/15'
                       : 'bg-elevated-light dark:bg-elevated-dark'
               }`}
             >
               <Text
-                className={`font-mono text-[10px] uppercase ${
+                className={`text-[11px] font-semibold ${
                   m.role === 'owner'
-                    ? 'text-brand-500'
+                    ? 'text-brand-500 dark:text-brand-300'
                     : m.role === 'premium'
-                      ? 'text-[#D98C00]'
+                      ? 'text-warning-light dark:text-warning-dark'
                       : m.role === 'designer'
-                        ? 'text-[#7C3AED]'
-                        : 'text-muted-light'
+                        ? 'text-[#7C3AED] dark:text-[#C4B5FD]'
+                        : 'text-muted-light dark:text-muted-dark'
                 }`}
               >
                 {t(ROLE_LABEL[m.role])}
@@ -812,16 +773,16 @@ function StatusStrip({ report }: { report: AdminReport }) {
 }
 
 const CHIP_BG: Record<'ok' | 'warn' | 'danger' | 'muted', string> = {
-  ok: 'bg-green-500/10',
-  warn: 'bg-amber-500/10',
-  danger: 'bg-red-500/10',
+  ok: 'bg-success-light/10 dark:bg-success-dark/20',
+  warn: 'bg-warning-light/10 dark:bg-warning-dark/20',
+  danger: 'bg-danger-light/10 dark:bg-danger-dark/15',
   muted: 'bg-elevated-light dark:bg-elevated-dark',
 };
 const CHIP_TEXT: Record<'ok' | 'warn' | 'danger' | 'muted', string> = {
-  ok: 'text-green-700',
-  warn: 'text-amber-700',
-  danger: 'text-red-600',
-  muted: 'text-muted-light',
+  ok: 'text-success-light dark:text-success-dark',
+  warn: 'text-warning-light dark:text-warning-dark',
+  danger: 'text-danger-light dark:text-danger-dark',
+  muted: 'text-muted-light dark:text-muted-dark',
 };
 
 function Chip({
@@ -833,7 +794,7 @@ function Chip({
 }) {
   return (
     <View className={`rounded-full px-2 py-0.5 ${CHIP_BG[tone]}`}>
-      <Text className={`text-[10px] font-semibold ${CHIP_TEXT[tone]}`}>{label}</Text>
+      <Text className={`text-[11px] font-semibold ${CHIP_TEXT[tone]}`}>{label}</Text>
     </View>
   );
 }

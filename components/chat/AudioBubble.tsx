@@ -1,7 +1,7 @@
-import { Ionicons } from '@expo/vector-icons';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
 
+import { Icon } from '@/components/ui/Icon';
 import { useT } from '@/i18n';
 import { WAVEFORM_BARS } from '@/features/chat/useVoiceRecorder';
 import { usePreferencesStore, type VoiceRate } from '@/store/preferences.store';
@@ -136,7 +136,7 @@ export function AudioBubble({ uri, durationMs, waveform, isOwn }: Props) {
   };
 
   const fg = isOwn
-    ? 'text-surface-light dark:text-surface-dark'
+    ? 'text-white'
     : 'text-text-light dark:text-text-dark';
   const progress = totalMs > 0 ? Math.min(1, positionMs / totalMs) : 0;
   const playedBars = Math.round(progress * bars.length);
@@ -155,14 +155,14 @@ export function AudioBubble({ uri, durationMs, waveform, isOwn }: Props) {
         onPress={toggle}
         accessibilityLabel={playing ? t('audio.pause') : t('audio.play')}
         className={[
-          'h-9 w-9 items-center justify-center rounded-full',
-          isOwn ? 'bg-surface-light/20 dark:bg-surface-dark/20' : 'bg-brand-500/15',
+          'h-10 w-10 items-center justify-center rounded-full',
+          isOwn ? 'bg-white/20' : 'bg-brand-500/10 dark:bg-brand-300/20',
         ].join(' ')}
       >
-        <Ionicons
+        <Icon
           name={playing ? 'pause' : 'play'}
           size={16}
-          color={isOwn ? '#F6F4EE' : '#4B5FE0'}
+          tone={isOwn ? 'white' : 'brand'}
         />
       </Pressable>
       <View className="flex-1 gap-1">
@@ -177,11 +177,11 @@ export function AudioBubble({ uri, durationMs, waveform, isOwn }: Props) {
               className={
                 i < playedBars
                   ? isOwn
-                    ? 'bg-surface-light dark:bg-surface-dark'
-                    : 'bg-brand-500'
+                    ? 'bg-white'
+                    : 'bg-brand-500 dark:bg-brand-300'
                   : isOwn
-                    ? 'bg-surface-light/30 dark:bg-surface-dark/30'
-                    : 'bg-border-light dark:bg-border-dark'
+                    ? 'bg-white/40'
+                    : 'bg-text-light/20 dark:bg-text-dark/25'
               }
               style={{
                 flex: 1,
@@ -192,7 +192,7 @@ export function AudioBubble({ uri, durationMs, waveform, isOwn }: Props) {
           ))}
         </View>
         <View className="flex-row items-center justify-between">
-          <Text className={`font-mono text-[9px] uppercase ${fg} opacity-70`}>
+          <Text className={`text-[11px] font-semibold ${fg}`}>
             {playing || positionMs > 0 ? fmt(positionMs) : fmt(totalMs)}
           </Text>
           <Pressable
@@ -201,13 +201,13 @@ export function AudioBubble({ uri, durationMs, waveform, isOwn }: Props) {
             accessibilityLabel={t('audio.speed', { rate: rateLabel(rate) })}
             className={[
               'rounded-full px-1.5 py-px active:opacity-60',
-              isOwn ? 'bg-surface-light/20 dark:bg-surface-dark/20' : 'bg-brand-500/15',
+              isOwn ? 'bg-white/20' : 'bg-brand-500/10 dark:bg-brand-300/20',
             ].join(' ')}
             // At 1x the pill is just an affordance; once sped up it's
             // state the reader needs to see at a glance.
-            style={{ opacity: rate === 1 ? 0.7 : 1 }}
+            style={{ opacity: rate === 1 ? 0.85 : 1 }}
           >
-            <Text className={`font-mono text-[9px] font-bold ${fg}`}>
+            <Text className={`text-[11px] font-bold ${fg}`}>
               {rateLabel(rate)}
             </Text>
           </Pressable>

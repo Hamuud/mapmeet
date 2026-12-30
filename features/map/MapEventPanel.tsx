@@ -1,12 +1,12 @@
-import { Ionicons } from '@expo/vector-icons';
 import { useState } from 'react';
 import { Pressable, ScrollView, Text, View } from 'react-native';
 
 import { useT } from '@/i18n';
+import { useTabBarInset } from '@/components/ui/FloatingTabBar';
+import { Icon } from '@/components/ui/Icon';
 import { ConfirmationDialog } from '@/components/ui/ConfirmationDialog';
 import { useToast } from '@/components/ui/Toast';
 import { EventPreviewBody } from '@/features/events/EventPreviewBody';
-import { useIconColor } from '@/hooks/useIconColor';
 import { eventsService } from '@/services/events.service';
 import { useEventsStore } from '@/store/events.store';
 import type { EventWithCreator, LatLng } from '@/types';
@@ -36,8 +36,8 @@ export function MapEventPanel({
   onOpenChat,
 }: Props) {
   const t = useT();
+  const tabBarInset = useTabBarInset();
   const toast = useToast();
-  const iconColor = useIconColor();
   const removeEvent = useEventsStore((s) => s.removeEvent);
   const [confirmDelete, setConfirmDelete] = useState(false);
 
@@ -56,21 +56,22 @@ export function MapEventPanel({
   return (
     <>
       <View
-        className="absolute left-5 top-5 bottom-5 w-[330px] flex-col overflow-hidden rounded-3xl border border-border-light bg-panel-light shadow-lg shadow-black/25 dark:border-border-dark dark:bg-panel-dark"
+        className="absolute left-5 top-5 w-[330px] flex-col overflow-hidden rounded-3xl bg-panel-light shadow-lg shadow-black/25 dark:bg-panel-dark"
         pointerEvents="box-none"
+        style={{ bottom: tabBarInset }}
       >
         {/* Header row — close chip returns to the events list. */}
         <View className="flex-row items-center justify-between px-5 pt-5 pb-3">
-          <Text className="font-mono text-[10px] uppercase tracking-wider text-muted-light">
+          <Text className="text-[13px] font-semibold text-muted-light dark:text-muted-dark">
             {t('sidebar.eventDetails')}
           </Text>
           <Pressable
             onPress={onClose}
             accessibilityLabel={t('sidebar.closeDetails')}
             hitSlop={8}
-            className="h-8 w-8 items-center justify-center rounded-full border border-border-light bg-elevated-light dark:border-border-dark dark:bg-elevated-dark"
+            className="h-8 w-8 items-center justify-center rounded-full bg-elevated-light dark:bg-elevated-dark"
           >
-            <Ionicons name="close" size={14} color={iconColor} />
+            <Icon name="close" size={14} />
           </Pressable>
         </View>
 

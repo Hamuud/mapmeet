@@ -1,15 +1,16 @@
-import { Ionicons } from '@expo/vector-icons';
 import { useState } from 'react';
-import { Pressable, Text, View } from 'react-native';
+import { Pressable, Text } from 'react-native';
 
+import { GlassSurface } from '@/components/ui/GlassSurface';
+import { IconButton } from '@/components/ui/IconButton';
+import { Icon, type IconName } from '@/components/ui/Icon';
 import { useT, type TranslationKey } from '@/i18n';
-import { useIconColor } from '@/hooks/useIconColor';
 import type { MapStyle } from './Map.types';
 
 type Option = {
   value: MapStyle;
   labelKey: TranslationKey;
-  icon: keyof typeof Ionicons.glyphMap;
+  icon: IconName;
 };
 
 const OPTIONS: Option[] = [
@@ -23,32 +24,25 @@ type Props = {
   onChange: (style: MapStyle) => void;
 };
 
-/** Floating layer picker. Collapses to a single icon button; tap to
- *  expand into a three-way segmented control. Kept intentionally small
- *  so it doesn't crowd the map on phone-width. */
+/** Floating layer picker. A single glass button until tapped, then the
+ *  three styles in a row; picking one closes it again. */
 export function MapStyleSwitcher({ value, onChange }: Props) {
   const t = useT();
   const [open, setOpen] = useState(false);
-  const iconColor = useIconColor();
-  const current = OPTIONS.find((o) => o.value === value) ?? OPTIONS[0]!;
 
   if (!open) {
     return (
-      <Pressable
+      <IconButton
+        icon="layers-outline"
+        material="glass"
         onPress={() => setOpen(true)}
         accessibilityLabel={t('a11y.changeMapStyle')}
-        className="h-10 flex-row items-center gap-2 rounded-full border border-border-light bg-panel-light px-3 shadow-sm shadow-black/10 dark:border-border-dark dark:bg-panel-dark"
-      >
-        <Ionicons name="layers" size={14} color={iconColor} />
-        <Text className="text-xs font-semibold text-text-light dark:text-text-dark">
-          {t(current.labelKey)}
-        </Text>
-      </Pressable>
+      />
     );
   }
 
   return (
-    <View className="flex-row items-center rounded-full border border-border-light bg-panel-light p-1 shadow-sm shadow-black/10 dark:border-border-dark dark:bg-panel-dark">
+    <GlassSurface level="thick" className="h-11 flex-row items-center p-1">
       {OPTIONS.map((opt) => {
         const active = opt.value === value;
         return (
@@ -58,24 +52,19 @@ export function MapStyleSwitcher({ value, onChange }: Props) {
               onChange(opt.value);
               setOpen(false);
             }}
+            accessibilityRole="button"
+            accessibilityState={{ selected: active }}
             className={[
-              'h-8 flex-row items-center gap-1.5 rounded-full px-3',
-              active
-                ? 'bg-text-light dark:bg-text-dark'
-                : 'bg-transparent',
+              'h-9 flex-row items-center gap-1.5 rounded-full px-3 active:opacity-60',
+              active ? 'bg-brand-500/10 dark:bg-brand-300/20' : '',
             ].join(' ')}
-            accessibilityLabel={t(opt.labelKey)}
           >
-            <Ionicons
-              name={opt.icon}
-              size={12}
-              color={active ? '#F6F4EE' : iconColor}
-            />
+            <Icon name={opt.icon} size={16} tone={active ? 'brand' : 'text'} />
             <Text
               className={[
-                'text-xs font-semibold',
+                'text-[13px] font-semibold',
                 active
-                  ? 'text-surface-light dark:text-surface-dark'
+                  ? 'text-brand-500 dark:text-brand-300'
                   : 'text-text-light dark:text-text-dark',
               ].join(' ')}
             >
@@ -84,6 +73,6 @@ export function MapStyleSwitcher({ value, onChange }: Props) {
           </Pressable>
         );
       })}
-    </View>
+    </GlassSurface>
   );
 }

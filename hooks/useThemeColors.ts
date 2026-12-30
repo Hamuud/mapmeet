@@ -1,21 +1,18 @@
-import { useColorScheme } from 'react-native';
+// NativeWind's hook, not React Native's: the built-in one only reports
+// the OS setting and ignores the Light / Dark choice made in Settings.
+import { useColorScheme } from 'nativewind';
 
-/** Resolves the semantic palette used by non-className styles (map tiles,
- *  imperative overlays, MapLibre CSS, etc). Prefer NativeWind classes
- *  everywhere else. */
-export function useThemeColors() {
-  const scheme = useColorScheme() ?? 'light';
-  const isDark = scheme === 'dark';
-  return {
-    scheme,
-    isDark,
-    surface:  isDark ? '#0E0E10' : '#F6F4EE',
-    panel:    isDark ? '#16161C' : '#FDFCF8',
-    elevated: isDark ? '#1C1C24' : '#EDEAE1',
-    border:   isDark ? '#2A2A32' : '#E4E1D8',
-    text:     isDark ? '#F5F5F2' : '#0E0E10',
-    muted:    isDark ? '#8A8A94' : '#8B8880',
-    brand:    '#4B5FE0', // indigo primary
-    accent:   '#FE5800', // vivid orange — reserved for create CTA
-  };
+import { dark, fixed, light } from '@/theme/palette';
+
+const LIGHT = { ...light, ...fixed, isDark: false };
+const DARK = { ...dark, ...fixed, isDark: true };
+
+export type ThemeColors = typeof LIGHT;
+
+/** The palette for the current theme, for the places a class name can't
+ *  reach: icon colours, blur tints, spinners, switches. Prefer Tailwind
+ *  classes everywhere else. */
+export function useThemeColors(): ThemeColors {
+  const { colorScheme } = useColorScheme();
+  return colorScheme === 'dark' ? DARK : LIGHT;
 }

@@ -1,8 +1,10 @@
-import { Ionicons } from '@expo/vector-icons';
 import { router } from 'expo-router';
 import { Pressable, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { ScreenColumn } from '@/components/ui/ScreenColumn';
+import { PrimaryButton } from '@/components/ui/PrimaryButton';
+import { Icon } from '@/components/ui/Icon';
 import { useT, type TranslationKey } from '@/i18n';
 import type { AuthWallReason } from '@/store/authWall.store';
 
@@ -32,46 +34,34 @@ export function GuestGate({ reason }: { reason: AuthWallReason }) {
 
   return (
     <SafeAreaView className="flex-1 bg-surface-light dark:bg-surface-dark" edges={['top']}>
-      <View className="flex-1 items-center justify-center gap-3 px-8">
-        <View className="h-14 w-14 items-center justify-center rounded-2xl bg-brand-500/10">
-          <Ionicons name="lock-closed-outline" size={26} color="#4B5FE0" />
+      <ScreenColumn narrow>
+        <View className="flex-1 items-center justify-center gap-3 px-8">
+          <View className="h-14 w-14 items-center justify-center rounded-2xl bg-brand-500/10 dark:bg-brand-300/20">
+            <Icon name="lock-closed-outline" size={26} tone="brand" />
+          </View>
+
+          <Text className="text-center text-xl font-bold text-text-light dark:text-text-dark">
+            {t(HEADLINE[reason])}
+          </Text>
+          <Text className="text-center text-[15px] leading-snug text-ink2-light dark:text-ink2-dark">
+            {t('wall.body')}
+          </Text>
+
+          <PrimaryButton label={t('wall.createAccount')} size="lg" fullWidth onPress={() => router.navigate('/(auth)/signup')} />
+
+          <PrimaryButton label={t('wall.signIn')} variant="secondary" size="lg" fullWidth onPress={() => router.navigate('/(auth)/login')} />
+
+          <Pressable
+            onPress={() => router.replace('/(tabs)/map')}
+            hitSlop={8}
+            className="py-1"
+          >
+            <Text className="text-[13px] font-medium text-muted-light dark:text-muted-dark">
+              {t('wall.backToMap')}
+            </Text>
+          </Pressable>
         </View>
-
-        <Text className="text-center text-xl font-bold text-text-light dark:text-text-dark">
-          {t(HEADLINE[reason])}
-        </Text>
-        <Text className="text-center text-[15px] leading-snug text-ink2-light dark:text-ink2-dark">
-          {t('wall.body')}
-        </Text>
-
-        <Pressable
-          onPress={() => router.navigate('/(auth)/signup')}
-          className="mt-2 w-full max-w-[320px] items-center rounded-2xl bg-text-light py-3.5 active:opacity-90 dark:bg-text-dark"
-        >
-          <Text className="text-[15px] font-semibold text-surface-light dark:text-surface-dark">
-            {t('wall.createAccount')}
-          </Text>
-        </Pressable>
-
-        <Pressable
-          onPress={() => router.navigate('/(auth)/login')}
-          className="w-full max-w-[320px] items-center rounded-2xl border border-border-light py-3.5 active:opacity-80 dark:border-border-dark"
-        >
-          <Text className="text-[15px] font-semibold text-text-light dark:text-text-dark">
-            {t('wall.signIn')}
-          </Text>
-        </Pressable>
-
-        <Pressable
-          onPress={() => router.replace('/(tabs)/map')}
-          hitSlop={8}
-          className="py-1"
-        >
-          <Text className="text-[13px] font-medium text-muted-light dark:text-muted-dark">
-            {t('wall.backToMap')}
-          </Text>
-        </Pressable>
-      </View>
+      </ScreenColumn>
     </SafeAreaView>
   );
 }

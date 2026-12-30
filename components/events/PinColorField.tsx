@@ -1,6 +1,5 @@
-import { Ionicons } from '@expo/vector-icons';
 import { useEffect, useState } from 'react';
-import { Pressable, Text, TextInput, View } from 'react-native';
+import { Pressable, Text, View } from 'react-native';
 
 import {
   HEX_RE,
@@ -9,6 +8,8 @@ import {
   PIN_COLOR_LABEL,
   PIN_COLORS,
 } from '@/features/events/pinStyle';
+import { Icon } from '@/components/ui/Icon';
+import { TextField } from '@/components/ui/TextField';
 import { ColorPicker } from '@/components/ui/ColorPicker';
 import { useT } from '@/i18n';
 import type { PinColor } from '@/types/database';
@@ -60,7 +61,7 @@ export function PinColorField({ value, onChange, freeform }: Props) {
 
   return (
     <View className="gap-3">
-      <Text className="font-mono text-[10px] uppercase tracking-wider text-text-light/70 dark:text-text-dark/70">
+      <Text className="text-[13px] font-semibold text-ink2-light dark:text-ink2-dark">
         {t('pinStyle.colour')}
       </Text>
 
@@ -77,7 +78,7 @@ export function PinColorField({ value, onChange, freeform }: Props) {
               : 'border-border-light dark:border-border-dark',
           ].join(' ')}
         >
-          <Ionicons name="close" size={16} color="#8B8880" />
+          <Icon name="close" size={16} tone="muted" />
         </Pressable>
 
         {PIN_COLOR_KEYS.map((key) => {
@@ -95,15 +96,15 @@ export function PinColorField({ value, onChange, freeform }: Props) {
               ].join(' ')}
               style={{ backgroundColor: PIN_COLORS[key] }}
             >
-              {on ? <Ionicons name="checkmark" size={18} color="#fff" /> : null}
+              {on ? <Icon name="checkmark" size={18} tone="white" /> : null}
             </Pressable>
           );
         })}
       </View>
 
       {freeform ? (
-        <View className="gap-3 rounded-2xl border border-border-light bg-panel-light p-3.5 dark:border-border-dark dark:bg-panel-dark">
-          <Text className="font-mono text-[10px] uppercase tracking-wider text-muted-light dark:text-muted-dark">
+        <View className="gap-3 rounded-2xl bg-elevated-light p-3.5 dark:bg-elevated-dark">
+          <Text className="text-[13px] font-semibold text-muted-light dark:text-muted-dark">
             {t('pinStyle.anyColour')}
           </Text>
 
@@ -124,26 +125,25 @@ export function PinColorField({ value, onChange, freeform }: Props) {
                 'h-11 flex-1 justify-center rounded-xl border px-3.5',
                 'bg-elevated-light dark:bg-elevated-dark',
                 draftTouched && !draftValid
-                  ? 'border-red-500'
+                  ? 'border-danger-light dark:border-danger-dark'
                   : 'border-border-light dark:border-border-dark',
               ].join(' ')}
             >
-              <TextInput
+              <TextField
                 value={draft}
                 onChangeText={commitDraft}
                 placeholder="#7C3AED"
-                placeholderTextColor="#8B8880"
                 autoCapitalize="characters"
                 autoCorrect={false}
                 maxLength={7}
                 accessibilityLabel={t('pinStyle.hexLabel')}
-                className="font-mono text-[15px] text-text-light outline-none dark:text-text-dark"
+                className="text-[15px] text-text-light outline-none dark:text-text-dark"
               />
             </View>
           </View>
 
           {draftTouched && !draftValid ? (
-            <Text className="text-xs text-red-500">{t('pinStyle.hexInvalid')}</Text>
+            <Text className="text-xs text-danger-light dark:text-danger-dark">{t('pinStyle.hexInvalid')}</Text>
           ) : null}
         </View>
       ) : null}

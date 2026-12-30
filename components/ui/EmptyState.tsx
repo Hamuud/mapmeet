@@ -21,11 +21,11 @@ export function EmptyState({ emoji, title, description, actionLabel, onAction }:
           {emoji}
         </Text>
       ) : null}
-      <Text className="text-center text-lg font-semibold text-text-light dark:text-text-dark">
+      <Text className="text-center text-[22px] font-bold leading-7 text-text-light dark:text-text-dark">
         {title}
       </Text>
       {description ? (
-        <Text className="mt-2 text-center text-sm text-muted-light dark:text-muted-dark">
+        <Text className="mt-2 max-w-xs text-center text-[15px] leading-5 text-ink2-light dark:text-ink2-dark">
           {description}
         </Text>
       ) : null}

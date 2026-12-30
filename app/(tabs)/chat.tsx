@@ -1,9 +1,14 @@
-import { Ionicons } from '@expo/vector-icons';
 import { router } from 'expo-router';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { FlatList, Pressable, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { ScreenColumn } from '@/components/ui/ScreenColumn';
+import { useTabBarInset } from '@/components/ui/FloatingTabBar';
+import { IconButton } from '@/components/ui/IconButton';
+import { CountBadge } from '@/components/ui/CountBadge';
+import { SegmentedControl } from '@/components/ui/SegmentedControl';
+import { Icon } from '@/components/ui/Icon';
 import { Avatar } from '@/components/ui/Avatar';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { ErrorBoundary } from '@/components/ui/ErrorBoundary';
@@ -125,6 +130,7 @@ function ChatListBody() {
   );
 
   const [newGroupOpen, setNewGroupOpen] = useState(false);
+  const tabBarInset = useTabBarInset();
 
   // Direct folder = 1:1 DMs + friend group chats, one list sorted by
   // last activity.
@@ -178,148 +184,135 @@ function ChatListBody() {
   if (isGuest) return <GuestGate reason="chat" />;
 
   return (
-    <SafeAreaView className="flex-1 bg-surface-light dark:bg-surface-dark">
-      <View className="px-5 pb-3 pt-2">
-        <View className="flex-row items-center justify-between">
-          <Text className="font-display text-4xl text-text-light dark:text-text-dark">
-            {t('chat.title')}
-          </Text>
-          {/* New group chat — friends only. */}
-          <Pressable
-            onPress={() => setNewGroupOpen(true)}
-            accessibilityLabel={t('chat.newGroup')}
-            hitSlop={8}
-            className="h-10 w-10 items-center justify-center rounded-full bg-accent-400"
-          >
-            <Ionicons name="add" size={22} color="#fff" />
-          </Pressable>
-        </View>
-        <View className="mt-3">
-          <SearchBar
-            value={query}
-            onChangeText={setQuery}
-            placeholder={t('chat.searchPlaceholder')}
-          />
-        </View>
-
-        {/* Active / Direct / Archive folders */}
-        <View className="mt-3 flex-row rounded-2xl border border-border-light bg-elevated-light p-1 dark:border-border-dark dark:bg-elevated-dark">
-          <FolderTab
-            label={t('chat.tabActive')}
-            count={active.length}
-            unread={activeUnread}
-            selected={folder === 'active'}
-            onPress={() => setFolder('active')}
-          />
-          <FolderTab
-            label={t('chat.tabDirect')}
-            count={directCount}
-            unread={directUnread}
-            selected={folder === 'direct'}
-            onPress={() => setFolder('direct')}
-          />
-          <FolderTab
-            label={t('chat.tabArchive')}
-            count={archive.length}
-            unread={archiveUnread}
-            selected={folder === 'archive'}
-            onPress={() => setFolder('archive')}
-          />
-        </View>
-      </View>
-
-      {folder === 'direct' ? (
-        <FlatList
-          data={directItems}
-          keyExtractor={(item) => `${item.kind}:${item.room.id}`}
-          showsVerticalScrollIndicator={false}
-          contentContainerStyle={{
-            paddingHorizontal: 20,
-            paddingBottom: 20,
-            gap: 10,
-            flexGrow: 1,
-          }}
-          renderItem={({ item }) =>
-            item.kind === 'group' ? (
-              <GroupRow
-                room={item.room}
-                viewerId={viewerId}
-                muted={mutedKeys.has(muteKey('group', item.room.id))}
-              />
-            ) : (
-              <DmRow
-                room={item.room}
-                viewerId={viewerId}
-                muted={mutedKeys.has(muteKey('dm', item.room.id))}
-              />
-            )
-          }
-          ListEmptyComponent={
-            !directLoaded ? (
-              <EmptyState emoji="⏳" title={t('common.loading')} />
-            ) : directFailed ? (
-              // Not the same thing as having no messages, and it used to
-              // render as though it were: the fetch swallowed its own
-              // error and returned an empty array, so a dropped
-              // connection produced "no direct messages yet — find
-              // friends". An invitation to fix a problem you do not have.
-              <EmptyState
-                emoji="📡"
-                title={t('chat.directFailed')}
-                description={t('chat.directFailedHint')}
-                actionLabel={t('common.retry')}
-                onAction={() => void loadDirect()}
-              />
-            ) : (
-              <EmptyState
-                emoji="✉️"
-                title={t('chat.emptyDirect')}
-                description={t('chat.emptyDirectHint')}
-                actionLabel={t('chat.findFriends')}
-                onAction={() => router.navigate('/friends')}
-              />
-            )
-          }
-        />
-      ) : (
-        <FlatList
-          data={sorted}
-          keyExtractor={(e) => e.id}
-          showsVerticalScrollIndicator={false}
-          contentContainerStyle={{
-            paddingHorizontal: 20,
-            paddingBottom: 20,
-            gap: 10,
-            flexGrow: 1,
-          }}
-          renderItem={({ item }) => (
-            <ChatRow
-              event={item}
-              muted={mutedKeys.has(muteKey('event', item.id))}
-              preview={previews.get(item.id)}
-              isHost={item.creator_id === viewerId}
-              viewerId={viewerId}
+    <SafeAreaView className="flex-1 bg-surface-light dark:bg-surface-dark" edges={['top']}>
+      <ScreenColumn>
+        <View className="px-5 pb-3 pt-2">
+          <View className="flex-row items-center justify-between">
+            <Text className="text-[32px] font-bold leading-[38px] text-text-light dark:text-text-dark">
+              {t('chat.title')}
+            </Text>
+            {/* New group chat — friends only. */}
+            <IconButton
+              icon="create-outline"
+              onPress={() => setNewGroupOpen(true)}
+              accessibilityLabel={t('chat.newGroup')}
             />
-          )}
-          ListEmptyComponent={
-            folder === 'active' ? (
-              <EmptyState
-                emoji="💬"
-                title={t('chat.emptyActive')}
-                description={t('chat.emptyActiveHint')}
-                actionLabel={t('events.openMap')}
-                onAction={() => router.navigate('/(tabs)/map')}
+          </View>
+          <View className="mt-3">
+            <SearchBar
+              value={query}
+              onChangeText={setQuery}
+              placeholder={t('chat.searchPlaceholder')}
+            />
+          </View>
+
+          {/* Active / Direct / Archive folders */}
+          <View className="mt-3">
+            <SegmentedControl
+              value={folder}
+              onChange={setFolder}
+              options={[
+                { value: 'active', label: t('chat.tabActive'), count: active.length, badge: activeUnread },
+                { value: 'direct', label: t('chat.tabDirect'), count: directCount, badge: directUnread },
+                { value: 'archive', label: t('chat.tabArchive'), count: archive.length, badge: archiveUnread },
+              ]}
+            />
+          </View>
+        </View>
+
+        {folder === 'direct' ? (
+          <FlatList
+            data={directItems}
+            keyExtractor={(item) => `${item.kind}:${item.room.id}`}
+            showsVerticalScrollIndicator={false}
+            contentContainerStyle={{
+              paddingHorizontal: 20,
+              paddingBottom: tabBarInset,
+              gap: 8,
+              flexGrow: 1,
+            }}
+            renderItem={({ item }) =>
+              item.kind === 'group' ? (
+                <GroupRow
+                  room={item.room}
+                  viewerId={viewerId}
+                  muted={mutedKeys.has(muteKey('group', item.room.id))}
+                />
+              ) : (
+                <DmRow
+                  room={item.room}
+                  viewerId={viewerId}
+                  muted={mutedKeys.has(muteKey('dm', item.room.id))}
+                />
+              )
+            }
+            ListEmptyComponent={
+              !directLoaded ? (
+                <EmptyState emoji="⏳" title={t('common.loading')} />
+              ) : directFailed ? (
+                // Not the same thing as having no messages, and it used to
+                // render as though it were: the fetch swallowed its own
+                // error and returned an empty array, so a dropped
+                // connection produced "no direct messages yet — find
+                // friends". An invitation to fix a problem you do not have.
+                <EmptyState
+                  emoji="📡"
+                  title={t('chat.directFailed')}
+                  description={t('chat.directFailedHint')}
+                  actionLabel={t('common.retry')}
+                  onAction={() => void loadDirect()}
+                />
+              ) : (
+                <EmptyState
+                  emoji="✉️"
+                  title={t('chat.emptyDirect')}
+                  description={t('chat.emptyDirectHint')}
+                  actionLabel={t('chat.findFriends')}
+                  onAction={() => router.navigate('/friends')}
+                />
+              )
+            }
+          />
+        ) : (
+          <FlatList
+            data={sorted}
+            keyExtractor={(e) => e.id}
+            showsVerticalScrollIndicator={false}
+            contentContainerStyle={{
+              paddingHorizontal: 20,
+              paddingBottom: tabBarInset,
+              gap: 8,
+              flexGrow: 1,
+            }}
+            renderItem={({ item }) => (
+              <ChatRow
+                event={item}
+                muted={mutedKeys.has(muteKey('event', item.id))}
+                preview={previews.get(item.id)}
+                isHost={item.creator_id === viewerId}
+                viewerId={viewerId}
               />
-            ) : (
-              <EmptyState
-                emoji="🗂️"
-                title={t('chat.emptyArchive')}
-                description={t('chat.emptyArchiveHint')}
-              />
-            )
-          }
-        />
-      )}
+            )}
+            ListEmptyComponent={
+              folder === 'active' ? (
+                <EmptyState
+                  emoji="💬"
+                  title={t('chat.emptyActive')}
+                  description={t('chat.emptyActiveHint')}
+                  actionLabel={t('events.openMap')}
+                  onAction={() => router.navigate('/(tabs)/map')}
+                />
+              ) : (
+                <EmptyState
+                  emoji="🗂️"
+                  title={t('chat.emptyArchive')}
+                  description={t('chat.emptyArchiveHint')}
+                />
+              )
+            }
+          />
+        )}
+      </ScreenColumn>
 
       <NewGroupSheet
         open={newGroupOpen}
@@ -328,53 +321,6 @@ function ChatListBody() {
         onCreated={() => void loadDirect()}
       />
     </SafeAreaView>
-  );
-}
-
-function FolderTab({
-  label,
-  count,
-  unread,
-  selected,
-  onPress,
-}: {
-  label: string;
-  count: number;
-  unread: number;
-  selected: boolean;
-  onPress: () => void;
-}) {
-  return (
-    <Pressable
-      onPress={onPress}
-      className={[
-        'flex-1 flex-row items-center justify-center gap-1.5 rounded-xl py-2',
-        selected ? 'bg-panel-light dark:bg-panel-dark' : '',
-      ].join(' ')}
-    >
-      <Text
-        className={[
-          'text-sm font-semibold',
-          selected
-            ? 'text-text-light dark:text-text-dark'
-            : 'text-muted-light dark:text-muted-dark',
-        ].join(' ')}
-      >
-        {label}
-      </Text>
-      {selected ? (
-        <Text className="font-mono text-[10px] text-text-light/70 dark:text-text-dark/70">
-          {count}
-        </Text>
-      ) : null}
-      {unread > 0 ? (
-        <View className="h-4 min-w-[16px] items-center justify-center rounded-full bg-accent-400 px-1">
-          <Text className="text-[9px] font-bold text-white">
-            {unread > 99 ? '99+' : unread}
-          </Text>
-        </View>
-      ) : null}
-    </Pressable>
   );
 }
 
@@ -419,17 +365,17 @@ function DmRow({
           params: { username: room.other.username },
         })
       }
-      className="flex-row items-center gap-3 rounded-2xl border border-border-light bg-panel-light p-3 active:opacity-80 dark:border-border-dark dark:bg-panel-dark"
+      className="flex-row items-center gap-3 rounded-2xl bg-panel-light p-3 active:opacity-80 dark:bg-panel-dark"
     >
       <Avatar
         name={room.other.display_name}
         uri={room.other.avatar_url}
-        size="md"
+        size="row"
       />
       <View className="flex-1">
         <View className="flex-row items-center gap-1.5">
           <Text
-            className="shrink text-[15px] font-semibold text-text-light dark:text-text-dark"
+            className="shrink text-[17px] font-semibold text-text-light dark:text-text-dark"
             numberOfLines={1}
           >
             {room.other.display_name}
@@ -437,17 +383,17 @@ function DmRow({
           <VerifiedBadge role={room.other.role} size={12} />
           <View className="flex-1" />
           {muted ? (
-            <Ionicons name="notifications-off" size={10} color="#8B8880" />
+            <Icon name="notifications-off" size={14} tone="muted" />
           ) : null}
           {last ? (
-            <Text className="font-mono text-[9px] uppercase text-muted-light">
+            <Text className="text-[12px] text-muted-light dark:text-muted-dark">
               {formatRelativeTime(last.created_at)}
             </Text>
           ) : null}
         </View>
         <Text
           className={[
-            'mt-0.5 text-[13px]',
+            'mt-0.5 text-[15px]',
             room.unreadCount > 0
               ? 'font-semibold text-text-light dark:text-text-dark'
               : 'text-muted-light dark:text-muted-dark',
@@ -464,11 +410,7 @@ function DmRow({
         </Text>
       </View>
       {room.unreadCount > 0 ? (
-        <View className="h-6 min-w-[24px] items-center justify-center rounded-full bg-accent-400 px-1.5">
-          <Text className="text-[11px] font-bold text-white">
-            {room.unreadCount > 99 ? '99+' : room.unreadCount}
-          </Text>
-        </View>
+        <CountBadge count={room.unreadCount} />
       ) : null}
     </Pressable>
   );
@@ -489,34 +431,34 @@ function GroupRow({
   return (
     <Pressable
       onPress={() => router.navigate({ pathname: '/group/[id]', params: { id: room.id } })}
-      className="flex-row items-center gap-3 rounded-2xl border border-border-light bg-panel-light p-3 active:opacity-80 dark:border-border-dark dark:bg-panel-dark"
+      className="flex-row items-center gap-3 rounded-2xl bg-panel-light p-3 active:opacity-80 dark:bg-panel-dark"
     >
       {/* No tinted wrapper: GroupAvatar paints its own tile for the emoji
           case, and a photo has to fill the square rather than float in a
           2px ring of background. */}
-      <GroupAvatar emoji={room.emoji} avatarUrl={room.avatar_url} size={48} radius={16} />
+      <GroupAvatar emoji={room.emoji} avatarUrl={room.avatar_url} size={48} radius={14} />
       <View className="flex-1">
         <View className="flex-row items-center gap-1.5">
           <Text
-            className="flex-1 text-[15px] font-semibold text-text-light dark:text-text-dark"
+            className="flex-1 text-[17px] font-semibold text-text-light dark:text-text-dark"
             numberOfLines={1}
           >
             {room.name}
           </Text>
-          <Ionicons name="people" size={11} color="#8B8880" />
-          <Text className="font-mono text-[9px] text-muted-light">{room.memberCount}</Text>
+          <Icon name="people" size={14} tone="muted" />
+          <Text className="text-[12px] text-muted-light dark:text-muted-dark">{room.memberCount}</Text>
           {muted ? (
-            <Ionicons name="notifications-off" size={10} color="#8B8880" />
+            <Icon name="notifications-off" size={14} tone="muted" />
           ) : null}
           {last ? (
-            <Text className="font-mono text-[9px] uppercase text-muted-light">
+            <Text className="text-[12px] text-muted-light dark:text-muted-dark">
               {formatRelativeTime(last.created_at)}
             </Text>
           ) : null}
         </View>
         <Text
           className={[
-            'mt-0.5 text-[13px]',
+            'mt-0.5 text-[15px]',
             room.unreadCount > 0
               ? 'font-semibold text-text-light dark:text-text-dark'
               : 'text-muted-light dark:text-muted-dark',
@@ -533,11 +475,7 @@ function GroupRow({
         </Text>
       </View>
       {room.unreadCount > 0 ? (
-        <View className="h-6 min-w-[24px] items-center justify-center rounded-full bg-accent-400 px-1.5">
-          <Text className="text-[11px] font-bold text-white">
-            {room.unreadCount > 99 ? '99+' : room.unreadCount}
-          </Text>
-        </View>
+        <CountBadge count={room.unreadCount} />
       ) : null}
     </Pressable>
   );
@@ -566,33 +504,33 @@ function ChatRow({
   return (
     <Pressable
       onPress={() => router.navigate({ pathname: '/chat/[id]', params: { id: event.id } })}
-      className="flex-row items-center gap-3 rounded-2xl border border-border-light bg-panel-light p-3 active:opacity-80 dark:border-border-dark dark:bg-panel-dark"
+      className="flex-row items-center gap-3 rounded-2xl bg-panel-light p-3 active:opacity-80 dark:bg-panel-dark"
     >
-      <View className="h-12 w-12 items-center justify-center rounded-2xl bg-elevated-light dark:bg-elevated-dark">
+      <View className="h-12 w-12 items-center justify-center rounded-xl bg-elevated-light dark:bg-elevated-dark">
         <Text style={{ fontSize: 22 }}>{event.emoji}</Text>
       </View>
 
       <View className="flex-1">
         <View className="flex-row items-center gap-1.5">
           <Text
-            className="flex-1 text-[15px] font-semibold text-text-light dark:text-text-dark"
+            className="flex-1 text-[17px] font-semibold text-text-light dark:text-text-dark"
             numberOfLines={1}
           >
             {event.title}
           </Text>
-          {isHost ? <Ionicons name="star" size={11} color="#FE5800" /> : null}
+          {isHost ? <Icon name="star" size={13} tone="brand" /> : null}
           {muted ? (
-            <Ionicons name="notifications-off" size={10} color="#8B8880" />
+            <Icon name="notifications-off" size={14} tone="muted" />
           ) : null}
           {last ? (
-            <Text className="font-mono text-[9px] uppercase text-muted-light">
+            <Text className="text-[12px] text-muted-light dark:text-muted-dark">
               {formatRelativeTime(last.created_at)}
             </Text>
           ) : null}
         </View>
         <Text
           className={[
-            'mt-0.5 text-[13px]',
+            'mt-0.5 text-[15px]',
             unread > 0
               ? 'font-semibold text-text-light dark:text-text-dark'
               : 'text-muted-light dark:text-muted-dark',
@@ -605,11 +543,7 @@ function ChatRow({
       </View>
 
       {unread > 0 ? (
-        <View className="h-6 min-w-[24px] items-center justify-center rounded-full bg-accent-400 px-1.5">
-          <Text className="text-[11px] font-bold text-white">
-            {unread > 99 ? '99+' : unread}
-          </Text>
-        </View>
+        <CountBadge count={unread} />
       ) : null}
     </Pressable>
   );

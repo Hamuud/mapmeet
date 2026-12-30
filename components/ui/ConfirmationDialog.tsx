@@ -1,6 +1,7 @@
 import { Modal, Pressable, Text, View } from 'react-native';
 
 import { PrimaryButton } from './PrimaryButton';
+import { useT } from '@/i18n';
 
 type Props = {
   open: boolean;
@@ -17,27 +18,28 @@ export function ConfirmationDialog({
   open,
   title,
   message,
-  confirmLabel = 'Confirm',
-  cancelLabel = 'Cancel',
+  confirmLabel,
+  cancelLabel,
   destructive = false,
   onConfirm,
   onCancel,
 }: Props) {
+  const t = useT();
   return (
     <Modal transparent visible={open} animationType="fade" onRequestClose={onCancel}>
       <Pressable
         onPress={onCancel}
-        className="flex-1 items-center justify-center bg-black/60 px-6"
+        className="flex-1 items-center justify-center bg-scrim-light dark:bg-scrim-dark px-6"
       >
         <Pressable
           onPress={(e) => e.stopPropagation()}
-          className="w-full max-w-md rounded-3xl bg-surface-light p-6 dark:bg-surface-dark"
+          className="w-full max-w-sm rounded-3xl bg-panel-light p-6 dark:bg-panel-dark"
         >
-          <Text className="text-lg font-semibold text-text-light dark:text-text-dark">
+          <Text className="text-center text-[17px] font-semibold text-text-light dark:text-text-dark">
             {title}
           </Text>
           {message ? (
-            <Text className="mt-2 text-sm text-muted-light dark:text-muted-dark">
+            <Text className="mt-2 text-center text-[15px] leading-5 text-ink2-light dark:text-ink2-dark">
               {message}
             </Text>
           ) : null}
@@ -45,7 +47,7 @@ export function ConfirmationDialog({
             <View className="flex-1">
               <PrimaryButton
                 variant="secondary"
-                label={cancelLabel}
+                label={cancelLabel ?? t('common.cancel')}
                 onPress={onCancel}
                 fullWidth
               />
@@ -53,7 +55,7 @@ export function ConfirmationDialog({
             <View className="flex-1">
               <PrimaryButton
                 variant={destructive ? 'destructive' : 'primary'}
-                label={confirmLabel}
+                label={confirmLabel ?? t('common.confirm')}
                 onPress={onConfirm}
                 fullWidth
               />

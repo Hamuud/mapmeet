@@ -1,8 +1,9 @@
-import { Ionicons } from '@expo/vector-icons';
 import { useEffect, useRef } from 'react';
-import { Animated, Easing, Pressable, Text, View } from 'react-native';
+import { Animated, Easing, View } from 'react-native';
 
 import { useT } from '@/i18n';
+import { CountBadge } from '@/components/ui/CountBadge';
+import { IconButton } from '@/components/ui/IconButton';
 
 /** Show the button once the reader is this far from the newest message.
  *  Roughly a screen and a half: far enough that scrolling back by hand
@@ -27,6 +28,7 @@ type Props = {
  *  the button: it answers "did I miss anything" without making you go
  *  and look. */
 export function JumpToLatest({ visible, count = 0, onPress, bottom }: Props) {
+  const t = useT();
   const v = useRef(new Animated.Value(0)).current;
 
   useEffect(() => {
@@ -45,7 +47,7 @@ export function JumpToLatest({ visible, count = 0, onPress, bottom }: Props) {
       pointerEvents={visible ? 'box-none' : 'none'}
       style={{
         position: 'absolute',
-        right: 14,
+        right: 16,
         bottom,
         opacity: v,
         transform: [
@@ -54,20 +56,17 @@ export function JumpToLatest({ visible, count = 0, onPress, bottom }: Props) {
         ],
       }}
     >
-      <Pressable
+      <IconButton
+        icon="chevron-down"
+        material="glass"
         onPress={onPress}
         accessibilityLabel={
-          count > 0 ? `${count} new messages, jump to latest` : 'Jump to latest'
+          count > 0 ? t('room.jumpToLatestNew', { count }) : t('room.jumpToLatest')
         }
-        className="h-11 w-11 items-center justify-center rounded-full border border-border-light bg-panel-light shadow-md shadow-black/20 dark:border-border-dark dark:bg-panel-dark"
-      >
-        <Ionicons name="arrow-down" size={18} color="#4B5FE0" />
-      </Pressable>
+      />
       {count > 0 ? (
-        <View className="absolute -right-1 -top-1 h-5 min-w-[20px] items-center justify-center rounded-full bg-accent-400 px-1">
-          <Text className="text-[10px] font-bold text-white">
-            {count > 99 ? '99+' : count}
-          </Text>
+        <View pointerEvents="none" className="absolute -right-1 -top-1">
+          <CountBadge count={count} />
         </View>
       ) : null}
     </Animated.View>

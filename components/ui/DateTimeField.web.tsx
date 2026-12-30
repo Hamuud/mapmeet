@@ -1,5 +1,5 @@
-import { useColorScheme } from 'nativewind';
 import { Text, View } from 'react-native';
+import { useThemeColors } from '@/hooks/useThemeColors';
 
 export type DateTimeFieldProps = {
   mode: 'date' | 'time';
@@ -15,24 +15,19 @@ export type DateTimeFieldProps = {
  *  so a user who forced Light doesn't get white-on-white text just
  *  because their OS is in dark mode. */
 export function DateTimeField({ mode, label, value, onChange, error }: DateTimeFieldProps) {
-  const { colorScheme } = useColorScheme();
-  const isDark = colorScheme === 'dark';
-  const textColor = isDark ? '#F5F5F7' : '#0B0B0F';
+  const { text, isDark } = useThemeColors();
 
   return (
     <View className="w-full">
-      {/* Same label treatment as Input — mono, uppercase, 10px. These two
-          sit next to each other on the signup form and in the create
-          wizard, and a sentence-case bold label beside "EMAIL" reads as
-          a field someone bolted on afterwards. */}
-      <Text className="mb-1.5 font-mono text-[10px] uppercase tracking-wider text-text-light/70 dark:text-text-dark/70">
+      {/* Same label as Input; the two sit side by side in forms. */}
+      <Text className="mb-1.5 text-[13px] font-semibold text-ink2-light dark:text-ink2-dark">
         {label}
       </Text>
       <View
         className={[
-          'h-12 justify-center rounded-2xl border px-4',
-          'bg-elevated-light dark:bg-elevated-dark',
-          error ? 'border-red-500' : 'border-border-light dark:border-border-dark',
+          'h-12 justify-center rounded-xl border px-4',
+          'bg-panel-light dark:bg-panel-dark',
+          error ? 'border-danger-light dark:border-danger-dark' : 'border-border-light dark:border-border-dark',
         ].join(' ')}
       >
         <input
@@ -43,7 +38,7 @@ export function DateTimeField({ mode, label, value, onChange, error }: DateTimeF
             border: 'none',
             outline: 'none',
             background: 'transparent',
-            color: textColor,
+            color: text,
             colorScheme: isDark ? 'dark' : 'light',
             fontSize: 16,
             width: '100%',
@@ -51,7 +46,7 @@ export function DateTimeField({ mode, label, value, onChange, error }: DateTimeF
           }}
         />
       </View>
-      {error ? <Text className="mt-1.5 text-xs text-red-500">{error}</Text> : null}
+      {error ? <Text className="mt-1.5 text-xs text-danger-light dark:text-danger-dark">{error}</Text> : null}
     </View>
   );
 }

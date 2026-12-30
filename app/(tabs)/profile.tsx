@@ -1,4 +1,3 @@
-import { Ionicons } from '@expo/vector-icons';
 import { router } from 'expo-router';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import {
@@ -6,7 +5,6 @@ import {
   Easing,
   FlatList,
   PanResponder,
-  Pressable,
   Text,
   useWindowDimensions,
   View,
@@ -14,6 +12,11 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { EventCard } from '@/components/events/EventCard';
+import { ScreenColumn } from '@/components/ui/ScreenColumn';
+import { useTabBarInset } from '@/components/ui/FloatingTabBar';
+import { IconButton } from '@/components/ui/IconButton';
+import { SegmentedControl } from '@/components/ui/SegmentedControl';
+import { Icon } from '@/components/ui/Icon';
 import { Avatar } from '@/components/ui/Avatar';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { PrimaryButton } from '@/components/ui/PrimaryButton';
@@ -23,7 +26,6 @@ import { PastEventSheet } from '@/features/events/PastEventSheet';
 import { GuestGate } from '@/features/auth/GuestGate';
 import { useT } from '@/i18n';
 import { useAuth } from '@/hooks/useAuth';
-import { useIconColor } from '@/hooks/useIconColor';
 import { ratingsService, type UserReview } from '@/services/ratings.service';
 import { useEventsStore } from '@/store/events.store';
 import { isEventPast } from '@/utils/eventTime';
@@ -57,10 +59,10 @@ const EDGE_MAX = 64;
  *  behind the ⚙️ button in the header; Edit profile is its own screen. */
 export default function YouScreen() {
   const t = useT();
+  const tabBarInset = useTabBarInset();
   const { profile } = useAuth();
   const { session } = useAuth();
   const isGuest = !session;
-  const iconColor = useIconColor();
   const events = useEventsStore((s) => s.events);
   const focusEvent = useEventsStore((s) => s.focusEvent);
   const [tab, setTab] = useState<Tab>('hosting');
@@ -260,212 +262,203 @@ export default function YouScreen() {
 
 
   return (
-    <SafeAreaView className="flex-1 bg-surface-light dark:bg-surface-dark">
-      <FlatList
-        data={list}
-        keyExtractor={(e) => e.id}
-        showsVerticalScrollIndicator={false}
-        ListHeaderComponent={
-          <View className="gap-5 px-5 pt-2 pb-4">
-            {/* Header row — the one way to Settings.
-                It used to be reachable twice: this button and another in
-                the action row below, which left the row with three equal
-                thirds and no primary. The button stays here rather than
-                there because settings is a destination, not something
-                you do to your profile — and it is a gear now, not an
-                ellipsis. "…" means "more", which was a promise this
-                button never kept: it only ever went to one place. */}
-            <View className="flex-row items-center justify-end">
-              <Pressable
-                onPress={() => router.navigate('/settings')}
-                accessibilityLabel={t('profile.settings')}
-                hitSlop={8}
-                className="h-9 w-9 items-center justify-center rounded-full border border-border-light bg-panel-light dark:border-border-dark dark:bg-panel-dark"
-              >
-                <Ionicons name="settings-outline" size={18} color={iconColor} />
-              </Pressable>
-            </View>
+    <SafeAreaView className="flex-1 bg-surface-light dark:bg-surface-dark" edges={['top']}>
+      <ScreenColumn>
+        <FlatList
+          data={list}
+          keyExtractor={(e) => e.id}
+          showsVerticalScrollIndicator={false}
+          ListHeaderComponent={
+            <View className="gap-5 pb-2 pt-1">
+              {/* Header row — the one way to Settings.
+                  It used to be reachable twice: this button and another in
+                  the action row below, which left the row with three equal
+                  thirds and no primary. The button stays here rather than
+                  there because settings is a destination, not something
+                  you do to your profile — and it is a gear now, not an
+                  ellipsis. "…" means "more", which was a promise this
+                  button never kept: it only ever went to one place. */}
+              <View className="flex-row items-center justify-end">
+                <IconButton
+                  icon="settings-outline"
+                  onPress={() => router.navigate('/settings')}
+                  accessibilityLabel={t('profile.settings')}
+                />
+              </View>
 
-            {/* Identity block */}
-            <View className="flex-row items-center gap-4">
-              <Avatar name={profile.display_name} uri={profile.avatar_url} size="xl" />
-              <View className="flex-1">
-                <View className="flex-row items-center gap-1.5">
+              {/* Identity block */}
+              <View className="flex-row items-center gap-4">
+                <Avatar name={profile.display_name} uri={profile.avatar_url} size="xl" />
+                <View className="flex-1">
+                  <View className="flex-row items-center gap-1.5">
+                    <Text
+                      className="shrink text-[22px] font-bold leading-7 text-text-light dark:text-text-dark"
+                      numberOfLines={1}
+                    >
+                      {profile.display_name}
+                    </Text>
+                    <VerifiedBadge role={profile.role} size={18} />
+                  </View>
                   <Text
-                    className="shrink font-display text-3xl leading-tight text-text-light dark:text-text-dark"
+                    className="text-[15px] text-muted-light dark:text-muted-dark"
                     numberOfLines={1}
                   >
-                    {profile.display_name}
+                    @{profile.username}
                   </Text>
-                  <VerifiedBadge role={profile.role} size={18} />
                 </View>
-                <Text
-                  className="text-sm text-muted-light dark:text-muted-dark"
-                  numberOfLines={1}
-                >
-                  @{profile.username}
+              </View>
+
+              {/* Actions — 60/40, not thirds.
+                  Three equal buttons made Edit profile primary by fill
+                  alone, which is a weak signal at a glance and no signal
+                  at all in monochrome. Width says it louder than colour
+                  does, and it costs nothing. */}
+              <View className="flex-row gap-2">
+                <View style={{ flex: 3 }}>
+                  <PrimaryButton
+                    label={t('profile.editProfile')}
+                    onPress={() => router.navigate('/profile-edit')}
+                    fullWidth
+                  />
+                </View>
+                <View style={{ flex: 2 }}>
+                  <PrimaryButton
+                    label={t('profile.friends')}
+                    variant="secondary"
+                    leftIcon={
+                      <Icon name="people-outline" size={14} />
+                    }
+                    onPress={() => router.navigate('/friends')}
+                    fullWidth
+                  />
+                </View>
+              </View>
+
+              {/* Stats — always four.
+                  The rating arrives from its own request, and rendering
+                  the tile only once it landed meant three tiles widened
+                  to fill the row and then snapped back to four when it
+                  did. The slot is held from the first frame and shows a
+                  dash until there is a number to put in it. */}
+              <View className="flex-row items-stretch gap-2">
+                <StatTile
+                  value={rating}
+                  pending={rating == null}
+                  label={t('profile.statRating')}
+                />
+                <StatTile value={hostingCount} label={t('profile.statEvents')} />
+                <StatTile value={attendingCount} label={t('profile.statAttending')} />
+                <StatTile value={past.length} label={t('profile.statPast')} />
+              </View>
+
+              {/* Bio */}
+              {profile.bio ? (
+                <Text className="text-[15px] leading-snug text-text-light dark:text-text-dark">
+                  {profile.bio}
                 </Text>
-              </View>
-            </View>
+              ) : null}
 
-            {/* Actions — 60/40, not thirds.
-                Three equal buttons made Edit profile primary by fill
-                alone, which is a weak signal at a glance and no signal
-                at all in monochrome. Width says it louder than colour
-                does, and it costs nothing. */}
-            <View className="flex-row gap-2">
-              <View style={{ flex: 3 }}>
-                <PrimaryButton
-                  label={t('profile.editProfile')}
-                  onPress={() => router.navigate('/profile-edit')}
-                  fullWidth
+              {/* Interest chips */}
+              {interests.length > 0 ? (
+                <View className="flex-row flex-wrap gap-2">
+                  {interests.map((i) => (
+                    <View
+                      key={i.key}
+                      className="flex-row items-center h-9 gap-1.5 rounded-full bg-elevated-light px-3.5 dark:bg-elevated-dark"
+                    >
+                      <Text style={{ fontSize: 12 }}>{i.emoji}</Text>
+                      <Text className="text-[13px] font-semibold text-text-light dark:text-text-dark">
+                        {t(i.labelKey)}
+                      </Text>
+                    </View>
+                  ))}
+                </View>
+              ) : null}
+
+              {/* Segmented control — and the top of the swipe zone.
+                  The gesture is attached from here down rather than to
+                  the whole screen: above this line sit the avatar, the
+                  buttons, the stats and the interests, none of which
+                  belong to a particular tab, so a sideways drag across
+                  them changing tab was the screen answering a question
+                  that part of it was not being asked. */}
+              <View {...pan.panHandlers}>
+                <SegmentedControl
+                  value={tab}
+                  onChange={setTab}
+                  options={[
+                    { value: 'hosting', label: t('profile.tabHosting'), count: hosting.length },
+                    { value: 'attending', label: t('profile.tabAttending'), count: attending.length },
+                    { value: 'past', label: t('profile.tabPast') },
+                    { value: 'reviews', label: t('profile.tabReviews'), count: reviews.length },
+                  ]}
                 />
               </View>
-              <View style={{ flex: 2 }}>
-                <PrimaryButton
-                  label={t('profile.friends')}
-                  variant="secondary"
-                  leftIcon={
-                    <Ionicons name="people-outline" size={14} color={iconColor} />
+            </View>
+          }
+          contentContainerStyle={{
+            paddingHorizontal: 20,
+            paddingBottom: tabBarInset,
+            gap: 12,
+            flexGrow: 1,
+          }}
+          // The rows travel, the header above them does not: the avatar,
+          // the stats and the tab strip belong to all four panels, and
+          // sliding them sideways would say the whole page changed when
+          // only the list did.
+          renderItem={({ item }) => (
+            <Animated.View style={panelStyle} {...pan.panHandlers}>
+              {tab === 'reviews' ? (
+                <ReviewCard review={item as UserReview} />
+              ) : (
+                <EventCard
+                  event={item as EventWithCreator}
+                  // Past events have no pin left to fly to, so they open a
+                  // recap rather than the map.
+                  onPress={() =>
+                    tab === 'past'
+                      ? setPastEvent(item as EventWithCreator)
+                      : openOnMap(item as EventWithCreator)
                   }
-                  onPress={() => router.navigate('/friends')}
-                  fullWidth
                 />
-              </View>
-            </View>
-
-            {/* Stats — always four.
-                The rating arrives from its own request, and rendering
-                the tile only once it landed meant three tiles widened
-                to fill the row and then snapped back to four when it
-                did. The slot is held from the first frame and shows a
-                dash until there is a number to put in it. */}
-            <View className="flex-row items-stretch gap-3">
-              <StatTile
-                value={rating}
-                pending={rating == null}
-                label={t('profile.statRating')}
-              />
-              <StatTile value={hostingCount} label={t('profile.statEvents')} />
-              <StatTile value={attendingCount} label={t('profile.statAttending')} />
-              <StatTile value={past.length} label={t('profile.statPast')} />
-            </View>
-
-            {/* Bio */}
-            {profile.bio ? (
-              <Text className="text-[15px] leading-snug text-text-light dark:text-text-dark">
-                {profile.bio}
-              </Text>
-            ) : null}
-
-            {/* Interest chips */}
-            {interests.length > 0 ? (
-              <View className="flex-row flex-wrap gap-2">
-                {interests.map((i) => (
-                  <View
-                    key={i.key}
-                    className="flex-row items-center gap-1.5 rounded-xl border border-border-light bg-panel-light px-2.5 py-1.5 dark:border-border-dark dark:bg-panel-dark"
-                  >
-                    <Text style={{ fontSize: 12 }}>{i.emoji}</Text>
-                    <Text className="font-mono text-[10px] uppercase tracking-wider text-text-light dark:text-text-dark">
-                      {t(i.labelKey)}
-                    </Text>
-                  </View>
-                ))}
-              </View>
-            ) : null}
-
-            {/* Segmented control — and the top of the swipe zone.
-                The gesture is attached from here down rather than to
-                the whole screen: above this line sit the avatar, the
-                buttons, the stats and the interests, none of which
-                belong to a particular tab, so a sideways drag across
-                them changing tab was the screen answering a question
-                that part of it was not being asked. */}
-            <View
-              {...pan.panHandlers}
-              className="flex-row items-center gap-6 border-b border-border-light dark:border-border-dark"
-            >
-              <SegmentTab
-                label={t('profile.tabHosting', { n: hosting.length })}
-                active={tab === 'hosting'}
-                onPress={() => setTab('hosting')}
-              />
-              <SegmentTab
-                label={t('profile.tabAttending', { n: attending.length })}
-                active={tab === 'attending'}
-                onPress={() => setTab('attending')}
-              />
-              <SegmentTab
-                label={t('profile.tabPast')}
-                active={tab === 'past'}
-                onPress={() => setTab('past')}
-              />
-              <SegmentTab
-                label={t('profile.tabReviews', { n: reviews.length })}
-                active={tab === 'reviews'}
-                onPress={() => setTab('reviews')}
-              />
-            </View>
-          </View>
-        }
-        contentContainerStyle={{ padding: 20, gap: 12, paddingTop: 4, flexGrow: 1 }}
-        // The rows travel, the header above them does not: the avatar,
-        // the stats and the tab strip belong to all four panels, and
-        // sliding them sideways would say the whole page changed when
-        // only the list did.
-        renderItem={({ item }) => (
-          <Animated.View style={panelStyle} {...pan.panHandlers}>
+              )}
+            </Animated.View>
+          )}
+          // Wrapped too, or an empty tab would sit dead still while a
+          // populated one slides — and three of the four are empty for
+          // most people, which is exactly when the gesture most needs to
+          // show it did something.
+          ListEmptyComponent={
+            <Animated.View style={[panelStyle, { flexGrow: 1 }]} {...pan.panHandlers}>
             {tab === 'reviews' ? (
-              <ReviewCard review={item as UserReview} />
+              <EmptyState
+                emoji="📝"
+                title={t('profile.noReviews')}
+                description={t('profile.noReviewsHint')}
+              />
             ) : (
-              <EventCard
-                event={item as EventWithCreator}
-                // Past events have no pin left to fly to, so they open a
-                // recap rather than the map.
-                onPress={() =>
-                  tab === 'past'
-                    ? setPastEvent(item as EventWithCreator)
-                    : openOnMap(item as EventWithCreator)
+              <EmptyState
+                emoji={tab === 'hosting' ? '📍' : tab === 'attending' ? '🙋' : '🗓️'}
+                title={
+                  tab === 'hosting'
+                    ? t('profile.emptyHosting')
+                    : tab === 'attending'
+                      ? t('profile.emptyAttending')
+                      : t('profile.emptyPast')
                 }
+                description={
+                  tab === 'past'
+                    ? t('profile.emptyPastHint')
+                    : t('profile.emptyHostingHint')
+                }
+                actionLabel={t('events.openMap')}
+                onAction={() => router.navigate('/(tabs)/map')}
               />
             )}
-          </Animated.View>
-        )}
-        // Wrapped too, or an empty tab would sit dead still while a
-        // populated one slides — and three of the four are empty for
-        // most people, which is exactly when the gesture most needs to
-        // show it did something.
-        ListEmptyComponent={
-          <Animated.View style={[panelStyle, { flexGrow: 1 }]} {...pan.panHandlers}>
-          {tab === 'reviews' ? (
-            <EmptyState
-              emoji="📝"
-              title={t('profile.noReviews')}
-              description={t('profile.noReviewsHint')}
-            />
-          ) : (
-            <EmptyState
-              emoji={tab === 'hosting' ? '📍' : tab === 'attending' ? '🙋' : '🗓️'}
-              title={
-                tab === 'hosting'
-                  ? t('profile.emptyHosting')
-                  : tab === 'attending'
-                    ? t('profile.emptyAttending')
-                    : t('profile.emptyPast')
-              }
-              description={
-                tab === 'past'
-                  ? t('profile.emptyPastHint')
-                  : t('profile.emptyHostingHint')
-              }
-              actionLabel={t('events.openMap')}
-              onAction={() => router.navigate('/(tabs)/map')}
-            />
-          )}
-          </Animated.View>
-        }
-      />
+            </Animated.View>
+          }
+        />
+      </ScreenColumn>
 
       <PastEventSheet event={pastEvent} onClose={() => setPastEvent(null)} />
     </SafeAreaView>
@@ -487,11 +480,11 @@ function StatTile({
     // gaps leave about 91pt each; the old horizontal padding spent 32 of
     // those on nothing, and the label had 59pt to fit a word that needs
     // more. Three points back on each side is most of the shortfall.
-    <View className="flex-1 rounded-2xl border border-border-light bg-panel-light px-3 py-3 dark:border-border-dark dark:bg-panel-dark">
+    <View className="flex-1 rounded-2xl bg-panel-light px-3 py-3 dark:bg-panel-dark">
       <Text
         numberOfLines={1}
         className={[
-          'font-display text-2xl leading-none',
+          'text-[22px] font-bold leading-7',
           pending
             ? 'text-muted-light dark:text-muted-dark'
             : 'text-text-light dark:text-text-dark',
@@ -509,7 +502,7 @@ function StatTile({
         numberOfLines={1}
         adjustsFontSizeToFit
         minimumFontScale={0.85}
-        className="mt-1 font-mono text-[10px] uppercase tracking-wider text-muted-light"
+        className="mt-1 text-[13px] font-semibold text-muted-light dark:text-muted-dark"
       >
         {label}
       </Text>
@@ -517,34 +510,3 @@ function StatTile({
   );
 }
 
-function SegmentTab({
-  label,
-  active,
-  onPress,
-}: {
-  label: string;
-  active: boolean;
-  onPress: () => void;
-}) {
-  return (
-    <Pressable onPress={onPress} className="pb-3 pt-1">
-      <View
-        className={[
-          'border-b-2',
-          active ? 'border-text-light dark:border-text-dark' : 'border-transparent',
-        ].join(' ')}
-      >
-        <Text
-          className={[
-            'text-sm font-semibold pb-2',
-            active
-              ? 'text-text-light dark:text-text-dark'
-              : 'text-muted-light',
-          ].join(' ')}
-        >
-          {label}
-        </Text>
-      </View>
-    </Pressable>
-  );
-}

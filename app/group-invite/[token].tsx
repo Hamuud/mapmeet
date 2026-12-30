@@ -1,10 +1,11 @@
-import { Ionicons } from '@expo/vector-icons';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { Pressable, Text, View } from 'react-native';
+import { Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { useT } from '@/i18n';
+import { ScreenColumn } from '@/components/ui/ScreenColumn';
+import { ScreenHeader } from '@/components/ui/ScreenHeader';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { PrimaryButton } from '@/components/ui/PrimaryButton';
 import { useToast } from '@/components/ui/Toast';
@@ -58,7 +59,7 @@ export default function GroupInviteScreen() {
     setBusy(true);
     try {
       const groupId = await groupsService.acceptInvite(token);
-      toast.show("You're in — opening the group.", 'success');
+      toast.show(t('groupInvite.openingGroup'), 'success');
       router.replace({ pathname: '/group/[id]', params: { id: groupId } });
     } catch (e) {
       toast.show(e instanceof Error ? e.message : t('invite.joinFailed'), 'error');
@@ -70,7 +71,7 @@ export default function GroupInviteScreen() {
   if (loading) {
     return (
       <SafeAreaView className="flex-1 items-center justify-center bg-surface-light dark:bg-surface-dark">
-        <Text className="text-sm text-muted-light">Loading invite…</Text>
+        <Text className="text-sm text-muted-light dark:text-muted-dark">{t('invite.loading')}</Text>
       </SafeAreaView>
     );
   }
@@ -105,48 +106,37 @@ export default function GroupInviteScreen() {
 
   return (
     <SafeAreaView className="flex-1 bg-surface-light dark:bg-surface-dark" edges={['top']}>
-      <View className="flex-row items-center justify-between border-b border-border-light px-5 py-3 dark:border-border-dark">
-        <Pressable
-          onPress={() => goBack('/(tabs)/chat')}
-          accessibilityLabel={t('common.back')}
-          hitSlop={10}
-          className="h-9 w-9 items-center justify-center rounded-full bg-elevated-light dark:bg-elevated-dark"
-        >
-          <Ionicons name="chevron-back" size={18} color="#4B5FE0" />
-        </Pressable>
-        <Text className="text-lg font-bold text-text-light dark:text-text-dark">
-          {t('invite.groupInvite')}
-        </Text>
-        <View className="h-9 w-9" />
-      </View>
+      <ScreenColumn narrow>
+        <ScreenHeader title={t('invite.groupInvite')} onBack={() => goBack('/(tabs)/chat')} />
 
-      <View className="items-center gap-4 p-6">
-        <View className="h-20 w-20 items-center justify-center rounded-3xl bg-elevated-light dark:bg-elevated-dark">
-          <Text style={{ fontSize: 40 }}>{preview.group_emoji}</Text>
-        </View>
-        <View className="items-center gap-1">
-          <Text className="text-center text-2xl font-bold text-text-light dark:text-text-dark">
-            {preview.group_name}
-          </Text>
-          <Text className="text-sm text-muted-light dark:text-muted-dark">
-            {preview.member_count}{' '}
-            {preview.member_count === 1 ? 'member' : 'members'} · invited by @
-            {preview.inviter_username}
-          </Text>
-        </View>
+        <View className="items-center gap-4 p-6">
+          <View className="h-20 w-20 items-center justify-center rounded-3xl bg-elevated-light dark:bg-elevated-dark">
+            <Text style={{ fontSize: 40 }}>{preview.group_emoji}</Text>
+          </View>
+          <View className="items-center gap-1">
+            <Text className="text-center text-2xl font-bold text-text-light dark:text-text-dark">
+              {preview.group_name}
+            </Text>
+            <Text className="text-sm text-muted-light dark:text-muted-dark">
+              {preview.member_count}{' '}
+              {preview.member_count === 1 ? 'member' : 'members'} · invited by @
+              {preview.inviter_username}
+            </Text>
+          </View>
 
-        <View className="mt-2 w-full">
-          <PrimaryButton
-            label={session ? t('invite.joinGroup') : t('invite.signInToJoin')}
-            loading={busy}
-            onPress={handleAccept}
-            fullWidth
-          />
+          <View className="mt-2 w-full">
+            <PrimaryButton
+              label={session ? t('invite.joinGroup') : t('invite.signInToJoin')}
+              loading={busy}
+              onPress={handleAccept}
+              fullWidth
+            />
+          </View>
+          <Text className="text-center text-[11px] text-muted-light dark:text-muted-dark">
+            {t('invite.footerGroup')}
+          </Text>
         </View>
-        <Text className="text-center text-[11px] text-muted-light">
-          {t('invite.footerGroup')}
-        </Text>
-      </View>
+      </ScreenColumn>
     </SafeAreaView>
   );
 }

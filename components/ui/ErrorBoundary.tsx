@@ -1,7 +1,7 @@
-import { Ionicons } from '@expo/vector-icons';
 import { Component, type ErrorInfo, type ReactNode } from 'react';
 import { ScrollView, Text, View } from 'react-native';
 
+import { Icon } from '@/components/ui/Icon';
 import { PrimaryButton } from './PrimaryButton';
 import { useT } from '@/i18n';
 
@@ -88,10 +88,10 @@ function ErrorFallback({
         className="bg-surface-light dark:bg-surface-dark"
       >
         <View className="items-center pt-6">
-          <View className="h-14 w-14 items-center justify-center rounded-2xl bg-red-500/15">
-            <Ionicons name="warning" size={26} color="#EF4444" />
+          <View className="h-14 w-14 items-center justify-center rounded-2xl bg-danger-light/10 dark:bg-danger-dark/15">
+            <Icon name="warning" size={26} tone="danger" />
           </View>
-          <Text className="mt-3 text-center font-display text-2xl text-text-light dark:text-text-dark">
+          <Text className="mt-3 text-center text-[22px] font-bold leading-7 text-text-light dark:text-text-dark">
             {t('error.title')}
           </Text>
           {where ? (
@@ -106,14 +106,14 @@ function ErrorFallback({
             is: there's no crash reporter in the build, and "it closed
             itself" is not a bug report anyone can act on. A screenshot
             of these few lines is. */}
-        <View className="rounded-2xl border border-border-light bg-panel-light p-4 dark:border-border-dark dark:bg-panel-dark">
-          <Text className="font-mono text-[11px] text-text-light dark:text-text-dark">
+        <View className="rounded-2xl bg-panel-light p-4 dark:bg-panel-dark">
+          <Text className="text-[12px] text-text-light dark:text-text-dark">
             {err.message}
           </Text>
           {componentStack ?? trim(err.stack) ? (
             <Text
               selectable
-              className="mt-2 font-mono text-[9px] leading-[13px] text-muted-light dark:text-muted-dark"
+              className="mt-2 text-[11px] font-medium leading-[13px] text-muted-light dark:text-muted-dark"
             >
               {componentStack ?? trim(err.stack)}
             </Text>
