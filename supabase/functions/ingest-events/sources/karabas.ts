@@ -171,6 +171,7 @@ function toScraped(node: Json, listing: EventCategory): ScrapedEvent | null {
     venueName: text(place.name) ?? '',
     streetAddress: text(address.streetAddress),
     city: text(address.addressLocality),
+    country: text(address.addressCountry) ?? 'UA',
     ticketUrl: text(offer.url) ?? url,
     imageUrl: text(image?.url) ?? text(image),
   };

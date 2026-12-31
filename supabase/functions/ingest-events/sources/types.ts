@@ -48,6 +48,8 @@ export type ScrapedEvent = {
   streetAddress: string | null;
   /** City / locality — the location tag and the geocode fallback. */
   city: string | null;
+  /** ISO-3166-1 alpha-2. Tour dates abroad are listed next to local ones. */
+  country: string;
   /** Where to buy tickets (falls back to the event page). */
   ticketUrl: string;
   /** Poster. Stored on the event; shown in the peek. */

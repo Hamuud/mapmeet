@@ -119,7 +119,7 @@ async function runSource(
         streetAddress: ev.streetAddress,
         venueName: ev.venueName,
         city: ev.city,
-        country: source.country === 'UA' ? 'Україна' : source.country,
+        country: ev.country,
       });
 
       // No coordinates at all → we can't place it on the map and can't

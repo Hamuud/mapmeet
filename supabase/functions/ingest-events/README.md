@@ -47,7 +47,7 @@ curl -X POST "https://<project-ref>.functions.supabase.co/ingest-events" \
 ```
 
 The response is a per-source summary — `listed`, `pinned` (exact venue →
-gets a marker), `cityOnly` (city centroid → Nearby only, no marker),
+directions on its card), `cityOnly` (only the street or the city known),
 `skippedNoGeo`, `failed`. Drop `dryRun` to actually import.
 
 Other options: `{"days": 14}` widens the window (default 7, max 31),
@@ -109,20 +109,29 @@ To pause a source without redeploying:
   Events → Nearby fetches the box around your radius. Joined events are
   always kept, wherever the map is pointing.
 
-## No marker, still findable
+## Where an event lands on the map
 
-Sources publish addresses, not coordinates, so every venue is geocoded:
+Sources publish addresses, not coordinates, so every venue is looked up in
+OpenStreetMap (`address.ts` reads the address, `geocode.ts` looks it up):
 
-| resolved            | `geo_precision` | map        | Nearby |
-| ------------------- | --------------- | ---------- | ------ |
-| the actual venue    | `venue`         | marker     | yes    |
-| only the city       | `city`          | **hidden** | yes    |
-| nothing             | —               | skipped entirely |  |
+| tried in this order                            | `geo_precision` | card            |
+| ---------------------------------------------- | --------------- | --------------- |
+| house number + street, inside the city         | `venue`         | Directions      |
+| the venue's name, if the city has just one     | `venue`         | Directions      |
+| the street, when it's a square or a short lane | `venue`         | Directions      |
+| the street, when it's long                     | `city`          | See venue above |
+| the city's centre                              | `city`          | See venue above |
+| not even the city                              | the event is skipped |            |
 
-A pin on a city centroid would claim the concert is at the town square,
-so those events stay off the map and appear in Nearby with the venue text
-exactly as the source wrote it. The peek swaps Directions for a "see
-venue above" note rather than routing anyone to the centroid.
+Every search is limited to the event's own city and country, and a hit
+counts only if its house number matches. Street names repeat all over the
+country: asked without the city, "Театральна пл., 1" in Rivne is Moscow.
+
+Results are kept in `geocode_cache`, one row per venue, under a key that
+starts with `v2|`. Older rows come from the previous way of asking and are
+no longer read. Anything less than `venue` is looked up again after 14
+days. To place a venue by hand, set the row's coordinates and
+`precision = 'venue'`; the next daily run moves its events.
 
 ## Adding another country
 

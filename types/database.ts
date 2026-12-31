@@ -196,8 +196,9 @@ export type Database = {
           source_url: string | null;
           /** Poster image published by the source. */
           image_url: string | null;
-          /** How precisely the venue resolved. 'city' events are kept off
-           *  the map (a centroid pin would lie) but stay in Nearby. */
+          /** How precisely the venue resolved. 'venue' is the building.
+           *  'city' is less than that, the right street at best, so the
+           *  card doesn't offer directions. */
           geo_precision: 'venue' | 'city' | null;
           /** Palette key for a styled pin, or null for the standard one.
            *  Only creators with `can_style_pin` can set it; the DB trigger

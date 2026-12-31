@@ -217,11 +217,10 @@ function MapScreenBody() {
   }, [dateRange]);
 
   const visibleEvents = useMemo(
-    // Events whose exact venue never resolved only carry their city's
-    // centroid (geo_precision === 'city'). We still pin them — at the
-    // city center — so there's a marker to tap and join; the peek shows
-    // the venue text and swaps Directions for "See venue above" so no one
-    // is routed to a town square. Co-located city pins cluster together.
+    // The few events whose building isn't on the map (geo_precision ===
+    // 'city') are still pinned, on their street or at worst the city's
+    // centre, so there's a marker to tap and join. The card shows the
+    // address and swaps Directions for "See venue above".
     () =>
       filterEvents({
         events,
