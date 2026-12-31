@@ -62,6 +62,12 @@ export function RoomHeader({
       onLayout={(e) => onHeight(e.nativeEvent.layout.height)}
       className="absolute inset-x-0 top-0 z-10 flex-row items-start gap-2 px-3 pb-2 pt-1"
     >
+      {/* Without this, scraps of messages show between the pieces. */}
+      <View
+        pointerEvents="none"
+        className="absolute inset-0 bg-surface-light dark:bg-surface-dark"
+        style={{ opacity: 0.94 }}
+      />
       <IconButton
         icon="chevron-back"
         material="glass"
@@ -90,6 +96,8 @@ export function RoomHeader({
                 {title}
               </Text>
               {titleBadge}
+              {/* The title opens something; nothing else says so. */}
+              <Icon name="chevron-down" size={12} tone="muted" />
             </View>
             <Text
               className={[

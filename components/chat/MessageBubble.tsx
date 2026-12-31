@@ -26,6 +26,8 @@ import type { MessageWithSender, PollDetails } from '@/types';
 type Props = {
   message: MessageWithSender;
   isOwn: boolean;
+  /** The last thing the viewer sent here. */
+  isLatestOwn?: boolean;
   /** The message this one replies to, resolved by the parent from the
    *  loaded window (null = quoted message not in the last 100). */
   repliedTo?: MessageWithSender | null;
@@ -54,6 +56,20 @@ const isWeb = Platform.OS === 'web';
 function timeLabel(iso: string): string {
   const d = new Date(iso);
   return d.toLocaleTimeString(currentBcp47(), { hour: 'numeric', minute: '2-digit' });
+}
+
+/** When it was read. The time alone, unless that was another day: "sent
+ *  15:52, read 11:46" looks like it was read before it was sent. */
+function readLabel(readAt: string, sentAt: string, t: TFunction): string {
+  const read = new Date(readAt);
+  if (read.toDateString() === new Date(sentAt).toDateString()) {
+    return t('bubble.readAt', { time: timeLabel(readAt) });
+  }
+  const day = read.toLocaleDateString(currentBcp47(), {
+    day: 'numeric',
+    month: 'short',
+  });
+  return t('bubble.readOn', { when: `${day}, ${timeLabel(readAt)}` });
 }
 
 const URL_RE = /(https?:\/\/[^\s]+)/g;
@@ -146,6 +162,7 @@ function snippet(m: MessageWithSender, t: TFunction): string {
 export function MessageBubble({
   message,
   isOwn,
+  isLatestOwn = false,
   repliedTo,
   viewerId,
   favoriteReaction,
@@ -396,10 +413,26 @@ export function MessageBubble({
           ) : isOwn ? (
             read && message.read_at ? (
               <Text className="text-[11px] font-medium text-white/90">
-                · {t('bubble.readAt', { time: timeLabel(message.read_at) })}
+                · {readLabel(message.read_at, message.created_at, t)}
               </Text>
             ) : (
-              <Ticks read={read} onBrand={onBrand} />
+              <>
+                {/* In words on the newest one, which is the one people
+                    wonder about; that also teaches what the ticks mean. */}
+                {isLatestOwn ? (
+                  <Text
+                    className={[
+                      'text-[11px] font-medium',
+                      onBrand
+                        ? 'text-white/90'
+                        : 'text-muted-light dark:text-muted-dark',
+                    ].join(' ')}
+                  >
+                    · {t(read ? 'bubble.read' : 'bubble.sent')}
+                  </Text>
+                ) : null}
+                <Ticks read={read} onBrand={onBrand} />
+              </>
             )
           ) : null}
         </View>

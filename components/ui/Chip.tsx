@@ -1,5 +1,6 @@
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
+import { CountBadge } from './CountBadge';
 import { GlassSurface } from './GlassSurface';
 
 type Props = {
@@ -9,12 +10,14 @@ type Props = {
   /** Over the map or a photo. On a page, leave it off. */
   glass?: boolean;
   leading?: React.ReactNode;
+  /** Unread items behind this filter. */
+  badge?: number;
 };
 
 const LAYOUT = 'h-9 flex-row items-center justify-center gap-1.5 rounded-full px-4';
 
 /** Filter or tag. Ink-filled when selected, in every context. */
-export function Chip({ label, selected = false, onPress, glass = false, leading }: Props) {
+export function Chip({ label, selected = false, onPress, glass = false, leading, badge = 0 }: Props) {
   const content = (
     <>
       {leading}
@@ -29,6 +32,7 @@ export function Chip({ label, selected = false, onPress, glass = false, leading 
       >
         {label}
       </Text>
+      {badge > 0 ? <CountBadge count={badge} /> : null}
     </>
   );
   return (

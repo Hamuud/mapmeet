@@ -93,6 +93,8 @@ export default function ChatRoomScreen() {
     return messages.filter((m) => !m.deleted_for.includes(viewerId)).reverse();
   }, [messages, viewerId]);
 
+  const latestOwnId = visible.find((m) => m.sender_id === viewerId)?.id ?? null;
+
   const [headerHeight, setHeaderHeight] = useRoomHeaderHeight();
   const extras = useRoomExtras({
     scope: 'event',
@@ -310,6 +312,7 @@ export default function ChatRoomScreen() {
                   <MessageBubble
                     message={item}
                     isOwn={item.sender_id === viewerId}
+                    isLatestOwn={item.id === latestOwnId}
                     repliedTo={item.reply_to ? (byId.get(item.reply_to) ?? null) : null}
                     viewerId={viewerId}
                     favoriteReaction={favoriteReaction}
@@ -456,6 +459,12 @@ export default function ChatRoomScreen() {
           <EventPreviewBody
             event={event}
             viewerLocation={coords}
+            onClose={() => setEventOpen(false)}
+            onShowOnMap={(e) => {
+              setEventOpen(false);
+              useEventsStore.getState().focusEvent(e.id);
+              router.navigate('/(tabs)/map');
+            }}
             onDirections={(e) => {
               setEventOpen(false);
               setDirectionsTarget(e);

@@ -1,6 +1,6 @@
 import { Pressable, Text, View } from 'react-native';
 
-import { FriendPicker } from '@/components/events/FriendPicker';
+import { FriendPicker, PickedFriends } from '@/components/events/FriendPicker';
 import { Icon, type IconName } from '@/components/ui/Icon';
 import { useT } from '@/i18n';
 import type { ProfileRef } from '@/types';
@@ -89,25 +89,7 @@ export function StepWho({
 
         {/* Below the list: above it, adding somebody pushed the next
             row under the finger that had just tapped. */}
-        {invited.length > 0 ? (
-          <View className="flex-row flex-wrap gap-2">
-            {invited.map((f) => (
-              <Pressable
-                key={f.id}
-                onPress={() => onToggleFriend(f)}
-                hitSlop={4}
-                accessibilityRole="button"
-                accessibilityLabel={t('invite.removeNamed', { name: f.display_name })}
-                className="h-9 flex-row items-center gap-1.5 rounded-full bg-brand-500/10 px-3 active:opacity-70 dark:bg-brand-300/20"
-              >
-                <Text className="text-[13px] font-semibold text-brand-500 dark:text-brand-300">
-                  @{f.username}
-                </Text>
-                <Icon name="close" size={14} tone="brand" />
-              </Pressable>
-            ))}
-          </View>
-        ) : null}
+        <PickedFriends friends={invited} onRemove={onToggleFriend} />
       </View>
     </View>
   );

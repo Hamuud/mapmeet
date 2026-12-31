@@ -341,6 +341,8 @@ export default function DmRoomScreen() {
     }
   }, [other, dmId, refetch, toast]);
 
+  const latestOwnId = visible.find((m) => m.sender_id === viewerId)?.id ?? null;
+
   const [headerHeight, setHeaderHeight] = useRoomHeaderHeight();
   const extras = useRoomExtras({
     scope: 'dm',
@@ -396,6 +398,7 @@ export default function DmRoomScreen() {
                   <MessageBubble
                     message={item}
                     isOwn={item.sender_id === viewerId}
+                    isLatestOwn={item.id === latestOwnId}
                     repliedTo={item.reply_to ? (byId.get(item.reply_to) ?? null) : null}
                     viewerId={viewerId}
                     favoriteReaction={favoriteReaction}
@@ -530,6 +533,7 @@ export default function DmRoomScreen() {
           onPressTitle={() =>
             router.navigate({ pathname: '/user/[username]', params: { username: other.username } })
           }
+          titleLabel={t('dm.openProfile', { name: other.display_name })}
           onHeight={setHeaderHeight}
           actions={[
             {

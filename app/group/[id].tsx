@@ -19,6 +19,7 @@ import { TypingIndicator } from '@/components/chat/TypingIndicator';
 import { UnreadDivider } from '@/components/chat/UnreadDivider';
 import { MessageSearchSheet } from '@/features/chat/MessageSearchSheet';
 import { useRoomExtras } from '@/hooks/useRoomExtras';
+import { RoleTag } from '@/components/chat/RoleTag';
 import { RoomFailed } from '@/components/chat/RoomFailed';
 import { RoomHeader, useRoomHeaderHeight } from '@/components/chat/RoomHeader';
 import { ScreenColumn } from '@/components/ui/ScreenColumn';
@@ -27,6 +28,7 @@ import { Avatar } from '@/components/ui/Avatar';
 import { BottomSheet } from '@/components/ui/BottomSheet';
 import { ConfirmationDialog } from '@/components/ui/ConfirmationDialog';
 import { EmptyState } from '@/components/ui/EmptyState';
+import { IconButton } from '@/components/ui/IconButton';
 import { PrimaryButton } from '@/components/ui/PrimaryButton';
 import { ShareSheet } from '@/components/ui/ShareSheet';
 import { useToast } from '@/components/ui/Toast';
@@ -304,6 +306,8 @@ export default function GroupRoomScreen() {
     }
   }, [groupId, toast]);
 
+  const latestOwnId = visible.find((m) => m.sender_id === viewerId)?.id ?? null;
+
   const [headerHeight, setHeaderHeight] = useRoomHeaderHeight();
   const extras = useRoomExtras({
     scope: 'group',
@@ -357,6 +361,7 @@ export default function GroupRoomScreen() {
                   <MessageBubble
                     message={item}
                     isOwn={item.sender_id === viewerId}
+                    isLatestOwn={item.id === latestOwnId}
                     repliedTo={item.reply_to ? (byId.get(item.reply_to) ?? null) : null}
                     viewerId={viewerId}
                     favoriteReaction={favoriteReaction}
@@ -420,6 +425,7 @@ export default function GroupRoomScreen() {
           title={group.name}
           subtitle={t('chat.members', { count: members.length })}
           onPressTitle={() => setDetailsOpen(true)}
+          titleLabel={t('group.details')}
           onHeight={setHeaderHeight}
           actions={[
             {
@@ -441,9 +447,9 @@ export default function GroupRoomScreen() {
               },
             },
             {
-              icon: 'share-outline',
-              label: t('group.shareInvite'),
-              onPress: handleShare,
+              icon: 'people-outline',
+              label: t('room.members'),
+              onPress: () => setDetailsOpen(true),
             },
           ]}
         />
@@ -509,6 +515,11 @@ export default function GroupRoomScreen() {
                 accessibilityLabel={t('group.editAction')}
               />
             ) : null}
+            <IconButton
+              icon="close"
+              onPress={() => setDetailsOpen(false)}
+              accessibilityLabel={t('common.close')}
+            />
           </View>
           <View className="gap-2">
             {members.map((m) => {
@@ -533,7 +544,7 @@ export default function GroupRoomScreen() {
                           {m.id === viewerId ? ` (${t('common.you').toLowerCase()})` : ''}
                         </Text>
                         {memberIsCreator ? (
-                          <Icon name="star" size={12} tone="brand" />
+                          <RoleTag label={t('group.owner')} />
                         ) : null}
                       </View>
                       <Text className="text-xs text-muted-light dark:text-muted-dark" numberOfLines={1}>

@@ -25,7 +25,7 @@ type Props = {
   /** Omitted when the viewer can't invite, or the event is over. */
   onInvite?: () => void;
   onClose: () => void;
-  onViewProfile: (attendee: EventAttendee) => void;
+  onViewProfile: (person: ProfileRef) => void;
 };
 
 /** The full list of people going.
@@ -69,7 +69,7 @@ export function AttendeesSheet({
           renderItem={({ item }) => (
             <Pressable
               onPress={() => onViewProfile(item)}
-              className="flex-row items-center gap-3 rounded-2xl px-1 py-2 active:opacity-70"
+              className="flex-row items-center gap-3 rounded-2xl py-2 active:opacity-70"
             >
               <Avatar
                 name={item.display_name}
@@ -119,7 +119,7 @@ export function AttendeesSheet({
           </Text>
         ) : null}
 
-        <WaitingList people={waiting} />
+        <WaitingList people={waiting} onPress={onViewProfile} />
 
         {/* "Who's going" is where people look for a way to add someone. */}
         {onInvite ? (
@@ -137,13 +137,24 @@ export function AttendeesSheet({
 
 /** People asked but not in yet. Shared with the chat's member list, so
  *  "1 going" is never the only trace of an invitation. */
-export function WaitingList({ people }: { people: ProfileRef[] }) {
+export function WaitingList({
+  people,
+  onPress,
+}: {
+  people: ProfileRef[];
+  onPress: (person: ProfileRef) => void;
+}) {
   const t = useT();
   if (people.length === 0) return null;
   return (
     <View>
       {people.map((p) => (
-        <View key={p.id} className="flex-row items-center gap-3 px-1 py-2">
+        <Pressable
+          key={p.id}
+          onPress={() => onPress(p)}
+          accessibilityRole="button"
+          className="flex-row items-center gap-3 py-2 active:opacity-70"
+        >
           <View style={{ opacity: 0.5 }}>
             <Avatar name={p.display_name} uri={p.avatar_url} size="sm" />
           </View>
@@ -161,7 +172,7 @@ export function WaitingList({ people }: { people: ProfileRef[] }) {
           <Text className="text-[13px] text-ink2-light dark:text-ink2-dark">
             {t('invite.waitingTag')}
           </Text>
-        </View>
+        </Pressable>
       ))}
     </View>
   );

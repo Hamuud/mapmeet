@@ -3,7 +3,9 @@ import { useEffect, useState } from 'react';
 import { Pressable, ScrollView, Text, View } from 'react-native';
 
 import { useT } from '@/i18n';
+import { RoleTag } from '@/components/chat/RoleTag';
 import { Icon } from '@/components/ui/Icon';
+import { IconButton } from '@/components/ui/IconButton';
 import { Avatar } from '@/components/ui/Avatar';
 import { BottomSheet } from '@/components/ui/BottomSheet';
 import { PrimaryButton } from '@/components/ui/PrimaryButton';
@@ -63,6 +65,11 @@ export function MembersSheet({
     };
   }, [open, event.id]);
 
+  const openProfile = (username: string) => {
+    onClose();
+    router.navigate({ pathname: '/user/[username]', params: { username } });
+  };
+
   const confirmRemove = async () => {
     if (!pendingRemove) return;
     const target = pendingRemove;
@@ -79,11 +86,21 @@ export function MembersSheet({
   return (
     <>
       <BottomSheet open={open} onClose={onClose} heightPct={0.7} autoHeight>
-        <Text className="text-lg font-bold text-text-light dark:text-text-dark">
-          {t('room.members')} · {members.length}
+        <View className="flex-row items-center gap-3">
+          <Text className="flex-1 text-[22px] font-bold leading-7 text-text-light dark:text-text-dark">
+            {t('room.members')}
+          </Text>
+          <IconButton
+            icon="close"
+            onPress={onClose}
+            accessibilityLabel={t('common.close')}
+          />
+        </View>
+        <Text className="mt-3 text-[13px] font-semibold text-ink2-light dark:text-ink2-dark">
+          {t('members.canRead')} · {members.length}
         </Text>
         <ScrollView
-          className="mt-3"
+          className="mt-1"
           style={{ maxHeight: 380 }}
           showsVerticalScrollIndicator={false}
         >
@@ -92,11 +109,9 @@ export function MembersSheet({
             return (
               <View key={m.id} className="flex-row items-center gap-3 py-2">
                 <Pressable
-                  onPress={() => {
-                    onClose();
-                    router.navigate({ pathname: '/user/[username]', params: { username: m.username } });
-                  }}
-                  className="flex-1 flex-row items-center gap-3"
+                  onPress={() => openProfile(m.username)}
+                  accessibilityRole="button"
+                  className="flex-1 flex-row items-center gap-3 active:opacity-70"
                 >
                   <Avatar name={m.display_name} uri={m.avatar_url} size="sm" />
                   <View className="flex-1">
@@ -108,7 +123,7 @@ export function MembersSheet({
                         {m.display_name}
                       </Text>
                       {memberIsHost ? (
-                        <Icon name="star" size={12} tone="brand" />
+                        <RoleTag label={t('sheet.host')} />
                       ) : null}
                     </View>
                     <Text className="text-xs text-muted-light dark:text-muted-dark" numberOfLines={1}>
@@ -129,7 +144,14 @@ export function MembersSheet({
             );
           })}
         </ScrollView>
-        <WaitingList people={waiting} />
+        {waiting.length > 0 ? (
+          <View className="mt-3">
+            <Text className="text-[13px] font-semibold text-ink2-light dark:text-ink2-dark">
+              {t('members.invited')} · {waiting.length}
+            </Text>
+            <WaitingList people={waiting} onPress={(p) => openProfile(p.username)} />
+          </View>
+        ) : null}
         {onInvite ? (
           <View className="pt-3">
             <PrimaryButton

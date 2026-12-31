@@ -348,7 +348,7 @@ function FriendRowView({
             accessibilityLabel={t('friends.message')}
           />
           <IconButton
-            icon="close"
+            icon="person-remove-outline"
             size={36}
             tone="muted"
             onPress={onRemove}

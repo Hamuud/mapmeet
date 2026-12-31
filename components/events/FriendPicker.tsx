@@ -20,12 +20,14 @@ export type FriendRowState =
 type Props = {
   /** null while the list is loading. */
   friends: ProfileRef[] | null;
-  stateOf: (friend: ProfileRef) => FriendRowState;
+  stateOf?: (friend: ProfileRef) => FriendRowState;
   onPress: (friend: ProfileRef) => void;
   /** `select` can be undone, so the whole row is the target. `send` can't,
-   *  so only the button is. */
-  mode?: 'select' | 'send';
+   *  so only the button is. `open` goes to the person, and has no button. */
+  mode?: Mode;
 };
+
+type Mode = 'select' | 'send' | 'open';
 
 /** Rows shown before you search. Past this the list is a scroll, and
  *  typing two letters is quicker. */
@@ -94,7 +96,7 @@ export function FriendPicker({ friends, stateOf, onPress, mode = 'select' }: Pro
             <FriendRow
               key={f.id}
               friend={f}
-              state={stateOf(f)}
+              state={stateOf?.(f) ?? 'idle'}
               mode={mode}
               onPress={() => onPress(f)}
             />
@@ -119,7 +121,7 @@ function FriendRow({
 }: {
   friend: ProfileRef;
   state: FriendRowState;
-  mode: 'select' | 'send';
+  mode: Mode;
   onPress: () => void;
 }) {
   const c = useThemeColors();
@@ -139,15 +141,18 @@ function FriendRow({
     onPress,
     disabled: settled || state === 'sending',
     accessibilityRole: 'button' as const,
-    accessibilityLabel: `${friend.display_name}, @${friend.username}, ${label}`,
+    accessibilityLabel:
+      mode === 'open'
+        ? t('chat.writeTo', { name: friend.display_name })
+        : `${friend.display_name}, @${friend.username}, ${label}`,
     accessibilityState: { selected: on || settled, busy: state === 'sending' },
   };
-  const Row = mode === 'select' ? Pressable : View;
+  const Row = mode === 'send' ? View : Pressable;
   const Pill = mode === 'send' ? Pressable : View;
 
   return (
     <Row
-      {...(mode === 'select' ? touch : null)}
+      {...(mode === 'send' ? null : touch)}
       className="min-h-[60px] flex-row items-center gap-3 active:opacity-70"
     >
       <Avatar name={friend.display_name} uri={friend.avatar_url} />
@@ -165,41 +170,78 @@ function FriendRow({
           @{friend.username}
         </Text>
       </View>
-      <Pill
-        {...(mode === 'send' ? { ...touch, hitSlop: 6 } : null)}
-        className={[
-          'h-9 min-w-[84px] flex-row items-center justify-center gap-1.5 rounded-full px-3.5',
-          on
-            ? 'bg-brand-500'
-            : settled
-              ? 'bg-success-light/10 dark:bg-success-dark/20'
-              : 'bg-brand-500/10 dark:bg-brand-300/20',
-        ].join(' ')}
-      >
-        {state === 'sending' ? (
-          <ActivityIndicator size="small" color={c.brandText} />
-        ) : (
-          <>
-            <Icon
-              name={on || settled ? 'checkmark' : 'add'}
-              size={16}
-              tone={on ? 'white' : settled ? 'success' : 'brand'}
-            />
-            <Text
-              className={[
-                'text-[13px] font-semibold',
-                on
-                  ? 'text-white'
-                  : settled
-                    ? 'text-success-light dark:text-success-dark'
-                    : 'text-brand-500 dark:text-brand-300',
-              ].join(' ')}
-            >
-              {label}
-            </Text>
-          </>
-        )}
-      </Pill>
+      {mode === 'open' ? (
+        <Icon name="chevron-forward" size={16} tone="muted" />
+      ) : (
+        <Pill
+          {...(mode === 'send' ? { ...touch, hitSlop: 6 } : null)}
+          className={[
+            'h-9 min-w-[84px] flex-row items-center justify-center gap-1.5 rounded-full px-3.5',
+            on
+              ? 'bg-brand-500'
+              : settled
+                ? 'bg-success-light/10 dark:bg-success-dark/20'
+                : 'bg-brand-500/10 dark:bg-brand-300/20',
+          ].join(' ')}
+        >
+          {state === 'sending' ? (
+            <ActivityIndicator size="small" color={c.brandText} />
+          ) : (
+            <>
+              <Icon
+                name={on || settled ? 'checkmark' : 'add'}
+                size={16}
+                tone={on ? 'white' : settled ? 'success' : 'brand'}
+              />
+              <Text
+                className={[
+                  'text-[13px] font-semibold',
+                  on
+                    ? 'text-white'
+                    : settled
+                      ? 'text-success-light dark:text-success-dark'
+                      : 'text-brand-500 dark:text-brand-300',
+                ].join(' ')}
+              >
+                {label}
+              </Text>
+            </>
+          )}
+        </Pill>
+      )}
     </Row>
+  );
+}
+
+/** Who has been picked so far, each a tap away from being taken off. Goes
+ *  below the list: above it, adding somebody pushes the next row under the
+ *  finger that has just tapped. */
+export function PickedFriends({
+  friends,
+  onRemove,
+}: {
+  friends: ProfileRef[];
+  onRemove: (friend: ProfileRef) => void;
+}) {
+  const t = useT();
+  if (friends.length === 0) return null;
+  return (
+    <View className="flex-row flex-wrap gap-2">
+      {friends.map((f) => (
+        <Pressable
+          key={f.id}
+          onPress={() => onRemove(f)}
+          hitSlop={4}
+          accessibilityRole="button"
+          accessibilityLabel={t('invite.removeNamed', { name: f.display_name })}
+          className="h-9 flex-row items-center gap-1.5 rounded-full bg-brand-500/10 px-3 active:opacity-70 dark:bg-brand-300/20"
+        >
+          <Text className="text-[13px] font-semibold text-brand-500 dark:text-brand-300">
+            @{f.username}
+          </Text>
+          <Icon name="close" size={14} tone="brand" />
+        </Pressable>
+      ))}
+    </View>
   );
 }
