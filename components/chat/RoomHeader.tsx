@@ -28,20 +28,22 @@ type Props = {
   onPressTitle: () => void;
   titleLabel?: string;
   actions: Action[];
-  /** Reports the height messages have to clear at the top of the list. */
+  /** Reports where the messages have to start. */
   onHeight: (height: number) => void;
 };
 
 /** Height before the first layout pass, so the list doesn't jump. */
 const INITIAL_HEIGHT = 56;
 
-/** The list's top padding, and the setter `RoomHeader` reports to. */
+/** The list's top margin, and the setter `RoomHeader` reports to. */
 export function useRoomHeaderHeight() {
   return useState(INITIAL_HEIGHT);
 }
 
 /** Header for all three kinds of chat room: back, who or what this is,
- *  and the room's actions, as three pieces of glass over the messages. */
+ *  and the room's actions, as three pieces of glass. Messages stop below
+ *  it: passing underneath, scraps of them showed between the pieces, and
+ *  the date label named a message nobody could see. */
 export function RoomHeader({
   onBack,
   avatar,
@@ -62,12 +64,6 @@ export function RoomHeader({
       onLayout={(e) => onHeight(e.nativeEvent.layout.height)}
       className="absolute inset-x-0 top-0 z-10 flex-row items-start gap-2 px-3 pb-2 pt-1"
     >
-      {/* Without this, scraps of messages show between the pieces. */}
-      <View
-        pointerEvents="none"
-        className="absolute inset-0 bg-surface-light dark:bg-surface-dark"
-        style={{ opacity: 0.94 }}
-      />
       <IconButton
         icon="chevron-back"
         material="glass"

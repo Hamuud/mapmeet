@@ -387,8 +387,8 @@ export default function DmRoomScreen() {
             viewabilityConfig={extras.viewabilityConfig}
             onScrollToIndexFailed={extras.onScrollToIndexFailed}
             ListHeaderComponent={<TypingIndicator names={extras.typerNames} />}
-            // Inverted: the bottom padding is what clears the header.
-            contentContainerStyle={{ paddingTop: 8, paddingBottom: headerHeight + 8 }}
+            style={{ marginTop: headerHeight }}
+            contentContainerStyle={{ paddingVertical: 8 }}
             renderItem={({ item }) => {
               return (
                 <View>

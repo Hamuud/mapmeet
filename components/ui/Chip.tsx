@@ -17,7 +17,14 @@ type Props = {
 const LAYOUT = 'h-9 flex-row items-center justify-center gap-1.5 rounded-full px-4';
 
 /** Filter or tag. Ink-filled when selected, in every context. */
-export function Chip({ label, selected = false, onPress, glass = false, leading, badge = 0 }: Props) {
+export function Chip({
+  label,
+  selected = false,
+  onPress,
+  glass = false,
+  leading,
+  badge = 0,
+}: Props) {
   const content = (
     <>
       {leading}

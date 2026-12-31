@@ -301,8 +301,8 @@ export default function ChatRoomScreen() {
             // is exactly where a typing line belongs, just above the
             // newest message and below nothing.
             ListHeaderComponent={<TypingIndicator names={extras.typerNames} />}
-            // Inverted: the bottom padding is what clears the header.
-            contentContainerStyle={{ paddingTop: 8, paddingBottom: headerHeight + 8 }}
+            style={{ marginTop: headerHeight }}
+            contentContainerStyle={{ paddingVertical: 8 }}
             renderItem={({ item }) => {
               return (
                 <View>
