@@ -1,5 +1,5 @@
 import DateTimePicker from '@react-native-community/datetimepicker';
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
 
 import { Icon } from '@/components/ui/Icon';
@@ -23,13 +23,26 @@ export function WhenPicker({
   onDate,
   onTime,
   min,
+  suggestedTime,
+  askTime,
   dateError,
   timeError,
 }: WhenPickerProps) {
   const t = useT();
   const { isDark, brandText } = useThemeColors();
   const [open, setOpen] = useState<DatePart | null>(null);
-  const toggle = (part: DatePart) => setOpen((cur) => (cur === part ? null : part));
+  const toggle = (part: DatePart) => {
+    // The wheel has to stand somewhere, so what it shows is the answer.
+    if (part === 'time' && !time) onTime(suggestedTime);
+    setOpen((cur) => (cur === part ? null : part));
+  };
+
+  // Next was pressed without a time: open the wheel instead of only
+  // saying that something is missing.
+  useEffect(() => {
+    if (askTime && !time) toggle('time');
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [askTime]);
 
   return (
     <View className="gap-3">
@@ -68,7 +81,12 @@ export function WhenPicker({
               }}
             />
           ) : (
-            <TimeWheel value={time} onChange={onTime} />
+            <>
+              <Text className="pt-1 text-center text-[13px] font-semibold text-ink2-light dark:text-ink2-dark">
+                {t('createEvent.whatTime')}
+              </Text>
+              <TimeWheel value={time || suggestedTime} onChange={onTime} />
+            </>
           )}
           <PrimaryButton
             label={t('common.done')}
@@ -153,7 +171,8 @@ function Field({
   error?: string;
   onPress: () => void;
 }) {
-  const shown = displayPart(part, value);
+  const t = useT();
+  const shown = value ? displayPart(part, value) : t('createEvent.pickTime');
   return (
     <View className="flex-1">
       <Text className="mb-1.5 text-[13px] font-semibold text-ink2-light dark:text-ink2-dark">
@@ -179,8 +198,15 @@ function Field({
           tone={open ? 'brand' : 'muted'}
         />
         <Text
-          className="flex-1 text-[16px] font-semibold text-text-light dark:text-text-dark"
+          className={[
+            'flex-1 text-[16px] font-semibold',
+            value
+              ? 'text-text-light dark:text-text-dark'
+              : 'text-brand-500 dark:text-brand-300',
+          ].join(' ')}
           numberOfLines={1}
+          adjustsFontSizeToFit
+          minimumFontScale={0.8}
         >
           {shown}
         </Text>

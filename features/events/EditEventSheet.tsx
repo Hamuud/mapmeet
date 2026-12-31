@@ -261,6 +261,7 @@ export function EditEventSheet({ event, open, onClose }: Props) {
             onTime={(v) =>
               setValue('event_time', v, { shouldDirty: true, shouldValidate: true })
             }
+            suggestedTime={watch('event_time')}
             dateError={te(errors.event_date?.message)}
             timeError={te(errors.event_time?.message)}
           />

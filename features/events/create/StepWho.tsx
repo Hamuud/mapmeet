@@ -76,11 +76,19 @@ export function StepWho({
         </Text>
         {/* Above the buttons, because it answers "does this send now?". */}
         {friends && friends.length > 0 ? (
-          <Text className="-mt-1 text-[13px] leading-[18px] text-ink2-light dark:text-ink2-dark">
+          <Text className="-mt-1 min-h-[36px] text-[13px] leading-[18px] text-ink2-light dark:text-ink2-dark">
             {t(invited.length > 0 ? 'createEvent.inviteWhen' : 'createEvent.inviteLater')}
           </Text>
         ) : null}
 
+        <FriendPicker
+          friends={friends}
+          stateOf={(f) => (invitedIds.has(f.id) ? 'selected' : 'idle')}
+          onPress={onToggleFriend}
+        />
+
+        {/* Below the list: above it, adding somebody pushed the next
+            row under the finger that had just tapped. */}
         {invited.length > 0 ? (
           <View className="flex-row flex-wrap gap-2">
             {invited.map((f) => (
@@ -100,12 +108,6 @@ export function StepWho({
             ))}
           </View>
         ) : null}
-
-        <FriendPicker
-          friends={friends}
-          stateOf={(f) => (invitedIds.has(f.id) ? 'selected' : 'idle')}
-          onPress={onToggleFriend}
-        />
       </View>
     </View>
   );

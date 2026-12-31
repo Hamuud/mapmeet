@@ -14,6 +14,7 @@ export function WhenPicker({
   onDate,
   onTime,
   min,
+  suggestedTime,
   dateError,
   timeError,
 }: WhenPickerProps) {
@@ -36,6 +37,7 @@ export function WhenPicker({
           label={t('createEvent.startTime')}
           value={time}
           onChange={onTime}
+          suggested={suggestedTime}
           error={timeError}
         />
       </View>

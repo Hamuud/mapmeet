@@ -3,7 +3,7 @@ import { ActivityIndicator, Pressable, Text, View } from 'react-native';
 
 import { Avatar } from '@/components/ui/Avatar';
 import { Icon } from '@/components/ui/Icon';
-import { TextField } from '@/components/ui/TextField';
+import { SearchField } from '@/components/ui/SearchField';
 import { useThemeColors } from '@/hooks/useThemeColors';
 import { useT } from '@/i18n';
 import type { ProfileRef } from '@/types';
@@ -75,29 +75,14 @@ export function FriendPicker({ friends, stateOf, onPress, mode = 'select' }: Pro
 
   return (
     <View className="gap-2">
-      <View className="h-12 flex-row items-center rounded-xl border border-border-light bg-panel-light px-4 dark:border-border-dark dark:bg-panel-dark">
-        <Icon name="search" size={18} tone="muted" />
-        <TextField
-          value={query}
-          onChangeText={setQuery}
-          placeholder={t('invite.searchPlaceholder')}
-          accessibilityLabel={t('invite.searchPlaceholder')}
-          autoCapitalize="none"
-          autoCorrect={false}
-          returnKeyType="search"
-          className="ml-2 h-full flex-1 text-[16px] text-text-light outline-none dark:text-text-dark"
-        />
-        {query.length > 0 ? (
-          <Pressable
-            onPress={() => setQuery('')}
-            hitSlop={12}
-            accessibilityRole="button"
-            accessibilityLabel={t('address.clear')}
-          >
-            <Icon name="close-circle" size={18} tone="muted" />
-          </Pressable>
-        ) : null}
-      </View>
+      <SearchField
+        value={query}
+        onChangeText={setQuery}
+        placeholder={t('invite.searchPlaceholder')}
+        // The last name stays after picking, so the list doesn't move
+        // under your finger; tapping back in replaces it.
+        selectTextOnFocus
+      />
 
       {shown.length === 0 ? (
         <Text className="px-1 py-3 text-[13px] leading-[18px] text-ink2-light dark:text-ink2-dark">
@@ -111,11 +96,7 @@ export function FriendPicker({ friends, stateOf, onPress, mode = 'select' }: Pro
               friend={f}
               state={stateOf(f)}
               mode={mode}
-              onPress={() => {
-                onPress(f);
-                // Found and picked: the search has done its job.
-                if (mode === 'select') setQuery('');
-              }}
+              onPress={() => onPress(f)}
             />
           ))}
         </View>

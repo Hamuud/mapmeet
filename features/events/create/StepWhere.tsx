@@ -1,7 +1,7 @@
 import { useEffect, useState, type MutableRefObject } from 'react';
 import { ActivityIndicator, Text, View } from 'react-native';
 
-import { AddressField } from '@/components/events/AddressField';
+import { AddressField, type PlaceSearch } from '@/components/events/AddressField';
 import { Icon } from '@/components/ui/Icon';
 import { PrimaryButton } from '@/components/ui/PrimaryButton';
 import { useToast } from '@/components/ui/Toast';
@@ -25,6 +25,12 @@ type Props = StepProps & {
   searchingRef: MutableRefObject<boolean>;
 };
 
+const SEARCH_LABEL = {
+  looking: 'createEvent.placeLooking',
+  found: 'createEvent.placePickOne',
+  none: 'createEvent.placeNone',
+} as const;
+
 /** Close enough to call it "where you are now". */
 const HERE_KM = 0.05;
 
@@ -46,7 +52,7 @@ export function StepWhere({
   const { getValues, setValue, watch } = form;
   const [locating, setLocating] = useState(false);
   const [naming, setNaming] = useState(false);
-  const [searching, setSearching] = useState(false);
+  const [searching, setSearching] = useState<PlaceSearch | null>(null);
 
   const latitude = watch('latitude');
   const longitude = watch('longitude');
@@ -116,7 +122,7 @@ export function StepWhere({
             numberOfLines={2}
           >
             {searching
-              ? t('createEvent.placePickOne')
+              ? t(SEARCH_LABEL[searching])
               : !hasPin
                 ? t('createEvent.noPlace')
                 : (address ??
@@ -140,9 +146,9 @@ export function StepWhere({
         <AddressField
           near={here}
           onSelect={(hit) => place(hit.coords, hit.label)}
-          onSearching={(on) => {
-            searchingRef.current = on;
-            setSearching(on);
+          onSearching={(search) => {
+            searchingRef.current = search !== null;
+            setSearching(search);
           }}
         />
         <PrimaryButton

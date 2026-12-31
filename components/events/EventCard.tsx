@@ -14,6 +14,8 @@ type Props = {
   distanceLabel?: string;
   /** A fact about the event, shown beside its date: "Ended". */
   status?: string;
+  /** In a list of your own events, your name on every one says nothing. */
+  hideHost?: boolean;
   /** One line of news about it: who hasn't answered yet. */
   note?: string;
   onPress?: () => void;
@@ -27,6 +29,7 @@ export function EventCard({
   event,
   distanceLabel,
   status,
+  hideHost,
   note,
   onPress,
   trailing,
@@ -88,14 +91,20 @@ export function EventCard({
             ellipsis ate the count first — worst on a Ukrainian device,
             where "25 учасників" is half again the width of "25 going". */}
           <View className="mt-1 flex-row items-center gap-2">
-            <Avatar name={creator.display_name} uri={creator.avatar_url} size="xs" />
+            {hideHost ? (
+              <Icon name="people-outline" size={15} tone="muted" />
+            ) : (
+              <Avatar name={creator.display_name} uri={creator.avatar_url} size="xs" />
+            )}
             <View className="flex-1 flex-row items-center">
-              <Text
-                className="shrink text-[13px] text-muted-light dark:text-muted-dark"
-                numberOfLines={1}
-              >
-                {creator.display_name}
-              </Text>
+              {hideHost ? null : (
+                <Text
+                  className="shrink text-[13px] text-muted-light dark:text-muted-dark"
+                  numberOfLines={1}
+                >
+                  {creator.display_name}
+                </Text>
+              )}
               <Text
                 className="text-[13px] text-muted-light dark:text-muted-dark"
                 // flexShrink 0 so all the shrink lands on the name. Without
@@ -106,7 +115,7 @@ export function EventCard({
                 style={{ flexShrink: 0 }}
                 numberOfLines={1}
               >
-                {' · '}
+                {hideHost ? '' : ' · '}
                 {isJustMe(event)
                   ? t('preview.onlyYou')
                   : t('preview.going', { count: event.participant_count })}

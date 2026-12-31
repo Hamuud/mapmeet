@@ -8,6 +8,9 @@ export type DateTimeFieldProps = {
   onChange: (value: string) => void;
   /** Earliest day that can be picked, `YYYY-MM-DD`. Dates only. */
   min?: string;
+  /** Where the dialog opens while the field is empty. Android only: the
+   *  browser's own field starts blank. */
+  suggested?: string;
   error?: string;
 };
 

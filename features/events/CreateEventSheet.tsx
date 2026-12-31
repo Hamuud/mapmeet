@@ -69,19 +69,15 @@ type Props = {
   onOpenInvitation: (eventId: string, username: string) => void;
 };
 
-/** A start people might really pick: the next full hour that is at least
- *  an hour away, and 10:00 tomorrow once today is nearly over. */
-function defaultStart(): { date: string; time: string } {
-  const hour = new Date().getHours() + 2;
-  if (hour > 22) return { date: isoDate(1), time: '10:00' };
-  return { date: isoDate(0), time: `${String(Math.max(hour, 9)).padStart(2, '0')}:00` };
+/** Today, or tomorrow once today is nearly over. */
+function defaultDate(): string {
+  return isoDate(new Date().getHours() + 2 > 22 ? 1 : 0);
 }
 
 /** Built fresh on every reset rather than frozen at module load — the
  *  app can sit open past midnight, and a default date of "yesterday"
  *  produces an event that is filtered off the map the moment it exists. */
 function makeDefaults(): EventInput {
-  const start = defaultStart();
   return {
     title: '',
     description: '',
@@ -89,8 +85,9 @@ function makeDefaults(): EventInput {
     latitude: 0,
     longitude: 0,
     address: null,
-    event_date: start.date,
-    event_time: start.time,
+    event_date: defaultDate(),
+    // Asked for, never assumed; see StepWhen.
+    event_time: '',
     max_participants: null,
     visibility: 'public',
     pin_color: null,
@@ -161,6 +158,7 @@ export function CreateEventSheet({
   const pickingRef = useRef(false);
   const pendingTag = useRef('');
   const placeSearching = useRef(false);
+  const [askTime, setAskTime] = useState(0);
   const scrollRef = useRef<ScrollView>(null);
   const { height: winHeight } = useWindowDimensions();
   const keepFieldVisible = useFocusedFieldVisible(scrollRef);
@@ -267,7 +265,10 @@ export function CreateEventSheet({
 
   const goNext = async () => {
     const ok = await trigger([...current.fields]);
-    if (!ok) return;
+    if (!ok) {
+      if (current.id === 'when' && !getValues('event_time')) setAskTime((n) => n + 1);
+      return;
+    }
     // zod can't catch this: (0, 0) is a perfectly valid coordinate, so
     // "never picked a location" has to be checked by hand.
     if (current.id === 'where') {
@@ -526,7 +527,9 @@ export function CreateEventSheet({
                 {current.id === 'what' ? (
                   <StepWhat form={form} onNext={() => void goNext()} />
                 ) : null}
-                {current.id === 'when' ? <StepWhen form={form} /> : null}
+                {current.id === 'when' ? (
+                  <StepWhen form={form} askTime={askTime} />
+                ) : null}
                 {current.id === 'where' ? (
                   <StepWhere
                     form={form}
@@ -588,7 +591,11 @@ export function CreateEventSheet({
                         ? t('createEvent.saveChange')
                         : following
                           ? t('createEvent.next', { step: t(following.next) })
-                          : t('createEvent.submit')
+                          : t(
+                              invited.length > 0
+                                ? 'createEvent.submitInvite'
+                                : 'createEvent.submit',
+                            )
                     }
                     variant="accent"
                     size="lg"

@@ -523,6 +523,7 @@ function MyEventsBody() {
             renderItem={({ item }) => (
               <EventCard
                 event={item}
+                hideHost={tab === 'created'}
                 // A finished event has nothing to show on the map — its
                 // pin is gone — so it opens a recap instead of flying
                 // the camera to an empty spot. The trailing glyph says
@@ -557,14 +558,11 @@ function MyEventsBody() {
                       />
                       {/* Delete is inside the event: a bin on every row
                           is a worry, and an accident waiting. */}
-                      <View className="ml-auto">
-                        <ActionChip
-                          icon="create-outline"
-                          label={t('events.edit')}
-                          iconOnly
-                          onPress={() => setEditEvent(item)}
-                        />
-                      </View>
+                      <ActionChip
+                        icon="create-outline"
+                        label={t('events.edit')}
+                        onPress={() => setEditEvent(item)}
+                      />
                     </>
                   ) : tab === 'past' ? (
                     // Only your own can be deleted; the rest need no row.
@@ -711,9 +709,6 @@ type ActionChipProps = {
   label: string;
   onPress: () => void;
   tone?: 'default' | 'danger';
-  /** Just the glyph, for controls that shouldn't compete with the main
-   *  ones. The label is still read out. */
-  iconOnly?: boolean;
 };
 
 /** Trailing glyph on a past-event card. The default is a navigate arrow,
@@ -737,13 +732,7 @@ function StatusChip({ icon, label }: { icon: IconName; label: string }) {
   );
 }
 
-function ActionChip({
-  icon,
-  label,
-  onPress,
-  tone = 'default',
-  iconOnly = false,
-}: ActionChipProps) {
+function ActionChip({ icon, label, onPress, tone = 'default' }: ActionChipProps) {
   const isDanger = tone === 'danger';
   return (
     <Pressable
@@ -751,8 +740,7 @@ function ActionChip({
       accessibilityRole="button"
       accessibilityLabel={label}
       className={[
-        'h-9 flex-row items-center gap-1.5 rounded-full active:opacity-60',
-        iconOnly ? 'w-9 justify-center' : 'px-3.5',
+        'h-9 flex-row items-center gap-1.5 rounded-full px-3.5 active:opacity-60',
         isDanger
           ? 'bg-danger-light/10 dark:bg-danger-dark/15'
           : 'bg-elevated-light dark:bg-elevated-dark',
@@ -760,18 +748,16 @@ function ActionChip({
       hitSlop={4}
     >
       <Icon name={icon} size={16} tone={isDanger ? 'danger' : 'text'} />
-      {iconOnly ? null : (
-        <Text
-          className={[
-            'text-[13px] font-semibold',
-            isDanger
-              ? 'text-danger-light dark:text-danger-dark'
-              : 'text-text-light dark:text-text-dark',
-          ].join(' ')}
-        >
-          {label}
-        </Text>
-      )}
+      <Text
+        className={[
+          'text-[13px] font-semibold',
+          isDanger
+            ? 'text-danger-light dark:text-danger-dark'
+            : 'text-text-light dark:text-text-dark',
+        ].join(' ')}
+      >
+        {label}
+      </Text>
     </Pressable>
   );
 }

@@ -12,7 +12,7 @@ const QUICK_PICKS = ['🎉', '☕', '🍕', '🍺', '⚽'];
 /** Behind "More": what people actually plan. */
 const MORE_PICKS = [
   '🎂',
-  '🎵',
+  '🎸',
   '🎤',
   '🎮',
   '🎬',
@@ -55,12 +55,19 @@ export function EmojiPicker({ value, onChange }: Props) {
       ? QUICK_PICKS
       : [value, ...QUICK_PICKS.slice(0, QUICK_PICKS.length - 1)];
 
+  // Picking one is the end of it: left open, the same emoji stood in the
+  // row and in the list, both marked.
+  const pick = (item: string) => {
+    onChange(item);
+    setOpen(false);
+  };
+
   const tile = (item: string) => {
     const active = item === value;
     return (
       <Pressable
         key={item}
-        onPress={() => onChange(item)}
+        onPress={() => pick(item)}
         className={[
           'h-12 flex-1 items-center justify-center rounded-xl border',
           active
@@ -107,7 +114,7 @@ export function EmojiPicker({ value, onChange }: Props) {
             // One emoji or nothing: a typed letter simply doesn't take.
             onChangeText={(next) => {
               const one = firstEmoji(next);
-              if (one) onChange(one);
+              if (one) pick(one);
             }}
             placeholder={t('emoji.typeOwn')}
             accessibilityLabel={t('emoji.typeOwn')}

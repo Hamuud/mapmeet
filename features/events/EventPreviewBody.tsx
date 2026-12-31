@@ -420,15 +420,18 @@ export function EventPreviewBody({
           <Icon name="location" size={16} tone="brand" />
           <Text
             className="shrink text-[15px] font-medium text-brand-500 dark:text-brand-300"
-            numberOfLines={2}
+            numberOfLines={3}
           >
             {venue}
+            {/* Part of the same text, so it follows the last word when
+                the address needs a second line. */}
+            {onShowOnMap ? (
+              <Text className="text-[13px] font-normal text-ink2-light dark:text-ink2-dark">
+                {' · '}
+                {t('preview.showOnMap')}
+              </Text>
+            ) : null}
           </Text>
-          {onShowOnMap ? (
-            <Text className="text-[13px] text-ink2-light dark:text-ink2-dark">
-              · {t('preview.showOnMap')}
-            </Text>
-          ) : null}
         </Pressable>
       ) : null}
 

@@ -83,17 +83,25 @@ export function StepReview({ form, invited, pendingTag, scrollRef, onJump }: Pro
         hint={t('createEvent.reviewHint')}
       />
 
-      <View className="items-center gap-2 rounded-2xl bg-elevated-light py-4 dark:bg-elevated-dark">
-        <View style={{ maxWidth: 240 }}>{pin}</View>
+      <Pressable
+        onPress={jump('what')}
+        accessibilityRole="button"
+        accessibilityLabel={t('createEvent.titleAndEmoji')}
+        accessibilityHint={t('createEvent.change')}
+        className="items-center gap-2 rounded-2xl bg-elevated-light py-4 active:opacity-60 dark:bg-elevated-dark"
+      >
+        <View style={{ maxWidth: 240 }} pointerEvents="none">
+          {pin}
+        </View>
         <Text className="text-[13px] text-ink2-light dark:text-ink2-dark">
           {t(isPrivate ? 'createEvent.pinPreviewPrivate' : 'createEvent.pinPreview')}
         </Text>
-      </View>
+      </Pressable>
 
       <View className="overflow-hidden rounded-2xl bg-elevated-light dark:bg-elevated-dark">
         <Row
           emoji={v.emoji}
-          label={t('createEvent.eventTitle')}
+          label={t('createEvent.titleAndEmoji')}
           value={v.title.trim()}
           onPress={jump('what')}
         />
@@ -123,7 +131,7 @@ export function StepReview({ form, invited, pendingTag, scrollRef, onJump }: Pro
         />
         <Row
           icon="people-outline"
-          label={t('createEvent.willInvite')}
+          label={t(names ? 'createEvent.invitedOnCreate' : 'createEvent.willInvite')}
           value={names || t('createEvent.nobodyYet')}
           onPress={jump('who')}
           divided

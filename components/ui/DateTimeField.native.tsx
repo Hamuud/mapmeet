@@ -14,12 +14,23 @@ export type DateTimeFieldProps = {
   onChange: (value: string) => void;
   /** Earliest day that can be picked, `YYYY-MM-DD`. Dates only. */
   min?: string;
+  /** Where the dialog opens while the field is empty. Android only: the
+   *  browser's own field starts blank. */
+  suggested?: string;
   error?: string;
 };
 
 /** iOS draws its own compact control, so there the control is the field.
  *  Android shows the value and opens the system dialog on tap. */
-export function DateTimeField({ mode, label, value, onChange, min, error }: DateTimeFieldProps) {
+export function DateTimeField({
+  mode,
+  label,
+  value,
+  onChange,
+  min,
+  suggested,
+  error,
+}: DateTimeFieldProps) {
   const [open, setOpen] = useState(false);
   const { isDark } = useThemeColors();
   const ios = Platform.OS === 'ios';
@@ -28,7 +39,7 @@ export function DateTimeField({ mode, label, value, onChange, min, error }: Date
 
   const picker = (
     <DateTimePicker
-      value={toDate(mode, value || fromDate(mode, new Date()))}
+      value={toDate(mode, value || suggested || fromDate(mode, new Date()))}
       mode={mode}
       minimumDate={mode === 'date' && min ? toDate('date', min) : undefined}
       display={ios ? 'compact' : 'default'}

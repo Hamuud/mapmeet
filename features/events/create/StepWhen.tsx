@@ -13,7 +13,7 @@ import { canRepeatEvents } from '@/utils/roles';
 import { REPEAT_OPTIONS, type RepeatOption } from '@/utils/validators';
 
 import { StepHeading } from './StepHeading';
-import { friendlyDate, isoDate } from './dates';
+import { friendlyDate, isoDate, suggestedTime } from './dates';
 import type { StepProps } from './types';
 
 const REPEAT_LABEL: Record<
@@ -36,9 +36,18 @@ function daysToSaturday(): number {
   return n < 2 ? n + 7 : n;
 }
 
+type Props = StepProps & {
+  /** Goes up when somebody tries to go on without a time. */
+  askTime: number;
+};
+
 /** Step 2 — when it starts. Three likely days, the two pickers, and the
- *  answer read back in words. */
-export function StepWhen({ form }: StepProps) {
+ *  answer read back in words.
+ *
+ *  The day starts on a guess, because it sits in plain view with its
+ *  neighbours. The time doesn't: a filled-in 09:00 looked like an answer
+ *  and went out with the invitations. */
+export function StepWhen({ form, askTime }: Props) {
   const t = useT();
   const te = useTMaybe();
   const role = useModerationStore((st) => st.role);
@@ -110,6 +119,8 @@ export function StepWhen({ form }: StepProps) {
         onDate={(v) => setValue('event_date', v, { shouldValidate: true })}
         onTime={(v) => setValue('event_time', v, { shouldValidate: true })}
         min={isoDate(0)}
+        suggestedTime={suggestedTime(date)}
+        askTime={askTime}
         dateError={te(errors.event_date?.message)}
         timeError={te(errors.event_time?.message)}
       />
@@ -130,11 +141,18 @@ export function StepWhen({ form }: StepProps) {
         />
         <View className="flex-1 gap-0.5">
           <Text className="text-[15px] font-semibold text-text-light dark:text-text-dark">
-            {t('createEvent.startsAt', {
-              date: friendlyDate(date, t),
-              time: formatEventTime(time),
-            })}
+            {time
+              ? t('createEvent.startsAt', {
+                  date: friendlyDate(date, t),
+                  time: formatEventTime(time),
+                })
+              : friendlyDate(date, t)}
           </Text>
+          {!time ? (
+            <Text className="text-[13px] leading-[18px] text-ink2-light dark:text-ink2-dark">
+              {t('createEvent.nowPickTime')}
+            </Text>
+          ) : null}
           {isPast ? (
             <Text className="text-[13px] leading-[18px] text-danger-light dark:text-danger-dark">
               {t('createEvent.pastBlocked')}

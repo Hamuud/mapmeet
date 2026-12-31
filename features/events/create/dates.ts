@@ -19,3 +19,11 @@ export function friendlyDate(iso: string, t: TFunction): string {
   if (iso === isoDate(1)) return `${t('createEvent.tomorrow')}, ${date}`;
   return date;
 }
+
+/** Where the time picker opens. Early evening is when most people meet;
+ *  later than that today, a couple of hours from now. */
+export function suggestedTime(iso: string): string {
+  const soon = new Date().getHours() + 2;
+  const hour = iso === isoDate(0) ? Math.min(23, Math.max(18, soon)) : 18;
+  return `${hour}:00`;
+}

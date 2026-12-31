@@ -88,7 +88,10 @@ export const eventSchema = z.object({
   // the source of truth for the pin.
   address: z.string().max(200).optional().nullable(),
   event_date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'validation.invalidDate'),
-  event_time: z.string().regex(/^\d{2}:\d{2}(:\d{2})?$/, 'validation.invalidTime'),
+  event_time: z
+    .string()
+    .min(1, 'validation.pickTime')
+    .regex(/^\d{2}:\d{2}(:\d{2})?$/, 'validation.invalidTime'),
   max_participants: z
     .number()
     .int()
