@@ -16,6 +16,7 @@ import MapView, {
   type MapType,
   type Region,
 } from 'react-native-maps';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { clusterEmojis } from './clusterEmojis';
 import {
@@ -70,6 +71,7 @@ export const Map = forwardRef<MapRef, MapProps>(function Map(
   const { isDark } = useThemeColors();
   const mapRef = useRef<MapView | null>(null);
   const bottomInset = useTabBarInset();
+  const insets = useSafeAreaInsets();
   const [region, setRegion] = useState<Region>({
     ...initialCenter,
     ...DEFAULT_DELTA,
@@ -146,10 +148,17 @@ export const Map = forwardRef<MapRef, MapProps>(function Map(
       showsMyLocationButton={false}
       showsCompass={false}
       toolbarEnabled={false}
-      // Keeps the provider's logo and legal link clear of the floating
-      // tab bar, which the map now runs under.
-      mapPadding={{ top: 0, right: 0, bottom: bottomInset, left: 0 }}
-      legalLabelInsets={{ top: 0, right: 0, bottom: bottomInset, left: 16 }}
+      // Keeps the provider's logo clear of the floating tab bar, which the
+      // map runs under. Apple Maps adds the home-indicator area by itself.
+      mapPadding={{
+        top: 0,
+        right: 0,
+        bottom: bottomInset - (Platform.OS === 'ios' ? insets.bottom : 0),
+        left: 0,
+      }}
+      // Apple requires its Legal link to stay visible. Beside the logo and
+      // on its baseline, the two read as one line.
+      legalLabelInsets={{ top: 0, right: 0, bottom: bottomInset + 9, left: 68 }}
       onRegionChangeComplete={handleRegionChangeComplete}
       onLongPress={(e: LongPressEvent) => {
         const { latitude, longitude } = e.nativeEvent.coordinate;
