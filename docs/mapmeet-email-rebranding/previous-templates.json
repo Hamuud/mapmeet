@@ -1,0 +1,57 @@
+{
+  "readFromSupabase": "2026-12-31",
+  "templates": {
+    "confirm-sign-up": {
+      "subject": "Confirm your email for MapMeet",
+      "body": "{{ $uk := eq (printf \"%v\" .Data.locale) \"uk\" }}\n<div style=\"background:#F6F4EE;padding:32px 16px;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;color:#14141A\">\n<div style=\"max-width:440px;margin:0 auto;background:#FFFFFF;border-radius:20px;padding:32px 28px\">\n<p style=\"margin:0 0 24px;font-size:17px;font-weight:700;color:#4B5FE0\">MapMeet</p>\n<h1 style=\"margin:0 0 12px;font-size:26px;line-height:32px;font-weight:700\">{{ if $uk }}Підтвердьте пошту{{ else }}Confirm your email{{ end }}</h1>\n<p style=\"margin:0 0 24px;font-size:16px;line-height:24px;color:#4F4C45\">{{ if $uk }}Натисніть кнопку на тому самому пристрої, де ви створили акаунт. MapMeet відкриється, і вхід уже буде виконано.{{ else }}Tap the button on the same device where you created your account. MapMeet opens and you are signed in.{{ end }}</p>\n<p style=\"margin:0 0 28px\"><a href=\"{{ .ConfirmationURL }}\" style=\"display:block;background:#14141A;color:#F6F4EE;text-align:center;text-decoration:none;font-size:17px;font-weight:600;line-height:24px;padding:14px 24px;border-radius:26px\">{{ if $uk }}Підтвердити й відкрити MapMeet{{ else }}Confirm and open MapMeet{{ end }}</a></p>\n{{ if .Data.locale }}<p style=\"margin:0 0 8px;font-size:14px;line-height:20px;color:#4F4C45\">{{ if $uk }}Або введіть цей код у застосунку:{{ else }}Or type this code in the app:{{ end }}</p>\n<p style=\"margin:0 0 28px;font-size:28px;line-height:34px;font-weight:700;letter-spacing:6px\">{{ .Token }}</p>{{ end }}\n<p style=\"margin:0;padding-top:20px;border-top:1px solid #EDEAE1;font-size:13px;line-height:19px;color:#69655D\">{{ if $uk }}Кнопка не відкрила застосунок?{{ else }}The button did not open the app?{{ end }} <a href=\"{{ .SiteURL }}/auth-confirm#token_hash={{ .TokenHash }}\" style=\"color:#4B5FE0\">{{ if $uk }}Скористайтеся цим посиланням{{ else }}Use this link instead{{ end }}</a>.<br>{{ if $uk }}Не створювали акаунт? Просто проігноруйте цей лист.{{ else }}Didn't create an account? Just ignore this email.{{ end }}</p>\n</div>\n</div>"
+    },
+    "invite-user": {
+      "subject": "You've been invited",
+      "body": "<h2>You've been invited</h2>\n\n<p>You've been invited to create an account. Follow the link below to accept.</p>\n<p><a href=\"{{ .ConfirmationURL }}\">Accept invitation</a></p>"
+    },
+    "magic-link-or-otp": {
+      "subject": "Your sign-in link",
+      "body": "<h2>Your sign-in link</h2>\n\n<p>Follow the link below to sign in. This link expires shortly and can only be used once.</p>\n<p><a href=\"{{ .ConfirmationURL }}\">Sign in</a></p>"
+    },
+    "change-email-address": {
+      "subject": "Confirm your new email address",
+      "body": "<h2>Confirm your new email address</h2>\n\n<p>Follow the link below to confirm {{ .NewEmail }} as your new email address.</p>\n<p><a href=\"{{ .ConfirmationURL }}\">Confirm new email address</a></p>\n\n<p>If you didn't request this change, you can safely ignore this email.</p>"
+    },
+    "reset-password": {
+      "subject": "Reset your password",
+      "body": "<h2>Reset your password</h2>\n\n<p>We received a request to reset your password. Follow the link below to choose a new one.</p>\n<p><a href=\"{{ .ConfirmationURL }}\">Reset password</a></p>\n\n<p>If you didn't request this, you can safely ignore this email.</p>"
+    },
+    "reauthentication": {
+      "subject": "{{ .Token }} is your verification code",
+      "body": "<h2>Your verification code</h2>\n\n<p>Use the code below to verify your identity. It expires shortly.</p>\n\n<p>{{ .Token }}</p>"
+    },
+    "password-changed": {
+      "subject": "Your password was changed",
+      "body": "<h2>Your password was changed</h2>\n\n<p>The password for your account was recently changed.</p>\n\n<p>If you didn't make this change, reset your password and contact support immediately.</p>"
+    },
+    "email-address-changed": {
+      "subject": "Your email address was changed",
+      "body": "<h2>Your email address was changed</h2>\n\n<p>The email address for your account was changed from {{ .OldEmail }} to {{ .Email }}.</p>\n\n<p>If you didn't make this change, contact support immediately.</p>"
+    },
+    "phone-number-changed": {
+      "subject": "Your phone number was changed",
+      "body": "<h2>Your phone number was changed</h2>\n\n<p>The phone number for your account was changed from {{ .OldPhone }} to {{ .Phone }}.</p>\n\n<p>If you didn't make this change, contact support immediately.</p>"
+    },
+    "sign-in-method-linked": {
+      "subject": "A new sign-in method was linked to your account",
+      "body": "<h2>A new sign-in method was linked</h2>\n\n<p>Your {{ .Provider }} account was linked as a new sign-in method for {{ .Email }}.</p>\n\n<p>If you didn't make this change, contact support immediately.</p>"
+    },
+    "sign-in-method-removed": {
+      "subject": "A sign-in method was removed from your account",
+      "body": "<h2>A sign-in method was removed</h2>\n\n<p>Your {{ .Provider }} account was removed as a sign-in method for {{ .Email }}.</p>\n\n<p>If you didn't make this change, contact support immediately.</p>"
+    },
+    "mfa-method-added": {
+      "subject": "A new verification method was added to your account",
+      "body": "<h2>A new verification method was added</h2>\n\n<p>Sign-in verification method {{ .FactorType }} was added to your account.</p>\n\n<p>If you didn't make this change, contact support immediately.</p>"
+    },
+    "mfa-method-removed": {
+      "subject": "A verification method was removed from your account",
+      "body": "<h2>A verification method was removed</h2>\n\n<p>Sign-in verification method {{ .FactorType }} was removed from your account.</p>\n\n<p>If you didn't make this change, contact support immediately.</p>"
+    }
+  }
+}

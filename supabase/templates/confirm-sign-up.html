@@ -1,12 +1,63 @@
-{{ $uk := eq (printf "%v" .Data.locale) "uk" }}
-<div style="background:#F6F4EE;padding:32px 16px;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;color:#14141A">
-<div style="max-width:440px;margin:0 auto;background:#FFFFFF;border-radius:20px;padding:32px 28px">
-<p style="margin:0 0 24px;font-size:17px;font-weight:700;color:#4B5FE0">MapMeet</p>
-<h1 style="margin:0 0 12px;font-size:26px;line-height:32px;font-weight:700">{{ if $uk }}Підтвердьте пошту{{ else }}Confirm your email{{ end }}</h1>
-<p style="margin:0 0 24px;font-size:16px;line-height:24px;color:#4F4C45">{{ if $uk }}Натисніть кнопку на тому самому пристрої, де ви створили акаунт. MapMeet відкриється, і вхід уже буде виконано.{{ else }}Tap the button on the same device where you created your account. MapMeet opens and you are signed in.{{ end }}</p>
-<p style="margin:0 0 28px"><a href="{{ .ConfirmationURL }}" style="display:block;background:#14141A;color:#F6F4EE;text-align:center;text-decoration:none;font-size:17px;font-weight:600;line-height:24px;padding:14px 24px;border-radius:26px">{{ if $uk }}Підтвердити й відкрити MapMeet{{ else }}Confirm and open MapMeet{{ end }}</a></p>
-{{ if .Data.locale }}<p style="margin:0 0 8px;font-size:14px;line-height:20px;color:#4F4C45">{{ if $uk }}Або введіть цей код у застосунку:{{ else }}Or type this code in the app:{{ end }}</p>
-<p style="margin:0 0 28px;font-size:28px;line-height:34px;font-weight:700;letter-spacing:6px">{{ .Token }}</p>{{ end }}
-<p style="margin:0;padding-top:20px;border-top:1px solid #EDEAE1;font-size:13px;line-height:19px;color:#69655D">{{ if $uk }}Кнопка не відкрила застосунок?{{ else }}The button did not open the app?{{ end }} <a href="{{ .SiteURL }}/auth-confirm#token_hash={{ .TokenHash }}" style="color:#4B5FE0">{{ if $uk }}Скористайтеся цим посиланням{{ else }}Use this link instead{{ end }}</a>.<br>{{ if $uk }}Не створювали акаунт? Просто проігноруйте цей лист.{{ else }}Didn't create an account? Just ignore this email.{{ end }}</p>
+{{- $uk := eq (printf "%v" .Data.locale) "uk" -}}
+<!doctype html>
+<html lang="{{ if $uk }}uk{{ else }}en{{ end }}">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="format-detection" content="telephone=no,date=no,address=no,email=no,url=no">
+<meta name="color-scheme" content="light dark">
+<meta name="supported-color-schemes" content="light dark">
+<title>{{ if $uk }}Вітаємо в MapMeet{{ else }}Welcome to MapMeet{{ end }}</title>
+<style>
+:root{color-scheme:light dark;supported-color-schemes:light dark}
+a[x-apple-data-detectors]{color:inherit!important;text-decoration:none!important}
+@media (max-width:520px){
+.mm-outer{padding:20px 12px!important}
+.mm-wrap{width:100%!important}
+.mm-card{padding:28px 20px 12px!important}
+}
+@media (prefers-color-scheme:dark){
+.mm-page{background-color:#0B0B0E!important}
+.mm-card{background-color:#17171C!important}
+.mm-panel{background-color:#24242C!important}
+.mm-button{background-color:#5468E8!important}
+.mm-text{color:#F5F5F2!important}
+.mm-body{color:#B4B4BC!important}
+.mm-small{color:#9A9AA5!important}
+.mm-link{color:#A3AEF2!important}
+.mm-line{border-top-color:#24242C!important}
+}
+</style>
+</head>
+<body class="mm-page" style="margin:0;padding:0;width:100%;background-color:#F6F4EE;-webkit-text-size-adjust:100%">
+<div style="display:none;max-height:0;max-width:0;overflow:hidden;opacity:0;font-size:1px;line-height:1px;color:#F6F4EE;mso-hide:all">{{ if $uk }}Один дотик — і ваш акаунт готовий.{{ else }}One tap and your account is ready.{{ end }}</div>
+<table class="mm-page" role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="#F6F4EE" style="width:100%;table-layout:fixed;background-color:#F6F4EE"><tr>
+<td class="mm-outer" align="center" style="padding:32px 16px;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif">
+<table class="mm-wrap" role="presentation" width="480" cellpadding="0" cellspacing="0" border="0" align="center" style="width:480px;max-width:100%;margin:0 auto;text-align:left"><tr>
+<td style="padding:0 4px 20px">
+<table role="presentation" cellpadding="0" cellspacing="0" border="0"><tr>
+<td width="48" style="width:48px"><img src="{{ .SiteURL }}/email/logo.png" width="48" height="48" alt="" style="display:block;width:48px;height:48px;border:0"></td>
+<td class="mm-text" style="padding-left:12px;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;font-size:20px;line-height:26px;font-weight:700;color:#14141A">MapMeet</td>
+</tr></table>
+</td></tr><tr>
+<td class="mm-card" bgcolor="#FFFFFF" style="background-color:#FFFFFF;border-radius:20px;padding:32px 28px 16px;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif">
+<h1 class="mm-text" style="margin:0 0 12px;font-size:26px;line-height:32px;font-weight:700;color:#14141A">{{ if $uk }}Вітаємо в MapMeet{{ else }}Welcome to MapMeet{{ end }}</h1>
+<p class="mm-body" style="margin:0 0 20px;font-size:16px;line-height:24px;color:#4F4C45">{{ if $uk }}Підтвердьте, будь ласка, що це ваша адреса пошти. Натисніть кнопку на тому пристрої, де ви реєструвалися: MapMeet відкриється, і вхід уже буде виконано.{{ else }}Please confirm that this email address is yours. Tap the button on the device where you signed up: MapMeet opens and you are signed in.{{ end }}</p>
+
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:0 0 20px"><tr>
+<td class="mm-button" align="center" bgcolor="#4B5FE0" style="background-color:#4B5FE0;border-radius:26px;mso-padding-alt:14px 24px">
+<a href="{{ .ConfirmationURL }}" style="display:block;padding:14px 24px;border-radius:26px;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;font-size:17px;line-height:24px;font-weight:600;color:#FFFFFF;text-align:center;text-decoration:none"><span style="color:#FFFFFF">{{ if $uk }}Підтвердити пошту{{ else }}Verify my email{{ end }}</span></a>
+</td></tr></table>
+{{ if .Data.locale }}<p class="mm-body" style="margin:0 0 20px;font-size:16px;line-height:24px;color:#4F4C45">{{ if $uk }}Або введіть цей код у застосунку:{{ else }}Or type this code in the app:{{ end }}</p>
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:0 0 20px"><tr>
+<td class="mm-panel" bgcolor="#F6F4EE" style="background-color:#F6F4EE;border-radius:14px;padding:16px 8px"><p class="mm-text" style="margin:0;font-size:32px;line-height:40px;font-weight:700;letter-spacing:4px;text-align:center;color:#14141A;-webkit-user-select:all;user-select:all">{{ .Token }}</p></td></tr></table>{{ end }}
+<div class="mm-line" style="margin:4px 0 0;padding:16px 0 0;border-top:1px solid #EDEAE1">
+<p class="mm-small" style="margin:0 0 12px;font-size:14px;line-height:20px;color:#69655D">{{ if $uk }}Кнопка не відкрила MapMeet?{{ else }}The button didn't open MapMeet?{{ end }} <a class="mm-link" href="{{ .SiteURL }}/auth-confirm#token_hash={{ .TokenHash }}" style="color:#4B5FE0;text-decoration:underline">{{ if $uk }}Скористайтеся цим посиланням{{ else }}Use this link instead{{ end }}</a>. {{ if $uk }}Лист спрацює один раз і діє протягом години.{{ else }}This email works once and expires in 1 hour.{{ end }}</p>
+<p class="mm-small" style="margin:0 0 12px;font-size:14px;line-height:20px;color:#69655D">{{ if $uk }}Не реєструвалися в MapMeet? Проігноруйте цей лист. Акаунтом не можна користуватися, доки адресу не підтверджено.{{ else }}Didn't sign up for MapMeet? Ignore this email. The account can't be used until the address is confirmed.{{ end }}</p>
 </div>
-</div>
+</td></tr><tr>
+<td class="mm-small" style="padding:20px 4px 0;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;font-size:13px;line-height:19px;color:#69655D">{{ if $uk }}Є питання? Пишіть на{{ else }}Questions? Write to{{ end }} <a class="mm-link" href="mailto:artem.liaskovets@gmail.com" style="color:#4B5FE0;text-decoration:underline">artem.liaskovets@gmail.com</a><br>&copy; AlyaskaTeam &middot; MapMeet</td>
+</tr></table>
+</td></tr></table>
+</body>
+</html>

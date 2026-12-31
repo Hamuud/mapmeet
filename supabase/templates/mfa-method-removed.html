@@ -1,0 +1,60 @@
+{{- $uk := eq (printf "%v" .Data.locale) "uk" -}}
+<!doctype html>
+<html lang="{{ if $uk }}uk{{ else }}en{{ end }}">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="format-detection" content="telephone=no,date=no,address=no,email=no,url=no">
+<meta name="color-scheme" content="light dark">
+<meta name="supported-color-schemes" content="light dark">
+<title>{{ if $uk }}Спосіб підтвердження вилучено{{ else }}A verification method was removed{{ end }}</title>
+<style>
+:root{color-scheme:light dark;supported-color-schemes:light dark}
+a[x-apple-data-detectors]{color:inherit!important;text-decoration:none!important}
+@media (max-width:520px){
+.mm-outer{padding:20px 12px!important}
+.mm-wrap{width:100%!important}
+.mm-card{padding:28px 20px 12px!important}
+}
+@media (prefers-color-scheme:dark){
+.mm-page{background-color:#0B0B0E!important}
+.mm-card{background-color:#17171C!important}
+.mm-panel{background-color:#24242C!important}
+.mm-button{background-color:#5468E8!important}
+.mm-text{color:#F5F5F2!important}
+.mm-body{color:#B4B4BC!important}
+.mm-small{color:#9A9AA5!important}
+.mm-link{color:#A3AEF2!important}
+.mm-line{border-top-color:#24242C!important}
+}
+</style>
+</head>
+<body class="mm-page" style="margin:0;padding:0;width:100%;background-color:#F6F4EE;-webkit-text-size-adjust:100%">
+<div style="display:none;max-height:0;max-width:0;overflow:hidden;opacity:0;font-size:1px;line-height:1px;color:#F6F4EE;mso-hide:all">{{ if $uk }}Якщо це були не ви, ось що робити.{{ else }}If this wasn't you, here is what to do.{{ end }}</div>
+<table class="mm-page" role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="#F6F4EE" style="width:100%;table-layout:fixed;background-color:#F6F4EE"><tr>
+<td class="mm-outer" align="center" style="padding:32px 16px;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif">
+<table class="mm-wrap" role="presentation" width="480" cellpadding="0" cellspacing="0" border="0" align="center" style="width:480px;max-width:100%;margin:0 auto;text-align:left"><tr>
+<td style="padding:0 4px 20px">
+<table role="presentation" cellpadding="0" cellspacing="0" border="0"><tr>
+<td width="48" style="width:48px"><img src="{{ .SiteURL }}/email/logo.png" width="48" height="48" alt="" style="display:block;width:48px;height:48px;border:0"></td>
+<td class="mm-text" style="padding-left:12px;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;font-size:20px;line-height:26px;font-weight:700;color:#14141A">MapMeet</td>
+</tr></table>
+</td></tr><tr>
+<td class="mm-card" bgcolor="#FFFFFF" style="background-color:#FFFFFF;border-radius:20px;padding:32px 28px 16px;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif">
+<h1 class="mm-text" style="margin:0 0 12px;font-size:26px;line-height:32px;font-weight:700;color:#14141A">{{ if $uk }}Спосіб підтвердження вилучено{{ else }}A verification method was removed{{ end }}</h1>
+<p class="mm-body" style="margin:0 0 20px;font-size:16px;line-height:24px;color:#4F4C45">{{ if $uk }}Спосіб підтвердження, указаний нижче, більше не захищає ваш акаунт MapMeet.{{ else }}The verification method below no longer protects your MapMeet account.{{ end }} {{ if $uk }}Якщо це були ви, нічого робити не потрібно.{{ else }}If this was you, there is nothing to do.{{ end }}</p>
+
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:0 0 20px"><tr>
+<td class="mm-panel" bgcolor="#F6F4EE" style="background-color:#F6F4EE;border-radius:14px;padding:16px 18px"><p class="mm-small" style="margin:0 0 0;font-size:13px;line-height:18px;color:#69655D">{{ if $uk }}Акаунт{{ else }}Account{{ end }}</p><p class="mm-text" style="margin:0;font-size:16px;line-height:22px;font-weight:600;color:#14141A;word-break:break-word">{{ .Email }}</p><p class="mm-small" style="margin:12px 0 0;font-size:13px;line-height:18px;color:#69655D">{{ if $uk }}Вилучений спосіб підтвердження{{ else }}Removed verification method{{ end }}</p><p class="mm-text" style="margin:0;font-size:16px;line-height:22px;font-weight:600;color:#14141A;word-break:break-word">{{ if eq .FactorType "totp" }}{{ if $uk }}Застосунок-автентифікатор{{ else }}Authenticator app{{ end }}{{ else if eq .FactorType "phone" }}{{ if $uk }}SMS-повідомлення{{ else }}Text message{{ end }}{{ else if eq .FactorType "webauthn" }}{{ if $uk }}Ключ доступу{{ else }}Passkey or security key{{ end }}{{ else }}{{ .FactorType }}{{ end }}</p></td></tr></table>
+
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:0 0 20px"><tr>
+<td class="mm-panel" bgcolor="#F6F4EE" style="background-color:#F6F4EE;border-radius:14px;padding:16px 18px"><p class="mm-text" style="margin:0 0 8px;font-size:16px;line-height:22px;font-weight:600;color:#14141A">{{ if $uk }}Це були не ви?{{ else }}Wasn't you?{{ end }}</p><p class="mm-body" style="margin:0 0 0;font-size:15px;line-height:21px;color:#4F4C45">1. {{ if $uk }}Відкрийте MapMeet, вийдіть з акаунта, якщо вхід виконано, і натисніть «Забули?» на екрані входу, щоб обрати новий пароль.{{ else }}Open MapMeet, sign out if you are signed in, and tap “Forgot?” on the sign-in screen to choose a new password.{{ end }}</p><p class="mm-body" style="margin:8px 0 0;font-size:15px;line-height:21px;color:#4F4C45">2. {{ if $uk }}Напишіть нам на <a class="mm-link" href="mailto:artem.liaskovets@gmail.com" style="color:#4B5FE0;text-decoration:underline">artem.liaskovets@gmail.com</a> з цієї адреси, і ми допоможемо захистити акаунт.{{ else }}Write to <a class="mm-link" href="mailto:artem.liaskovets@gmail.com" style="color:#4B5FE0;text-decoration:underline">artem.liaskovets@gmail.com</a> from this address and we'll help you secure the account.{{ end }}</p></td></tr></table>
+<div class="mm-line" style="margin:4px 0 0;padding:16px 0 0;border-top:1px solid #EDEAE1">
+<p class="mm-small" style="margin:0 0 12px;font-size:14px;line-height:20px;color:#69655D">{{ if $uk }}Ви отримали цей лист, бо він стосується безпеки вашого акаунта MapMeet.{{ else }}You received this email because it concerns the security of your MapMeet account.{{ end }}</p>
+</div>
+</td></tr><tr>
+<td class="mm-small" style="padding:20px 4px 0;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;font-size:13px;line-height:19px;color:#69655D">{{ if $uk }}Є питання? Пишіть на{{ else }}Questions? Write to{{ end }} <a class="mm-link" href="mailto:artem.liaskovets@gmail.com" style="color:#4B5FE0;text-decoration:underline">artem.liaskovets@gmail.com</a><br>&copy; AlyaskaTeam &middot; MapMeet</td>
+</tr></table>
+</td></tr></table>
+</body>
+</html>

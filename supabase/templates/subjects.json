@@ -1,0 +1,15 @@
+{
+  "confirm-sign-up": "{{ if eq (printf \"%v\" .Data.locale) \"uk\" }}Вітаємо в MapMeet — підтвердьте пошту{{ else }}Welcome to MapMeet — confirm your email{{ end }}",
+  "invite-user": "{{ if eq (printf \"%v\" .Data.locale) \"uk\" }}Вас запрошують до MapMeet{{ else }}You've been invited to join MapMeet{{ end }}",
+  "magic-link-or-otp": "{{ if eq (printf \"%v\" .Data.locale) \"uk\" }}Ваше посилання для входу в MapMeet{{ else }}Your MapMeet sign-in link{{ end }}",
+  "change-email-address": "{{ if eq (printf \"%v\" .Data.locale) \"uk\" }}Підтвердьте нову адресу пошти — MapMeet{{ else }}Confirm your new email address — MapMeet{{ end }}",
+  "reset-password": "{{ if eq (printf \"%v\" .Data.locale) \"uk\" }}Скидання пароля MapMeet{{ else }}Reset your MapMeet password{{ end }}",
+  "reauthentication": "{{ if eq (printf \"%v\" .Data.locale) \"uk\" }}Ваш код підтвердження MapMeet{{ else }}Your MapMeet security verification code{{ end }}",
+  "password-changed": "{{ if eq (printf \"%v\" .Data.locale) \"uk\" }}Ваш пароль MapMeet змінено{{ else }}Your MapMeet password has been changed{{ end }}",
+  "email-address-changed": "{{ if eq (printf \"%v\" .Data.locale) \"uk\" }}Вашу адресу пошти в MapMeet змінено{{ else }}Your MapMeet email address has been updated{{ end }}",
+  "phone-number-changed": "{{ if eq (printf \"%v\" .Data.locale) \"uk\" }}Ваш номер телефону в MapMeet змінено{{ else }}Your MapMeet phone number has been updated{{ end }}",
+  "sign-in-method-linked": "{{ if eq (printf \"%v\" .Data.locale) \"uk\" }}До вашого акаунта MapMeet додано новий спосіб входу{{ else }}A new sign-in method was connected to your MapMeet account{{ end }}",
+  "sign-in-method-removed": "{{ if eq (printf \"%v\" .Data.locale) \"uk\" }}З вашого акаунта MapMeet вилучено спосіб входу{{ else }}A sign-in method was removed from your MapMeet account{{ end }}",
+  "mfa-method-added": "{{ if eq (printf \"%v\" .Data.locale) \"uk\" }}Додано новий спосіб підтвердження входу{{ else }}A new security verification method was added{{ end }}",
+  "mfa-method-removed": "{{ if eq (printf \"%v\" .Data.locale) \"uk\" }}Вилучено спосіб підтвердження входу{{ else }}A security verification method was removed{{ end }}"
+}

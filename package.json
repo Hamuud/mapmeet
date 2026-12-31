@@ -10,7 +10,8 @@
     "build:web": "EXPO_WEB_BUILD=1 expo export --platform web --output-dir dist",
     "lint": "eslint . --ext .ts,.tsx",
     "format": "prettier --write \"**/*.{ts,tsx,js,jsx,json,md}\"",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "emails": "node supabase/templates/src/build.mjs"
   },
   "dependencies": {
     "@expo/vector-icons": "~14.0.4",
