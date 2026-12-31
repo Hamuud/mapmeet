@@ -157,6 +157,10 @@ export function NewGroupSheet({ open, viewerId, onClose, onCreated }: Props) {
               <Text className="text-[13px] font-semibold text-ink2-light dark:text-ink2-dark">
                 {t('newGroup.addFriends')}
               </Text>
+              {/* Always here: it matters most once somebody is picked. */}
+              <Text className="mb-1 text-[13px] leading-[18px] text-ink2-light dark:text-ink2-dark">
+                {t('newGroup.addedAtOnce')}
+              </Text>
               <FriendPicker
                 friends={friends}
                 stateOf={(f) => (picked.some((p) => p.id === f.id) ? 'selected' : 'idle')}
@@ -171,12 +175,15 @@ export function NewGroupSheet({ open, viewerId, onClose, onCreated }: Props) {
         <PickedFriends
           friends={picked}
           onRemove={toggle}
-          hint={t(friendsMissing ? 'newGroup.needFriend' : 'newGroup.addedAtOnce')}
+          hint={t(friendsMissing ? 'newGroup.needFriend' : 'newGroup.nobodyYet')}
           problem={friendsMissing}
         />
         <PrimaryButton
           label={t('newGroup.create')}
           loading={creating}
+          // Looks unfinished until it isn't, but still answers a tap with
+          // what is missing.
+          className={name.trim() && picked.length > 0 ? '' : 'opacity-50'}
           onPress={() => void handleCreate()}
           fullWidth
         />

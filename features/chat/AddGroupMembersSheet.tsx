@@ -94,6 +94,9 @@ export function AddGroupMembersSheet({
           keyboardShouldPersistTaps="handled"
           showsVerticalScrollIndicator={false}
         >
+          <Text className="mb-3 text-[13px] leading-[18px] text-ink2-light dark:text-ink2-dark">
+            {t(allIn ? 'addMembers.allInHint' : 'newGroup.addedAtOnce')}
+          </Text>
           <FriendPicker
             friends={friends}
             stateOf={(f) =>
@@ -107,11 +110,7 @@ export function AddGroupMembersSheet({
           />
         </ScrollView>
 
-        {allIn ? (
-          <Text className="text-[13px] leading-[18px] text-ink2-light dark:text-ink2-dark">
-            {t('addMembers.allInHint')}
-          </Text>
-        ) : (
+        {allIn ? null : (
           <>
             <PickedFriends
               friends={picked}
@@ -119,13 +118,14 @@ export function AddGroupMembersSheet({
               hint={t(
                 tried && picked.length === 0
                   ? 'newGroup.needFriend'
-                  : 'newGroup.addedAtOnce',
+                  : 'newGroup.nobodyYet',
               )}
               problem={tried && picked.length === 0}
             />
             <PrimaryButton
               label={t('addMembers.submit')}
               loading={adding}
+              className={picked.length > 0 ? '' : 'opacity-50'}
               onPress={() => void handleAdd()}
               fullWidth
             />

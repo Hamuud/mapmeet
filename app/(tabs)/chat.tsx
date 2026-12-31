@@ -158,6 +158,7 @@ function ChatListBody() {
         words: e.title.toLowerCase(),
         row: (
           <ConversationRow
+            mark="calendar"
             avatar={
               <View className="h-12 w-12 items-center justify-center rounded-xl bg-elevated-light dark:bg-elevated-dark">
                 <Text style={{ fontSize: 22 }}>{e.emoji}</Text>
@@ -224,6 +225,7 @@ function ChatListBody() {
         words: room.name.toLowerCase(),
         row: (
           <ConversationRow
+            mark="people"
             // No tinted wrapper: GroupAvatar paints its own tile for the
             // emoji case, and a photo has to fill the square.
             avatar={

@@ -143,7 +143,7 @@ export function CreatedPanel({
 
       <View className="gap-2 pt-3">
         <PrimaryButton
-          label={t(invites.length > 0 ? 'createEvent.inviteMore' : 'invite.title')}
+          label={t('invite.title')}
           size="lg"
           variant={invites.length > 0 ? 'secondary' : 'primary'}
           leftIcon={

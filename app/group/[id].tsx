@@ -521,10 +521,13 @@ export default function GroupRoomScreen() {
               return (
                 <View key={m.id} className="flex-row items-center gap-3 py-1.5">
                   <Pressable
-                    onPress={() => {
-                      setDetailsOpen(false);
-                      router.navigate({ pathname: '/user/[username]', params: { username: m.username } });
-                    }}
+                    // The panel stays open underneath, so Back returns to it.
+                    onPress={() =>
+                      router.navigate({
+                        pathname: '/user/[username]',
+                        params: { username: m.username },
+                      })
+                    }
                     accessibilityRole="button"
                     className="flex-1 flex-row items-center gap-3 active:opacity-70"
                   >

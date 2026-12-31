@@ -70,8 +70,9 @@ export function MembersSheet({
     };
   }, [open, event.id]);
 
+  // The panel stays open underneath, so Back returns to the list of people
+  // and not to the chat behind it.
   const openProfile = (username: string) => {
-    onClose();
     router.navigate({ pathname: '/user/[username]', params: { username } });
   };
 

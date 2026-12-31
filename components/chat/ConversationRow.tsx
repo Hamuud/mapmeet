@@ -2,7 +2,7 @@ import type { ReactNode } from 'react';
 import { Pressable, Text, View } from 'react-native';
 
 import { CountBadge } from '@/components/ui/CountBadge';
-import { Icon } from '@/components/ui/Icon';
+import { Icon, type IconName } from '@/components/ui/Icon';
 import { useSystemText } from '@/hooks/useSystemText';
 import { useT, type TFunction } from '@/i18n';
 import { formatRelativeTime } from '@/utils/format';
@@ -16,6 +16,10 @@ type LastMessage = {
 
 type Props = {
   avatar: ReactNode;
+  /** Small mark on the picture. Groups and events are both an emoji on a
+   *  square, and skimming the list you don't read the line that says
+   *  which is which. */
+  mark?: IconName;
   title: string;
   /** After the name: the verified tick. */
   badge?: ReactNode;
@@ -58,6 +62,7 @@ function snippet(m: LastMessage, t: TFunction): string {
  *  and an event's chat. */
 export function ConversationRow({
   avatar,
+  mark,
   title,
   badge,
   kind,
@@ -87,7 +92,14 @@ export function ConversationRow({
       accessibilityRole="button"
       className="flex-row items-center gap-3 rounded-2xl bg-panel-light p-3 active:opacity-80 dark:bg-panel-dark"
     >
-      {avatar}
+      <View>
+        {avatar}
+        {mark ? (
+          <View className="absolute -bottom-1 -right-1 h-[22px] w-[22px] items-center justify-center rounded-full bg-panel-light dark:bg-panel-dark">
+            <Icon name={mark} size={14} tone="brand" />
+          </View>
+        ) : null}
+      </View>
       <View className="flex-1">
         <View className="flex-row items-center gap-1.5">
           <View className="flex-1 flex-row items-center gap-1.5">

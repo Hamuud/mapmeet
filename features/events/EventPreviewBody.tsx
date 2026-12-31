@@ -518,11 +518,7 @@ export function EventPreviewBody({
           {canInvite ? (
             <View style={{ flex: 1.6 }}>
               <PrimaryButton
-                label={t(
-                  waiting.length > 0 || event.participant_count > 1
-                    ? 'createEvent.inviteMore'
-                    : 'invite.title',
-                )}
+                label={t('invite.title')}
                 leftIcon={<Icon name="person-add-outline" size={16} tone="inverse" />}
                 onPress={() => setInviteOpen(true)}
                 fullWidth
