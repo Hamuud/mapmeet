@@ -1,9 +1,10 @@
 import DateTimePicker from '@react-native-community/datetimepicker';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
 
 import { Icon } from '@/components/ui/Icon';
 import { PrimaryButton } from '@/components/ui/PrimaryButton';
+import { WHEEL_ROW, WHEEL_ROWS, WheelColumn } from '@/components/ui/WheelColumn';
 import { useThemeColors } from '@/hooks/useThemeColors';
 import { currentBcp47, useT } from '@/i18n';
 import { displayPart, fromDate, toDate, type DatePart } from '@/utils/dateParts';
@@ -53,25 +54,22 @@ export function WhenPicker({
 
       {open ? (
         <View className="gap-2 rounded-2xl bg-elevated-light p-3 dark:bg-elevated-dark">
-          <DateTimePicker
-            // The two parts are different native views, not one that can
-            // be switched over.
-            key={open}
-            value={toDate(open, open === 'date' ? date : time)}
-            mode={open}
-            display={open === 'date' ? 'inline' : 'spinner'}
-            minimumDate={open === 'date' && min ? toDate('date', min) : undefined}
-            themeVariant={isDark ? 'dark' : 'light'}
-            accentColor={brandText}
-            // Nobody meets at 18:07, but an event already set to it keeps it.
-            minuteInterval={Number(time.slice(3, 5)) % 5 === 0 ? 5 : 1}
-            locale={currentBcp47()}
-            onChange={(_, d) => {
-              if (!d) return;
-              if (open === 'date') onDate(fromDate('date', d));
-              else onTime(fromDate('time', d));
-            }}
-          />
+          {open === 'date' ? (
+            <DateTimePicker
+              value={toDate('date', date)}
+              mode="date"
+              display="inline"
+              minimumDate={min ? toDate('date', min) : undefined}
+              themeVariant={isDark ? 'dark' : 'light'}
+              accentColor={brandText}
+              locale={currentBcp47()}
+              onChange={(_, d) => {
+                if (d) onDate(fromDate('date', d));
+              }}
+            />
+          ) : (
+            <TimeWheel value={time} onChange={onTime} />
+          )}
           <PrimaryButton
             label={t('common.done')}
             variant="primary"
@@ -80,6 +78,62 @@ export function WhenPicker({
           />
         </View>
       ) : null}
+    </View>
+  );
+}
+
+const HOURS = Array.from({ length: 24 }, (_, h) => String(h).padStart(2, '0'));
+const MINUTES = Array.from({ length: 12 }, (_, m) => String(m * 5).padStart(2, '0'));
+
+/** Hours and minutes, side by side, each keeping what the other chose. */
+function TimeWheel({
+  value,
+  onChange,
+}: {
+  value: string;
+  onChange: (value: string) => void;
+}) {
+  const t = useT();
+  const [hour = '00', minute = '00'] = value.split(':');
+  // Nobody meets at 18:07, but an event already set to it keeps it.
+  const [minutes] = useState(() =>
+    MINUTES.includes(minute) ? MINUTES : [...MINUTES, minute].sort(),
+  );
+  // Both wheels can be turning at once, so each reads the latest pair.
+  const latest = useRef({ hour, minute });
+  latest.current = { hour, minute };
+  const set = (part: 'hour' | 'minute', next: string) => {
+    latest.current = { ...latest.current, [part]: next };
+    onChange(`${latest.current.hour}:${latest.current.minute}`);
+  };
+
+  return (
+    <View className="flex-row justify-center px-10">
+      <View
+        pointerEvents="none"
+        style={{ top: (WHEEL_ROW * (WHEEL_ROWS - 1)) / 2, height: WHEEL_ROW }}
+        className="absolute left-0 right-0 rounded-xl bg-text-light/10 dark:bg-text-dark/10"
+      />
+      <WheelColumn
+        label={t('createEvent.hour')}
+        options={HOURS}
+        value={hour}
+        onChange={(v) => set('hour', v)}
+      />
+      <View
+        style={{ height: WHEEL_ROW * WHEEL_ROWS }}
+        className="w-4 items-center justify-center"
+      >
+        <Text className="text-[24px] font-semibold text-text-light dark:text-text-dark">
+          :
+        </Text>
+      </View>
+      <WheelColumn
+        label={t('createEvent.minutes')}
+        options={minutes}
+        value={minute}
+        onChange={(v) => set('minute', v)}
+      />
     </View>
   );
 }

@@ -520,6 +520,8 @@ export const uk: Record<TranslationKey, Phrase> = {
   'createEvent.whatTitle': 'Що плануєте?',
   'createEvent.pickEmoji': 'Оберіть емодзі',
   'createEvent.startTime': 'Початок',
+  'createEvent.hour': 'Година',
+  'createEvent.minutes': 'Хвилини',
   'createEvent.pastBlocked': 'Цей час уже минув. Оберіть пізніший.',
   'createEvent.noPlace': 'Місце ще не обрано',
   'createEvent.noPlaceHint': 'Оберіть його нижче',

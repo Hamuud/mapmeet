@@ -513,6 +513,8 @@ export const en = {
   'createEvent.whatTitle': 'What are you planning?',
   'createEvent.pickEmoji': 'Pick an emoji for it',
   'createEvent.startTime': 'Start time',
+  'createEvent.hour': 'Hour',
+  'createEvent.minutes': 'Minutes',
   'createEvent.pastBlocked': 'This time has already passed. Choose a later one.',
   'createEvent.noPlace': 'No place yet',
   'createEvent.noPlaceHint': 'Choose one below',
