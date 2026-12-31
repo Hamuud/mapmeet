@@ -3,6 +3,11 @@
 31 December 2026. Covers the email sent after signing up, the password reset
 email, and what the app and the website do with the links in them.
 
+> **Later the same day** all 13 emails got MapMeet's own design, and invitations,
+> sign-in links and resets learned to use the fallback page. Sections 4 and 8
+> describe the state before that; see
+> [the email rebranding](../mapmeet-email-rebranding/final-summary.md).
+
 ## 1. Previous behaviour
 
 1. Someone signed up in the iOS app and was sent back to the sign-in screen.
@@ -181,10 +186,12 @@ second letter.
 ### Not implemented
 
 - Universal Links, for the reasons in section 5.
-- A MapMeet design for the reset email. It keeps Supabase's default text, and
-  its link opens the app.
+- A MapMeet design for the reset email. _Done since, see the note at the top._
 
 ## 8. Needs attention: who sends the email
+
+_Settled since: the owner has set up an SMTP sender of their own. What follows
+is why it was needed._
 
 The project uses Supabase's built-in email service, which is meant for trying
 things out:
