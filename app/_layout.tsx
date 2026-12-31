@@ -90,6 +90,7 @@ export default function RootLayout() {
               <Stack.Screen name="privacy" />
               <Stack.Screen name="notifications" />
               <Stack.Screen name="auth-callback" />
+              <Stack.Screen name="auth-confirm" />
               <Stack.Screen name="admin" />
               <Stack.Screen name="profile-edit" />
               <Stack.Screen name="user/[id]" />

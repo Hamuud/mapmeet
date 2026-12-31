@@ -1,4 +1,4 @@
-import type { Session, User } from '@supabase/supabase-js';
+import { isAuthApiError, type Session, type User } from '@supabase/supabase-js';
 import * as Linking from 'expo-linking';
 import * as WebBrowser from 'expo-web-browser';
 import { Platform } from 'react-native';
@@ -15,9 +15,11 @@ import { supabase } from './supabase';
  *  deep-link via the `mapmeet://` scheme instead.
  *
  *  NOTE: Supabase only honors these if the URL matches the project's
- *  redirect allow list (Auth → URL Configuration). Add
- *  `https://hamuud.github.io/mapmeet/**` there, or Supabase falls back to
- *  the Site URL. */
+ *  redirect allow list (Auth → URL Configuration). Both `mapmeet://**`
+ *  and `https://hamuud.github.io/mapmeet/**` have to be there. Anything
+ *  missing falls back to the Site URL without an error, which is how
+ *  people who signed up on a phone used to end up on the website.
+ *  See docs/supabase-auth/deep-link-audit.md. */
 function appRedirect(pathname: string, query?: Record<string, string>): string {
   if (Platform.OS !== 'web') {
     return Linking.createURL(pathname, query ? { queryParams: query } : undefined);
@@ -31,6 +33,11 @@ function appRedirect(pathname: string, query?: Record<string, string>): string {
   return `https://hamuud.github.io/mapmeet${pathname}${qs}`;
 }
 
+/** Where the button in the confirmation email leads. `confirmed` is for
+ *  the website, whose sign-in screen says so; the app signs in from the
+ *  code Supabase adds to this. */
+const confirmRedirect = () => appRedirect('/login', { confirmed: '1' });
+
 export type SignUpInput = {
   email: string;
   password: string;
@@ -39,6 +46,8 @@ export type SignUpInput = {
   /** 'YYYY-MM-DD'. Carried into user metadata so the age screen can
    *  submit it instead of asking again — see the comment in signUp. */
   dateOfBirth: string;
+  /** The app's language, so the email is written in it too. */
+  locale: string;
 };
 
 export type SignInInput = {
@@ -55,6 +64,7 @@ export const authService = {
     username,
     displayName,
     dateOfBirth,
+    locale,
   }: SignUpInput): Promise<{ user: User | null; session: Session | null }> {
     const { data, error } = await supabase.auth.signUp({
       email,
@@ -69,15 +79,71 @@ export const authService = {
         // written by set_date_of_birth(), which enforces the floor —
         // signup returns no session when email confirmation is on, so
         // this is the only way to carry the answer across.
-        data: { username, display_name: displayName, date_of_birth: dateOfBirth },
-        // After the user clicks the confirm-email link, Supabase sends them
-        // here — the login screen, which shows a "confirmed, you can sign
-        // in" banner when it sees `?confirmed=1`.
-        emailRedirectTo: appRedirect('/login', { confirmed: '1' }),
+        data: {
+          username,
+          display_name: displayName,
+          date_of_birth: dateOfBirth,
+          locale,
+        },
+        emailRedirectTo: confirmRedirect(),
       },
     });
     if (error) throw error;
     return data;
+  },
+
+  /** Send the confirmation email again. The link in the last one stops
+   *  working. */
+  async resendConfirmation(email: string): Promise<void> {
+    const { error } = await supabase.auth.resend({
+      type: 'signup',
+      email,
+      options: { emailRedirectTo: confirmRedirect() },
+    });
+    if (error) throw error;
+  },
+
+  /** Confirm the email with the code printed in the message. */
+  async confirmWithCode(email: string, code: string): Promise<Session> {
+    const { data, error } = await supabase.auth.verifyOtp({
+      email,
+      token: code,
+      type: 'email',
+    });
+    if (error) throw error;
+    if (!data.session) throw new Error('No session returned after confirming the email.');
+    return data.session;
+  },
+
+  /** Confirm the email from the fallback link. Unlike the button's code
+   *  this works on any device, because nothing has to be remembered from
+   *  the sign-up. */
+  async confirmWithTokenHash(tokenHash: string): Promise<Session> {
+    const { data, error } = await supabase.auth.verifyOtp({
+      token_hash: tokenHash,
+      type: 'email',
+    });
+    if (error) throw error;
+    if (!data.session) throw new Error('No session returned after confirming the email.');
+    return data.session;
+  },
+
+  /** Trade the one-time code from an email link for a session. */
+  async exchangeLinkCode(code: string): Promise<Session> {
+    const { data, error } = await supabase.auth.exchangeCodeForSession(code);
+    if (error) throw error;
+    return data.session;
+  },
+
+  /** The link or code itself was refused, as opposed to not reaching the
+   *  server. Worth telling apart: only one of them is worth retrying. */
+  isExpiredLink(e: unknown): boolean {
+    return isAuthApiError(e) && e.status < 500 && e.status !== 429;
+  },
+
+  /** The password was right, but the email was never confirmed. */
+  isEmailNotConfirmed(e: unknown): boolean {
+    return isAuthApiError(e) && e.code === 'email_not_confirmed';
   },
 
   async signIn({ email, password }: SignInInput): Promise<Session> {

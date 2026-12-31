@@ -19,7 +19,8 @@ import { DateTimeField } from '@/components/ui/DateTimeField';
 import { Input } from '@/components/ui/Input';
 import { PrimaryButton } from '@/components/ui/PrimaryButton';
 import { useToast } from '@/components/ui/Toast';
-import { useT, useTMaybe } from '@/i18n';
+import { CheckInbox } from '@/features/auth/CheckInbox';
+import { useLocale, useT, useTMaybe } from '@/i18n';
 import { authService } from '@/services/auth.service';
 import { useAuthStore } from '@/store/auth.store';
 import { signUpSchema, type SignUpInput } from '@/utils/validators';
@@ -29,7 +30,12 @@ export default function SignUpScreen() {
   const te = useTMaybe();
   const toast = useToast();
   const setSession = useAuthStore((s) => s.setSession);
+  const locale = useLocale();
   const [showPassword, setShowPassword] = useState(false);
+  // Set once the account exists and the confirmation email is on its way.
+  // The form stays mounted underneath, so "use a different email" finds
+  // everything else still filled in.
+  const [sent, setSent] = useState<{ email: string; password: string } | null>(null);
   const {
     control,
     handleSubmit,
@@ -41,20 +47,21 @@ export default function SignUpScreen() {
 
   const onSubmit = async (values: SignUpInput) => {
     try {
-      const { session } = await authService.signUp(values);
+      const { session } = await authService.signUp({ ...values, locale });
       if (session) {
         // No navigation here: the layout guard redirects on the session
         // itself, and doing it again from this screen after the profile
         // fetch resolves re-enters the tabs navigator. See login.tsx.
         await setSession(session);
       } else {
-        toast.show(t('auth.checkInbox'), 'success');
-        router.replace('/(auth)/login');
+        setSent({ email: values.email, password: values.password });
       }
     } catch (e) {
       toast.show(e instanceof Error ? e.message : t('auth.signUpFailed'), 'error');
     }
   };
+
+  if (sent) return <CheckInbox {...sent} justSent onBack={() => setSent(null)} />;
 
   return (
     <SafeAreaView className="flex-1 bg-surface-light dark:bg-surface-dark">

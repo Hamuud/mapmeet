@@ -55,7 +55,46 @@ export const uk: Record<TranslationKey, Phrase> = {
   'auth.username': 'Нікнейм',
   'auth.usernamePlaceholder': 'oleksa',
   'auth.passwordPlaceholder': 'Щонайменше 8 символів',
-  'auth.checkInbox': 'Перевірте пошту, щоб підтвердити адресу.',
+  'auth.signingIn': 'Виконуємо вхід…',
+  'auth.linkExpired':
+    'Термін дії посилання минув, або його вже використано. Якщо ви підтвердили пошту, просто увійдіть. Якщо ні — увійдіть, і ви зможете запросити новий лист.',
+  'auth.linkFailed':
+    'Не вдалося перевірити. Перевірте з’єднання та спробуйте ще раз.',
+  'auth.inboxTitle': 'Перевірте\nпошту.',
+  'auth.inboxSent':
+    'Ми надіслали лист на {email}. Відкрийте його на цьому телефоні й натисніть кнопку: ви повернетеся сюди вже з виконаним входом.',
+  'auth.inboxSentWeb':
+    'Ми надіслали лист на {email}. Відкрийте його й натисніть кнопку, щоб завершити.',
+  'auth.inboxNotConfirmed':
+    'Адресу {email} ще не підтверджено. Натисніть кнопку в нашому листі або запросіть новий нижче.',
+  'auth.inboxCode': 'Або введіть код із листа',
+  'auth.inboxCodeShort': 'Код має щонайменше 6 цифр',
+  'auth.inboxCodeWrong':
+    'Код неправильний або застарів. Скористайтеся найновішим листом.',
+  'auth.inboxConfirm': 'Підтвердити',
+  'auth.inboxSpam': 'Листа немає? Перевірте також спам.',
+  'auth.inboxResend': 'Надіслати ще раз',
+  'auth.inboxSendNew': 'Надіслати новий лист',
+  'auth.inboxResendIn': 'Надіслати ще раз через {n} с',
+  'auth.inboxResent': 'Надіслано. Скористайтеся найновішим листом.',
+  'auth.inboxResendFailed': 'Не вдалося надіслати. Спробуйте за хвилину.',
+  'auth.inboxChangeEmail': 'Вказати іншу пошту',
+  'auth.confirmTitle': 'Підтвердьте\nпошту.',
+  'auth.confirmText':
+    'Один дотик — і ваш акаунт MapMeet готовий. Якщо ви реєструвалися на телефоні, потім поверніться до застосунку.',
+  'auth.confirmTextPhone': 'Відкрийте застосунок — вхід виконається сам.',
+  'auth.confirmInApp': 'Відкрити MapMeet',
+  'auth.confirmHere': 'Тут немає застосунку',
+  'auth.confirmButton': 'Підтвердити пошту',
+  'auth.confirmDoneTitle': 'Пошту підтверджено.',
+  'auth.confirmDoneText':
+    'Якщо ви реєструвалися на телефоні, поверніться там до MapMeet. Вхід виконається сам.',
+  'auth.confirmContinue': 'Продовжити тут',
+  'auth.confirmBadTitle': 'Посилання\nне спрацювало.',
+  'auth.resetExpiredTitle': 'Посилання більше не діє',
+  'auth.resetExpiredText':
+    'Посилання для нового пароля діє один раз і лише на тому пристрої, де ви його запросили.',
+  'auth.resetExpiredAction': 'Надіслати нове',
   'auth.signUpFailed': 'Не вдалося зареєструватися',
   'auth.haveAccount': 'Уже маєте акаунт?',
   'auth.signInArrow': 'Увійти →',

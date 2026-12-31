@@ -6,12 +6,16 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { z } from 'zod';
 
 import { ScreenColumn } from '@/components/ui/ScreenColumn';
+import { EmptyState } from '@/components/ui/EmptyState';
 import { Icon } from '@/components/ui/Icon';
 import { Input } from '@/components/ui/Input';
+import { LoadingSpinner } from '@/components/ui/LoadingSpinner';
 import { PrimaryButton } from '@/components/ui/PrimaryButton';
 import { useToast } from '@/components/ui/Toast';
 import { useT, useTMaybe } from '@/i18n';
 import { authService } from '@/services/auth.service';
+import { useAuthLinkStore } from '@/store/authLink.store';
+import { useAuthStore } from '@/store/auth.store';
 
 const schema = z
   .object({
@@ -25,13 +29,18 @@ const schema = z
 
 type Form = z.infer<typeof schema>;
 
-/** Reached from the Supabase recovery email. useDeepLinkSession has
- *  already restored the recovery session by the time we mount — so the
- *  user just needs to pick a new password. */
+/** Reached from the Supabase recovery email. The link signs the person in
+ *  (useDeepLinkSession in the app, supabase-js on the web) while this
+ *  waits, and then all that is left is picking a new password. A link
+ *  that is spent or came from another phone gets a way to a new one,
+ *  rather than a form that can't be submitted. */
 export default function ResetScreen() {
   const t = useT();
   const te = useTMaybe();
   const toast = useToast();
+  const authStatus = useAuthStore((s) => s.status);
+  const session = useAuthStore((s) => s.session);
+  const link = useAuthLinkStore();
   const {
     control,
     handleSubmit,
@@ -50,6 +59,25 @@ export default function ResetScreen() {
       toast.show(e instanceof Error ? e.message : t('auth.passwordUpdateFailed'), 'error');
     }
   };
+
+  if (authStatus !== 'ready' || link.status === 'working') {
+    return <LoadingSpinner fullScreen />;
+  }
+  if (!session || (link.recovery && link.status === 'expired')) {
+    return (
+      <SafeAreaView className="flex-1 bg-surface-light dark:bg-surface-dark">
+        <EmptyState
+          title={t('auth.resetExpiredTitle')}
+          description={t('auth.resetExpiredText')}
+          actionLabel={t('auth.resetExpiredAction')}
+          onAction={() => {
+            link.set('idle');
+            router.replace('/(auth)/forgot-password');
+          }}
+        />
+      </SafeAreaView>
+    );
+  }
 
   return (
     <SafeAreaView className="flex-1 bg-surface-light dark:bg-surface-dark">

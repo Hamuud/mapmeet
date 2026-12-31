@@ -53,7 +53,46 @@ export const en = {
   'auth.username': 'Username',
   'auth.usernamePlaceholder': 'alexk',
   'auth.passwordPlaceholder': 'At least 8 characters',
-  'auth.checkInbox': 'Check your inbox to confirm your email.',
+  'auth.signingIn': 'Signing you in…',
+  'auth.linkExpired':
+    'This link has expired or was already used. If you have confirmed your email, just sign in. If not, sign in and you can ask for a new message.',
+  'auth.linkFailed':
+    "We couldn't check this. Look at your connection and try again.",
+  'auth.inboxTitle': 'Check your\nemail.',
+  'auth.inboxSent':
+    'We sent a message to {email}. Open it on this phone and tap the button: it brings you back here, already signed in.',
+  'auth.inboxSentWeb':
+    'We sent a message to {email}. Open it and tap the button to finish.',
+  'auth.inboxNotConfirmed':
+    "{email} hasn't been confirmed yet. Tap the button in our message, or ask for a new one below.",
+  'auth.inboxCode': 'Or type the code from the message',
+  'auth.inboxCodeShort': 'The code has at least 6 digits',
+  'auth.inboxCodeWrong':
+    'This code is wrong or has expired. Use the newest message.',
+  'auth.inboxConfirm': 'Confirm',
+  'auth.inboxSpam': 'Nothing there? Look in spam too.',
+  'auth.inboxResend': 'Send it again',
+  'auth.inboxSendNew': 'Send a new message',
+  'auth.inboxResendIn': 'Send it again in {n} s',
+  'auth.inboxResent': 'Sent. Use the newest message.',
+  'auth.inboxResendFailed': "Couldn't send it. Try again in a minute.",
+  'auth.inboxChangeEmail': 'Use a different email',
+  'auth.confirmTitle': 'Confirm your\nemail.',
+  'auth.confirmText':
+    'One tap and your MapMeet account is ready. If you signed up on your phone, go back to the app afterwards.',
+  'auth.confirmTextPhone': "Open the app and you'll be signed in.",
+  'auth.confirmInApp': 'Open MapMeet',
+  'auth.confirmHere': "I don't have the app here",
+  'auth.confirmButton': 'Confirm my email',
+  'auth.confirmDoneTitle': 'Email confirmed.',
+  'auth.confirmDoneText':
+    'If you signed up on your phone, go back to MapMeet there. It will sign you in.',
+  'auth.confirmContinue': 'Continue here',
+  'auth.confirmBadTitle': "This link didn't\nwork.",
+  'auth.resetExpiredTitle': 'This link no longer works',
+  'auth.resetExpiredText':
+    'A reset link works once, and only on the device where you asked for it.',
+  'auth.resetExpiredAction': 'Send a new link',
   'auth.signUpFailed': 'Sign up failed',
   'auth.haveAccount': 'Already have an account?',
   'auth.signInArrow': 'Sign in →',

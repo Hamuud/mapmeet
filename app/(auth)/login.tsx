@@ -19,8 +19,11 @@ import { Input } from '@/components/ui/Input';
 import { PrimaryButton } from '@/components/ui/PrimaryButton';
 import { useToast } from '@/components/ui/Toast';
 import { APPLE_SIGN_IN, GOOGLE_SIGN_IN } from '@/config/features';
+import { CheckInbox } from '@/features/auth/CheckInbox';
+import { LinkNotice } from '@/features/auth/LinkNotice';
 import { useT, useTMaybe } from '@/i18n';
 import { authService } from '@/services/auth.service';
+import { useAuthLinkStore } from '@/store/authLink.store';
 import { useAuthStore } from '@/store/auth.store';
 import { signInSchema, type SignInInput } from '@/utils/validators';
 
@@ -31,9 +34,14 @@ export default function LoginScreen() {
   const setSession = useAuthStore((s) => s.setSession);
   const [showPassword, setShowPassword] = useState(false);
   // Set when the user lands here from the confirm-email link
-  // (emailRedirectTo → /login?confirmed=1). Drives the success banner.
+  // (emailRedirectTo → /login?confirmed=1). Drives the success banner —
+  // on the web only. In the app the same link signs them in, and if it
+  // can't, the link store says why.
   const { confirmed } = useLocalSearchParams<{ confirmed?: string }>();
-  const justConfirmed = confirmed === '1';
+  const justConfirmed = Platform.OS === 'web' && confirmed === '1';
+  const clearLink = useAuthLinkStore((s) => s.set);
+  // The right password for an address that was never confirmed.
+  const [unconfirmed, setUnconfirmed] = useState<SignInInput | null>(null);
   const {
     control,
     handleSubmit,
@@ -54,8 +62,14 @@ export default function LoginScreen() {
   const onSubmit = async (values: SignInInput) => {
     try {
       const session = await authService.signIn(values);
+      clearLink('idle');
       await setSession(session);
     } catch (e) {
+      if (authService.isEmailNotConfirmed(e)) {
+        clearLink('idle');
+        setUnconfirmed(values);
+        return;
+      }
       toast.show(e instanceof Error ? e.message : t('auth.signInFailed'), 'error');
     }
   };
@@ -83,6 +97,12 @@ export default function LoginScreen() {
       setGoogleBusy(false);
     }
   };
+
+  if (unconfirmed) {
+    return (
+      <CheckInbox {...unconfirmed} justSent={false} onBack={() => setUnconfirmed(null)} />
+    );
+  }
 
   return (
     <SafeAreaView className="flex-1 bg-surface-light dark:bg-surface-dark">
@@ -125,16 +145,7 @@ export default function LoginScreen() {
               </Text>
             </View>
 
-            {/* Email-confirmed banner — shown after the confirm-email link
-                lands the user back here. */}
-            {justConfirmed ? (
-              <View className="flex-row items-center gap-2.5 rounded-2xl bg-success-light/10 dark:bg-success-dark/15 px-4 py-3">
-                <Icon name="checkmark-circle" size={20} tone="success" />
-                <Text className="flex-1 text-sm font-medium text-success-light dark:text-success-dark">
-                  {t('auth.emailConfirmed')}
-                </Text>
-              </View>
-            ) : null}
+            <LinkNotice confirmed={justConfirmed} />
 
             {/* Form */}
             <View className="gap-4">
