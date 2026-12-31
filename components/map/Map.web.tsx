@@ -1,6 +1,13 @@
 import maplibregl from 'maplibre-gl';
 import 'maplibre-gl/dist/maplibre-gl.css';
-import { forwardRef, useEffect, useImperativeHandle, useRef } from 'react';
+import {
+  forwardRef,
+  useEffect,
+  useImperativeHandle,
+  useMemo,
+  useRef,
+  useState,
+} from 'react';
 
 import { clusterEmojis } from './clusterEmojis';
 import {
@@ -9,12 +16,14 @@ import {
   CLUSTER_PIN_POINT,
   clusterLayout,
 } from './clusterLayout';
+import { useWorldClusters } from './useCluster';
 import type { MapProps, MapRef, MapStyle } from './Map.types';
 import { particleLayout } from '@/features/events/pinParticles';
 import {
   resolvePinStyle,
   type ResolvedPinStyle,
 } from '@/features/events/pinStyle';
+import { translateIn, useLocale } from '@/i18n';
 import type { PinEffect } from '@/types/database';
 import type { EventWithCreator } from '@/types';
 
@@ -70,20 +79,9 @@ const STYLE_FOR: Record<MapStyle, maplibregl.StyleSpecification> = {
   terrain: TERRAIN_STYLE,
 };
 
-const SOURCE_ID = 'mapmeet-events';
+const INITIAL_ZOOM = 13;
 const LONG_PRESS_MS = 500;
 const LONG_PRESS_TOLERANCE_PX = 8;
-
-function eventsToGeoJson(events: EventWithCreator[]): GeoJSON.FeatureCollection {
-  return {
-    type: 'FeatureCollection',
-    features: events.map((e) => ({
-      type: 'Feature',
-      properties: { eventId: e.id, emoji: e.emoji, title: e.title },
-      geometry: { type: 'Point', coordinates: [e.longitude, e.latitude] },
-    })),
-  };
-}
 
 // ── Design system tokens (mirror of tailwind.config.js) ────────────────
 // The web map builds its markers as raw DOM so it can't lean on
@@ -400,32 +398,6 @@ function buildPendingElement(): HTMLDivElement {
   return el;
 }
 
-/** The clustered GeoJSON source is the clustering ENGINE only — no
- *  MapLibre layers render it. Clusters draw as DOM markers (emoji
- *  chips, see styleClusterElement) synced from the source's cluster
- *  features, same as individual event markers. The old circle+count
- *  layers were anonymous black dots — and the count never rendered
- *  anyway because the raster styles ship no glyph fonts. */
-function installCustomLayers(map: maplibregl.Map, events: EventWithCreator[]) {
-  if (!map.getSource(SOURCE_ID)) {
-    map.addSource(SOURCE_ID, {
-      type: 'geojson',
-      data: eventsToGeoJson(events),
-      cluster: true,
-      // Match the native useCluster tuning: radius 80 + a 2-point
-      // minimum so even a pair of nearby events merges into the
-      // cluster marker rather than stacking as two pins.
-      clusterRadius: 80,
-      clusterMinPoints: 2,
-      clusterMaxZoom: 18,
-    });
-  } else {
-    (map.getSource(SOURCE_ID) as maplibregl.GeoJSONSource).setData(
-      eventsToGeoJson(events),
-    );
-  }
-}
-
 /** (Re)build a cluster's DOM: the events' pins huddled together with the
  *  count in front. Same numbers as the native ClusterPins, in this map's
  *  colours. Everything goes in an inner box because MapLibre positions
@@ -496,23 +468,23 @@ export const Map = forwardRef<MapRef, MapProps>(function Map(
   },
   ref,
 ) {
+  const locale = useLocale();
   const containerRef = useRef<HTMLDivElement | null>(null);
   const mapRef = useRef<maplibregl.Map | null>(null);
   const markersRef = useRef<globalThis.Map<string, maplibregl.Marker>>(
     new globalThis.Map(),
   );
-  /** Markers for clusters, keyed by MapLibre cluster_id.
-   *  `key` fingerprints the rendered content (emojis + count) so a sync
-   *  pass can skip restyling untouched chips. */
+  /** Group markers by cluster id. `key` is what's drawn, so an unchanged
+   *  group isn't rebuilt; `leaves` is read on click, when it's current. */
   const clusterMarkersRef = useRef<
-    globalThis.Map<number, { marker: maplibregl.Marker; key: string }>
+    globalThis.Map<
+      string,
+      { marker: maplibregl.Marker; key: string; leaves: () => EventWithCreator[] }
+    >
   >(new globalThis.Map());
-  /** Monotonic token: getClusterLeaves is async, so a pan can start a
-   *  newer sync pass while an older one is mid-await — the older pass
-   *  must not mutate the DOM with stale geometry. */
-  const clusterSyncTokenRef = useRef(0);
-  const selectedIdRef = useRef(selectedEventId);
-  selectedIdRef.current = selectedEventId;
+  // Whole steps, and only once a zoom has ended, so groups don't reshuffle
+  // under the user's fingers.
+  const [zoom, setZoom] = useState(INITIAL_ZOOM);
   const userMarkerRef = useRef<maplibregl.Marker | null>(null);
   const pendingMarkerRef = useRef<maplibregl.Marker | null>(null);
   const onMarkerPressRef = useRef(onMarkerPress);
@@ -523,8 +495,6 @@ export const Map = forwardRef<MapRef, MapProps>(function Map(
   onPickLocationRef.current = onPickLocation;
   const pickModeRef = useRef(!!pickMode);
   pickModeRef.current = !!pickMode;
-  const eventsRef = useRef(events);
-  eventsRef.current = events;
   const onRegionChangeRef = useRef(onRegionChange);
   onRegionChangeRef.current = onRegionChange;
 
@@ -552,7 +522,7 @@ export const Map = forwardRef<MapRef, MapProps>(function Map(
       container,
       style: styleUrl || STYLE_FOR[mapStyle] || STREETS_STYLE,
       center: [initialCenter.longitude, initialCenter.latitude],
-      zoom: 13,
+      zoom: INITIAL_ZOOM,
       attributionControl: false,
     });
     // Bottom left, because the right side is the create button's. On
@@ -562,15 +532,11 @@ export const Map = forwardRef<MapRef, MapProps>(function Map(
     // top-right — duplicating our custom MapZoomStack. Ours is fed by
     // MapRef.zoomIn/zoomOut, so no library control is needed.
 
-    map.on('load', () => {
-      installCustomLayers(map, eventsRef.current);
-    });
+    // The markers' z-indexes are for sorting them among themselves, not
+    // against the search bar and buttons over the map.
+    map.getCanvasContainer().style.isolation = 'isolate';
 
-    map.on('styledata', () => {
-      if (map.isStyleLoaded()) {
-        installCustomLayers(map, eventsRef.current);
-      }
-    });
+    map.on('zoomend', () => setZoom(Math.round(map.getZoom())));
 
     // Viewport → imported-event fetch. `moveend` covers pan, zoom and
     // flyTo alike; `load` seeds the first region so events show without
@@ -683,181 +649,119 @@ export const Map = forwardRef<MapRef, MapProps>(function Map(
     map.getCanvas().style.cursor = pickMode ? 'crosshair' : '';
   }, [pickMode]);
 
-  // Marker set sync — the important part. Markers persist across pan/zoom;
-  // they're only added when a new event arrives, removed when an event
-  // goes away, and mutated in place when their content changes. The old
-  // "rebuild on every moveend" was what made them appear to drift.
+  // The selected event is never folded into a group: whoever opened it has
+  // to be able to see which pin it is.
+  const selectedEvent = useMemo(
+    () => events.find((e) => e.id === selectedEventId) ?? null,
+    [events, selectedEventId],
+  );
+  const others = useMemo(
+    () => (selectedEvent ? events.filter((e) => e !== selectedEvent) : events),
+    [events, selectedEvent],
+  );
+  const clusters = useWorldClusters(others, zoom);
+
+  // Bring the markers in line with `clusters`. MapLibre moves them as the
+  // camera moves; this only adds, removes and patches. Nodes stay in place
+  // where they can, so pins don't drift and their effects don't restart.
   useEffect(() => {
     const map = mapRef.current;
     if (!map) return;
+    const livePins = new Set<string>();
+    const liveClusters = new Set<string>();
 
-    const applyEvents = () => {
-      const src = map.getSource(SOURCE_ID) as maplibregl.GeoJSONSource | undefined;
-      if (src) src.setData(eventsToGeoJson(events));
-
-      const seen = new Set<string>();
-      for (const event of events) {
-        seen.add(event.id);
-        const isSelected = event.id === selectedEventId;
-        const existing = markersRef.current.get(event.id);
-        const pinStyle = resolvePinStyle(event, event.creator?.role);
-        if (existing) {
-          // Keep the same DOM node so MapLibre's transform bindings stay
-          // valid; just refresh visuals + position.
-          updateMarkerElement(
-            existing.getElement() as HTMLDivElement,
-            event.emoji,
-            isSelected,
-            event.visibility === 'private',
-            pinStyle,
-          );
-          existing.setOffset(pinOffset(isSelected));
-          existing.setLngLat([event.longitude, event.latitude]);
-          continue;
-        }
-        const el = buildMarkerElement(
-          event.id,
+    const showPin = (event: EventWithCreator, selected: boolean) => {
+      livePins.add(event.id);
+      const isPrivate = event.visibility === 'private';
+      const pinStyle = resolvePinStyle(event, event.creator?.role);
+      let marker = markersRef.current.get(event.id);
+      if (marker) {
+        updateMarkerElement(
+          marker.getElement() as HTMLDivElement,
           event.emoji,
-          isSelected,
-          event.visibility === 'private',
+          selected,
+          isPrivate,
           pinStyle,
-          () => onMarkerPressRef.current?.(event.id),
         );
-        const marker = new maplibregl.Marker({
-          element: el,
+        marker.setOffset(pinOffset(selected));
+        marker.setLngLat([event.longitude, event.latitude]);
+      } else {
+        marker = new maplibregl.Marker({
+          element: buildMarkerElement(
+            event.id,
+            event.emoji,
+            selected,
+            isPrivate,
+            pinStyle,
+            () => onMarkerPressRef.current?.(event.id),
+          ),
           anchor: 'top',
-          offset: pinOffset(isSelected),
+          offset: pinOffset(selected),
         })
           .setLngLat([event.longitude, event.latitude])
           .addTo(map);
         markersRef.current.set(event.id, marker);
       }
-      for (const [id, marker] of markersRef.current) {
-        if (!seen.has(id)) {
-          marker.remove();
-          markersRef.current.delete(id);
-        }
-      }
+      marker.getElement().style.zIndex = selected ? '2' : '';
     };
 
-    if (!map.isStyleLoaded()) {
-      map.once('load', applyEvents);
-    } else {
-      applyEvents();
+    for (const c of clusters) {
+      if (c.kind === 'point') {
+        showPin(c.event, false);
+        continue;
+      }
+      liveClusters.add(c.id);
+      const emojis = clusterEmojis(c.leaves());
+      const label = translateIn(locale, 'cluster.eventsHere', { count: c.count });
+      const key = `${emojis.join('')}|${label}`;
+      const at: [number, number] = [c.coordinate.longitude, c.coordinate.latitude];
+
+      const existing = clusterMarkersRef.current.get(c.id);
+      if (existing) {
+        existing.leaves = c.leaves;
+        existing.marker.setLngLat(at);
+        if (existing.key !== key) {
+          existing.key = key;
+          const el = existing.marker.getElement() as HTMLDivElement;
+          styleClusterElement(el, emojis, c.count);
+          el.setAttribute('aria-label', label);
+        }
+        continue;
+      }
+
+      const el = document.createElement('div');
+      // Over the location dot, which would hide the front pin.
+      el.style.zIndex = '1';
+      styleClusterElement(el, emojis, c.count);
+      const entry = {
+        marker: new maplibregl.Marker({ element: el, anchor: 'center' })
+          .setLngLat(at)
+          .addTo(map),
+        key,
+        leaves: c.leaves,
+      };
+      // After addTo, which puts its own "Map marker" there.
+      el.setAttribute('aria-label', label);
+      el.addEventListener('click', (ev) => {
+        ev.stopPropagation();
+        onClusterTapRef.current?.(entry.leaves());
+      });
+      clusterMarkersRef.current.set(c.id, entry);
     }
-  }, [events, selectedEventId]);
+    if (selectedEvent) showPin(selectedEvent, true);
 
-  // Cluster sync — replaces the old circle/count layers. Enumerates the
-  // source's cluster features (dedup by cluster_id: tiles overlap),
-  // renders each as a DOM marker, hides the individual
-  // markers it swallows, and prunes chips whose cluster dissolved.
-  // Runs on every moveend/sourcedata; markers mutate in place so
-  // there's no flicker.
-  useEffect(() => {
-    const map = mapRef.current;
-    if (!map) return;
-
-    const syncClusters = async () => {
-      const src = map.getSource(SOURCE_ID) as maplibregl.GeoJSONSource | undefined;
-      if (!src) return;
-      const token = ++clusterSyncTokenRef.current;
-
-      const clusterFeats = new globalThis.Map<
-        number,
-        maplibregl.MapGeoJSONFeature
-      >();
-      for (const f of map.querySourceFeatures(SOURCE_ID)) {
-        const cid = f.properties?.cluster_id as number | undefined;
-        if (typeof cid === 'number' && !clusterFeats.has(cid)) {
-          clusterFeats.set(cid, f);
-        }
-      }
-
-      const clusteredIds = new Set<string>();
-      const alive = new Set<number>();
-      for (const [cid, feature] of clusterFeats) {
-        let leaves;
-        try {
-          leaves = await src.getClusterLeaves(cid, Infinity, 0);
-        } catch {
-          continue; // cluster dissolved mid-flight (zoom changed)
-        }
-        // A newer pass superseded this one — bail before mutating DOM
-        // with stale cluster geometry.
-        if (token !== clusterSyncTokenRef.current) return;
-
-        const members = leaves
-          .map((leaf) => leaf.properties?.eventId as string | undefined)
-          .map((id) => (id ? eventsRef.current.find((ev) => ev.id === id) : undefined))
-          .filter((ev): ev is EventWithCreator => !!ev);
-        if (members.length === 0) continue;
-
-        for (const m of members) clusteredIds.add(m.id);
-        alive.add(cid);
-
-        const emojis = clusterEmojis(members);
-        const key = `${emojis.join('')}|${members.length}`;
-        const [lng, lat] = (feature.geometry as GeoJSON.Point).coordinates;
-
-        const existing = clusterMarkersRef.current.get(cid);
-        if (existing) {
-          existing.marker.setLngLat([lng!, lat!]);
-          if (existing.key !== key) {
-            styleClusterElement(
-              existing.marker.getElement() as HTMLDivElement,
-              emojis,
-              members.length,
-            );
-            existing.key = key;
-          }
-          continue;
-        }
-
-        const el = document.createElement('div');
-        styleClusterElement(el, emojis, members.length);
-        el.addEventListener('click', (ev) => {
-          ev.stopPropagation();
-          // Resolve membership at CLICK time — the closure's snapshot
-          // would go stale as events churn under a live cluster.
-          void src.getClusterLeaves(cid, Infinity, 0).then((fresh) => {
-            const evs = fresh
-              .map((leaf) => leaf.properties?.eventId as string | undefined)
-              .map((id) =>
-                id ? eventsRef.current.find((e2) => e2.id === id) : undefined,
-              )
-              .filter((e2): e2 is EventWithCreator => !!e2);
-            if (evs.length > 0) onClusterTapRef.current?.(evs);
-          });
-        });
-        const marker = new maplibregl.Marker({ element: el, anchor: 'center' })
-          .setLngLat([lng!, lat!])
-          .addTo(map);
-        clusterMarkersRef.current.set(cid, { marker, key });
-      }
-
-      for (const [cid, entry] of clusterMarkersRef.current) {
-        if (!alive.has(cid)) {
-          entry.marker.remove();
-          clusterMarkersRef.current.delete(cid);
-        }
-      }
-      for (const [id, marker] of markersRef.current) {
-        // The selected event keeps its own pin even inside a cluster.
-        marker.getElement().style.display =
-          clusteredIds.has(id) && id !== selectedIdRef.current ? 'none' : 'flex';
-      }
-    };
-
-    const handler = () => void syncClusters();
-    if (map.isStyleLoaded()) void syncClusters();
-    else map.once('load', handler);
-    map.on('moveend', handler);
-    map.on('sourcedata', handler);
-    return () => {
-      map.off('moveend', handler);
-      map.off('sourcedata', handler);
-    };
-  }, [events]);
+    // What's left is gone, or now inside a group.
+    for (const [id, marker] of markersRef.current) {
+      if (livePins.has(id)) continue;
+      marker.remove();
+      markersRef.current.delete(id);
+    }
+    for (const [id, { marker }] of clusterMarkersRef.current) {
+      if (liveClusters.has(id)) continue;
+      marker.remove();
+      clusterMarkersRef.current.delete(id);
+    }
+  }, [clusters, selectedEvent, locale]);
 
   useEffect(() => {
     const map = mapRef.current;

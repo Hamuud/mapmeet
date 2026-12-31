@@ -32,7 +32,11 @@ function zoomFromRegion(region: Region): number {
   return Math.max(1, Math.min(20, zoom));
 }
 
-function regionBBox(region: Region): [number, number, number, number] {
+type BBox = [number, number, number, number];
+
+const WORLD: BBox = [-180, -85, 180, 85];
+
+function regionBBox(region: Region): BBox {
   const minLng = region.longitude - region.longitudeDelta;
   const maxLng = region.longitude + region.longitudeDelta;
   const minLat = region.latitude - region.latitudeDelta;
@@ -46,8 +50,33 @@ type EventFeature = {
   geometry: { type: 'Point'; coordinates: [number, number] };
 };
 
-/** Returns clustered points for the current visible region. Native-only —
- *  the web map uses MapLibre's own clustering.
+/** Groups for the region on screen, and nothing outside it: native mounts a
+ *  <Marker> per point, so the number has to stay small. */
+export function useCluster(
+  events: EventWithCreator[],
+  region: Region,
+): ClusterPoint[] {
+  const view = useMemo(
+    () => ({ zoom: zoomFromRegion(region), bbox: regionBBox(region) }),
+    [region],
+  );
+  return useGroups(events, view);
+}
+
+/** Groups for every event there is, wherever the camera points. For the web
+ *  map: it keeps its markers in the page, and leaving out the ones off
+ *  screen once made far-away events flash up on opening and vanish.
+ *
+ *  `zoom` is MapLibre's own, rounded. */
+export function useWorldClusters(
+  events: EventWithCreator[],
+  zoom: number,
+): ClusterPoint[] {
+  const view = useMemo(() => ({ zoom, bbox: WORLD }), [zoom]);
+  return useGroups(events, view);
+}
+
+/** The grouping behind both maps, so the same events group the same way.
  *
  *  The supercluster index and the id→event lookup are built inside
  *  useMemo (synchronously) rather than a useEffect. The effect-based
@@ -56,9 +85,9 @@ type EventFeature = {
  *  clusters from the stale (empty) index. React doesn't re-render on
  *  ref updates, so markers stayed invisible until an unrelated state
  *  change (e.g. tapping a filter) forced another render pass. */
-export function useCluster(
+function useGroups(
   events: EventWithCreator[],
-  region: Region | null,
+  view: { zoom: number; bbox: BBox },
 ): ClusterPoint[] {
   const index = useMemo(() => {
     const idx = new Supercluster<EventFeature['properties']>({
@@ -67,7 +96,10 @@ export function useCluster(
       // overlapping pins (which is what "two microphones stacked on
       // Brovary" was).
       radius: 80,
-      maxZoom: 18,
+      // As far in as either map goes. Events at one address never separate,
+      // so past a lower limit they would pile up with only the top one
+      // tappable.
+      maxZoom: 22,
       minPoints: 2,
     });
     const features: EventFeature[] = events.map((e) => ({
@@ -86,17 +118,7 @@ export function useCluster(
   }, [events]);
 
   return useMemo(() => {
-    if (!region) {
-      return events.map<ClusterPoint>((event) => ({
-        kind: 'point',
-        id: event.id,
-        event,
-        coordinate: { latitude: event.latitude, longitude: event.longitude },
-      }));
-    }
-
-    const zoom = zoomFromRegion(region);
-    const clusters = index.getClusters(regionBBox(region), zoom);
+    const clusters = index.getClusters(view.bbox, view.zoom);
 
     return clusters.flatMap<ClusterPoint>((c) => {
       const [lng, lat] = c.geometry.coordinates;
@@ -138,5 +160,5 @@ export function useCluster(
         coordinate: { latitude: lat!, longitude: lng! },
       }];
     });
-  }, [events, region, index, eventsById]);
+  }, [view, index, eventsById]);
 }
