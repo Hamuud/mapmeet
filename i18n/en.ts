@@ -747,6 +747,7 @@ export const en = {
   'card.unknownHost': 'Unknown',
 
   // ── Chat rooms ────────────────────────────────────────────────────
+  'room.openFailed': "This conversation didn't open",
   'room.notFound': 'Chat not found',
   'room.notFoundHint': 'This event may have ended or been deleted.',
   'room.backToChats': 'Back to chats',
@@ -779,6 +780,7 @@ export const en = {
   'room.couldNotVote': 'Could not vote',
   'room.couldNotRecord': 'Could not start recording',
   'room.couldNotSendVoice': 'Could not send voice message',
+  'room.couldNotSend': 'Not sent. Your text is back in the box, so you can try again.',
   'room.couldNotReact': 'Could not react',
   'room.couldNotDelete': 'Could not delete',
   'room.couldNotRemove': 'Could not remove',
@@ -846,6 +848,7 @@ export const en = {
   'invite.loading': 'Loading invite…',
   'invite.title': 'Invite friends',
   'invite.byLink': 'Invite with a link',
+  'invite.by': 'invited by @{username}',
   'invite.searchPlaceholder': 'Name or @username',
   'invite.add': 'Invite',
   'invite.addMore': 'Invite more',

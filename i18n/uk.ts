@@ -754,6 +754,7 @@ export const uk: Record<TranslationKey, Phrase> = {
   'card.unknownHost': 'Невідомо',
 
   // ── Chat rooms ────────────────────────────────────────────────────
+  'room.openFailed': 'Не вдалося відкрити розмову',
   'room.notFound': 'Чат не знайдено',
   'room.notFoundHint': 'Можливо, подія завершилася або її видалили.',
   'room.backToChats': 'Повернутися до чатів',
@@ -786,6 +787,7 @@ export const uk: Record<TranslationKey, Phrase> = {
   'room.couldNotVote': 'Не вдалося проголосувати',
   'room.couldNotRecord': 'Не вдалося почати запис',
   'room.couldNotSendVoice': 'Не вдалося надіслати голосове повідомлення',
+  'room.couldNotSend': 'Не надіслано. Текст знову в полі, спробуйте ще раз.',
   'room.couldNotReact': 'Не вдалося поставити реакцію',
   'room.couldNotDelete': 'Не вдалося видалити',
   'room.couldNotRemove': 'Не вдалося прибрати',
@@ -853,6 +855,7 @@ export const uk: Record<TranslationKey, Phrase> = {
   'directions.to': 'Маршрут до «{title}»',
   'invite.loading': 'Завантажуємо запрошення…',
   'invite.title': 'Запросити друзів',
+  'invite.by': 'запрошує @{username}',
   'invite.byLink': 'Запросити за посиланням',
   'invite.searchPlaceholder': 'Ім’я або @нік',
   'invite.add': 'Запросити',

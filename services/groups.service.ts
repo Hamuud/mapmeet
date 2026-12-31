@@ -36,6 +36,8 @@ export type GroupRoom = {
   avatar_url: string | null;
   memberCount: number;
   lastMessage: GroupMessageRow | null;
+  /** Who wrote it; null for the app's own announcements. */
+  lastSender: string | null;
   unreadCount: number;
 };
 
@@ -276,7 +278,9 @@ export const groupsService = {
       supabase.from('group_members').select('group_id').in('group_id', ids),
       supabase
         .from('group_messages')
-        .select('id, group_id, sender_id, type, text, read_by, deleted_for, created_at')
+        .select(
+          'id, group_id, sender_id, type, text, read_by, deleted_for, created_at, sender:sender_id (display_name)',
+        )
         .in('group_id', ids)
         .order('created_at', { ascending: false })
         .limit(400),
@@ -293,13 +297,19 @@ export const groupsService = {
       avatar_url: g.avatar_url ?? null,
       memberCount: counts.get(g.id) ?? 1,
       lastMessage: null,
+      lastSender: null,
       unreadCount: 0,
     }));
     const byId = new Map(rooms.map((r) => [r.id, r]));
-    for (const row of ((preview ?? []) as GroupMessageRow[])) {
+    for (const row of (preview ?? []) as unknown as Array<
+      GroupMessageRow & { sender: { display_name: string } | null }
+    >) {
       const room = byId.get(row.group_id);
       if (!room) continue;
-      if (!room.lastMessage) room.lastMessage = row;
+      if (!room.lastMessage) {
+        room.lastMessage = row;
+        room.lastSender = row.sender?.display_name ?? null;
+      }
       if (
         row.type !== 'system' &&
         row.sender_id !== viewerId &&

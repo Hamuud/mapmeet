@@ -118,9 +118,8 @@ export default function GroupInviteScreen() {
               {preview.group_name}
             </Text>
             <Text className="text-sm text-muted-light dark:text-muted-dark">
-              {preview.member_count}{' '}
-              {preview.member_count === 1 ? 'member' : 'members'} · invited by @
-              {preview.inviter_username}
+              {t('chat.members', { count: preview.member_count })} ·{' '}
+              {t('invite.by', { username: preview.inviter_username })}
             </Text>
           </View>
 

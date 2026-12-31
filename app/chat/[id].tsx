@@ -35,7 +35,7 @@ import { PollComposerSheet } from '@/features/chat/PollComposerSheet';
 import { PollResultsSheet } from '@/features/chat/PollResultsSheet';
 import { useVoiceRecorder } from '@/features/chat/useVoiceRecorder';
 import { useAuth } from '@/hooks/useAuth';
-import { isPending, useChat } from '@/hooks/useChat';
+import { useChat } from '@/hooks/useChat';
 import { inviteeNames, useInvitees } from '@/hooks/useInvitees';
 import { useLocation } from '@/hooks/useLocation';
 import { useVenue } from '@/hooks/useVenue';
@@ -48,6 +48,7 @@ import { isEventPast } from '@/utils/eventTime';
 import { formatEventDate, formatEventTime } from '@/utils/format';
 import { isJustMe } from '@/utils/going';
 import { goBack } from '@/utils/nav';
+import { isPending } from '@/utils/pendingMessage';
 import type { EventWithCreator, MessageWithSender, PollDetails } from '@/types';
 
 /** Quick-reaction palette — must match the whitelist in the
@@ -160,9 +161,9 @@ export default function ChatRoomScreen() {
   };
 
   const handleSend = async (text: string) => {
-    if (!eventId || !viewerId) return;
+    if (!eventId || !viewerId) return false;
     // Muted/banned → explain why instead of letting the insert fail.
-    if (!moderationGuard()) return;
+    if (!moderationGuard()) return false;
     const replyTo = replyingTo?.id ?? null;
     setReplyingTo(null);
     await sendText(
@@ -176,6 +177,7 @@ export default function ChatRoomScreen() {
       },
       replyTo,
     );
+    return true;
   };
 
   const handleStartVoice = async () => {
@@ -292,6 +294,7 @@ export default function ChatRoomScreen() {
             scrollEventThrottle={64}
             onViewableItemsChanged={extras.onViewableItemsChanged}
             viewabilityConfig={extras.viewabilityConfig}
+            onScrollToIndexFailed={extras.onScrollToIndexFailed}
             // Inverted, so the list's header renders at the BOTTOM — which
             // is exactly where a typing line belongs, just above the
             // newest message and below nothing.
@@ -440,8 +443,7 @@ export default function ChatRoomScreen() {
           // Reveal it if it is in the loaded window; otherwise the sheet
           // has at least shown the text, which is most of what someone
           // searching for it wanted.
-          const i = visible.findIndex((x) => x.id === m.id);
-          if (i >= 0) listRef.current?.scrollToIndex({ index: i, animated: true });
+          extras.reveal(visible.findIndex((x) => x.id === m.id));
         }}
       />
 

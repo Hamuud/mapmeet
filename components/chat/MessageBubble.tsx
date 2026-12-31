@@ -20,6 +20,7 @@ import { VerifiedBadge } from '@/components/ui/VerifiedBadge';
 import { useEventsStore } from '@/store/events.store';
 import { invitesService, type InvitePreview } from '@/services/invites.service';
 import { formatEventDate, formatEventTime } from '@/utils/format';
+import { isPending } from '@/utils/pendingMessage';
 import type { MessageWithSender, PollDetails } from '@/types';
 
 type Props = {
@@ -389,7 +390,10 @@ export function MessageBubble({
           </Text>
           {/* Own messages: show the exact READ time when we have it (DMs);
               otherwise fall back to ✓ (sent) / ✓✓ (read) ticks. */}
-          {isOwn ? (
+          {isPending(message) ? (
+            // Not a tick yet: a tick says it has gone.
+            <Icon name="time-outline" size={12} tone={onBrand ? 'white' : 'muted'} />
+          ) : isOwn ? (
             read && message.read_at ? (
               <Text className="text-[11px] font-medium text-white/90">
                 · {t('bubble.readAt', { time: timeLabel(message.read_at) })}

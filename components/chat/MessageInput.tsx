@@ -12,11 +12,15 @@ import { fixed } from '@/theme/palette';
 import { Icon, type IconName } from '@/components/ui/Icon';
 import { TextField } from '@/components/ui/TextField';
 import { BottomSheet } from '@/components/ui/BottomSheet';
+import { useToast } from '@/components/ui/Toast';
 import { CHAT_MEDIA_ATTACHMENTS } from '@/config/features';
 import type { MessageWithSender } from '@/types';
 
 type Props = {
-  onSend: (text: string) => Promise<void>;
+  /** Rejects when the message didn't go; resolves to false when it was
+   *  never tried and the person has already been told why. Either way the
+   *  text goes back in the box. */
+  onSend: (text: string) => Promise<boolean>;
   onAttach?: () => void;
   /** When provided, the [+] offers a poll. While media attachments are
    *  disabled it is the only entry, so [+] opens the composer directly
@@ -80,6 +84,7 @@ export function MessageInput({
   onCancelVoice,
 }: Props) {
   const t = useT();
+  const toast = useToast();
   const [draft, setDraft] = useState('');
   const [sending, setSending] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
@@ -100,10 +105,13 @@ export function MessageInput({
     if (!text || sending) return;
     setSending(true);
     setDraft('');
+    // Before anything typed since, not over it.
+    const giveBack = () => setDraft((now) => (now ? `${text}\n${now}` : text));
     try {
-      await onSend(text);
+      if (!(await onSend(text))) giveBack();
     } catch {
-      setDraft(text);
+      giveBack();
+      toast.show(t('room.couldNotSend'), 'error');
     } finally {
       setSending(false);
     }

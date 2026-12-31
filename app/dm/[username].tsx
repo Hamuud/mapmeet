@@ -20,6 +20,7 @@ import { TypingIndicator } from '@/components/chat/TypingIndicator';
 import { UnreadDivider } from '@/components/chat/UnreadDivider';
 import { MessageSearchSheet } from '@/features/chat/MessageSearchSheet';
 import { useRoomExtras } from '@/hooks/useRoomExtras';
+import { RoomFailed } from '@/components/chat/RoomFailed';
 import { RoomHeader, useRoomHeaderHeight } from '@/components/chat/RoomHeader';
 import { ScreenColumn } from '@/components/ui/ScreenColumn';
 import { Icon } from '@/components/ui/Icon';
@@ -42,6 +43,7 @@ import { useModerationStore } from '@/store/moderation.store';
 import { usePreferencesStore } from '@/store/preferences.store';
 import { formatLastSeen, isOnline } from '@/utils/lastSeen';
 import { goBack } from '@/utils/nav';
+import { isPending, pendingMessage } from '@/utils/pendingMessage';
 import type { MessageWithSender, PollDetails, Profile } from '@/types';
 
 const REACTIONS = ['❤️', '👍', '😂', '😮', '😢', '🔥'] as const;
@@ -68,6 +70,9 @@ export default function DmRoomScreen() {
   const [dmId, setDmId] = useState<string | null>(null);
   const [messages, setMessages] = useState<MessageWithSender[]>([]);
   const [loaded, setLoaded] = useState(false);
+  // Why the room didn't open, and a counter to try again with.
+  const [failed, setFailed] = useState<string | null>(null);
+  const [attempt, setAttempt] = useState(0);
   const [friendship, setFriendship] = useState<FriendshipState>('none');
   const [replyingTo, setReplyingTo] = useState<MessageWithSender | null>(null);
   const [actionTarget, setActionTarget] = useState<MessageWithSender | null>(null);
@@ -101,6 +106,7 @@ export default function DmRoomScreen() {
   useEffect(() => {
     if (!handle || !viewerId) return;
     let cancelled = false;
+    setFailed(null);
     (async () => {
       try {
         const profile = await profilesService.getByHandle(handle);
@@ -120,13 +126,13 @@ export default function DmRoomScreen() {
         void loadBlockState(profile.id);
         await refetch(id);
       } catch (e) {
-        if (!cancelled) toast.show(e instanceof Error ? e.message : t('dm.couldNotOpen'), 'error');
+        if (!cancelled) setFailed(e instanceof Error ? e.message : t('dm.couldNotOpen'));
       }
     })();
     return () => {
       cancelled = true;
     };
-  }, [handle, viewerId, toast, refetch, loadBlockState]);
+  }, [handle, viewerId, attempt, refetch, loadBlockState]);
 
   // Realtime — refetch messages + block state on any change (so the
   // "you were blocked" notice and the composer lock land live).
@@ -231,14 +237,31 @@ export default function DmRoomScreen() {
 
   const handleSend = useCallback(
     async (text: string) => {
-      if (!other || !dmId) return;
-      if (!moderationGuard()) return;
+      if (!other || !dmId || !viewerId) return false;
+      if (!moderationGuard()) return false;
       const replyTo = replyingTo?.id ?? null;
+      const me = {
+        id: viewerId,
+        username: profile?.username ?? '',
+        display_name: profile?.display_name ?? '',
+        avatar_url: profile?.avatar_url ?? null,
+        role: profile?.role ?? 'user',
+      };
+      const draft = pendingMessage(dmId, text, me, replyTo);
       setReplyingTo(null);
-      await dmsService.sendText(other.id, text, replyTo);
-      await refetch(dmId);
+      setMessages((prev) => [...prev, draft]);
+      try {
+        await dmsService.sendText(other.id, text, replyTo);
+      } catch (e) {
+        setMessages((prev) => prev.filter((m) => m.id !== draft.id));
+        throw e;
+      }
+      // It is sent by now. A refresh that fails must not hand the text back
+      // as if it wasn't, or it gets sent twice.
+      await refetch(dmId).catch(() => {});
+      return true;
     },
-    [other, dmId, replyingTo, refetch, moderationGuard],
+    [other, dmId, viewerId, profile, replyingTo, refetch, moderationGuard],
   );
 
   const handleStartVoice = useCallback(async () => {
@@ -328,6 +351,12 @@ export default function DmRoomScreen() {
     listRef,
   });
 
+  if (failed && messages.length === 0) {
+    return (
+      <RoomFailed reason={failed} onRetry={() => setAttempt((n) => n + 1)} />
+    );
+  }
+
   if (!other) {
     return (
       <SafeAreaView className="flex-1 bg-surface-light dark:bg-surface-dark">
@@ -354,6 +383,7 @@ export default function DmRoomScreen() {
             scrollEventThrottle={64}
             onViewableItemsChanged={extras.onViewableItemsChanged}
             viewabilityConfig={extras.viewabilityConfig}
+            onScrollToIndexFailed={extras.onScrollToIndexFailed}
             ListHeaderComponent={<TypingIndicator names={extras.typerNames} />}
             // Inverted: the bottom padding is what clears the header.
             contentContainerStyle={{ paddingTop: 8, paddingBottom: headerHeight + 8 }}
@@ -370,9 +400,9 @@ export default function DmRoomScreen() {
                     viewerId={viewerId}
                     favoriteReaction={favoriteReaction}
                     pollDetails={pollDetails.get(item.id) ?? null}
-                    onLongPress={(m) => setActionTarget(m)}
-                    onContextMenu={(m) => setActionTarget(m)}
-                    onReply={(m) => setReplyingTo(m)}
+                    onLongPress={(m) => !isPending(m) && setActionTarget(m)}
+                    onContextMenu={(m) => !isPending(m) && setActionTarget(m)}
+                    onReply={(m) => !isPending(m) && setReplyingTo(m)}
                     onToggleReaction={handleToggleReaction}
                     onVotePoll={handleVotePoll}
                     onViewResults={(m) => setResultsTarget(m)}
@@ -615,8 +645,7 @@ export default function DmRoomScreen() {
         search={(q) => (dmId ? dmsService.searchMessages(dmId, q) : Promise.resolve([]))}
         onPick={(m) => {
           setSearchOpen(false);
-          const i = visible.findIndex((x) => x.id === m.id);
-          if (i >= 0) listRef.current?.scrollToIndex({ index: i, animated: true });
+          extras.reveal(visible.findIndex((x) => x.id === m.id));
         }}
       />
     </SafeAreaView>

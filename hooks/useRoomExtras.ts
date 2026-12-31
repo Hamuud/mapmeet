@@ -178,7 +178,30 @@ export function useRoomExtras({
     setMissed(0);
   }, [listRef]);
 
+  /** Bring a message into view. `index` counts from the newest. */
+  const reveal = useCallback(
+    (index: number) => {
+      if (index < 0) return;
+      listRef.current?.scrollToIndex({ index, animated: true, viewPosition: 0.5 });
+    },
+    [listRef],
+  );
+  /** The list hasn't measured that far back yet: go to about the right
+   *  place so it does, then try again. Without this the list throws. */
+  const onScrollToIndexFailed = useCallback(
+    (info: { index: number; averageItemLength: number }) => {
+      listRef.current?.scrollToOffset({
+        offset: info.averageItemLength * info.index,
+        animated: false,
+      });
+      setTimeout(() => reveal(info.index), 120);
+    },
+    [listRef, reveal],
+  );
+
   return {
+    reveal,
+    onScrollToIndexFailed,
     muted,
     muteReady,
     toggleMute,

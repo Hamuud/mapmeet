@@ -19,6 +19,7 @@ import { TypingIndicator } from '@/components/chat/TypingIndicator';
 import { UnreadDivider } from '@/components/chat/UnreadDivider';
 import { MessageSearchSheet } from '@/features/chat/MessageSearchSheet';
 import { useRoomExtras } from '@/hooks/useRoomExtras';
+import { RoomFailed } from '@/components/chat/RoomFailed';
 import { RoomHeader, useRoomHeaderHeight } from '@/components/chat/RoomHeader';
 import { ScreenColumn } from '@/components/ui/ScreenColumn';
 import { Icon } from '@/components/ui/Icon';
@@ -42,6 +43,7 @@ import { pollsService } from '@/services/polls.service';
 import { useModerationStore } from '@/store/moderation.store';
 import { usePreferencesStore } from '@/store/preferences.store';
 import { goBack } from '@/utils/nav';
+import { isPending, pendingMessage } from '@/utils/pendingMessage';
 import type { MessageWithSender, PollDetails } from '@/types';
 
 /** Quick-reaction palette — matches the toggle_group_reaction whitelist. */
@@ -74,6 +76,7 @@ export default function GroupRoomScreen() {
     } | null
   >(null);
   const [messages, setMessages] = useState<MessageWithSender[]>([]);
+  const [failed, setFailed] = useState<string | null>(null);
   const [members, setMembers] = useState<GroupMember[]>([]);
   const [replyingTo, setReplyingTo] = useState<MessageWithSender | null>(null);
   const [actionTarget, setActionTarget] = useState<MessageWithSender | null>(null);
@@ -98,6 +101,7 @@ export default function GroupRoomScreen() {
 
   const load = useCallback(async () => {
     if (!groupId) return;
+    setFailed(null);
     try {
       const [g, msgs, mem] = await Promise.all([
         groupsService.getById(groupId),
@@ -109,9 +113,9 @@ export default function GroupRoomScreen() {
       setMembers(mem);
       void groupsService.markRead(groupId).catch(() => {});
     } catch (e) {
-      toast.show(e instanceof Error ? e.message : t('group.couldNotOpen'), 'error');
+      setFailed(e instanceof Error ? e.message : t('group.couldNotOpen'));
     }
-  }, [groupId, toast]);
+  }, [groupId]);
 
   useEffect(() => {
     void load();
@@ -188,14 +192,31 @@ export default function GroupRoomScreen() {
 
   const handleSend = useCallback(
     async (text: string) => {
-      if (!groupId) return;
-      if (!moderationGuard()) return;
+      if (!groupId || !viewerId) return false;
+      if (!moderationGuard()) return false;
       const replyTo = replyingTo?.id ?? null;
+      const me = {
+        id: viewerId,
+        username: profile?.username ?? '',
+        display_name: profile?.display_name ?? '',
+        avatar_url: profile?.avatar_url ?? null,
+        role: profile?.role ?? 'user',
+      };
+      const draft = pendingMessage(groupId, text, me, replyTo);
       setReplyingTo(null);
-      await groupsService.send(groupId, text, replyTo);
-      await refetch();
+      setMessages((prev) => [...prev, draft]);
+      try {
+        await groupsService.send(groupId, text, replyTo);
+      } catch (e) {
+        setMessages((prev) => prev.filter((m) => m.id !== draft.id));
+        throw e;
+      }
+      // It is sent by now. A refresh that fails must not hand the text back
+      // as if it wasn't, or it gets sent twice.
+      await refetch().catch(() => {});
+      return true;
     },
-    [groupId, replyingTo, refetch, moderationGuard],
+    [groupId, viewerId, profile, replyingTo, refetch, moderationGuard],
   );
 
   const handleStartVoice = useCallback(async () => {
@@ -293,6 +314,10 @@ export default function GroupRoomScreen() {
     listRef,
   });
 
+  if (failed && !group) {
+    return <RoomFailed reason={failed} onRetry={() => void load()} />;
+  }
+
   if (!group) {
     return (
       <SafeAreaView className="flex-1 bg-surface-light dark:bg-surface-dark">
@@ -319,6 +344,7 @@ export default function GroupRoomScreen() {
             scrollEventThrottle={64}
             onViewableItemsChanged={extras.onViewableItemsChanged}
             viewabilityConfig={extras.viewabilityConfig}
+            onScrollToIndexFailed={extras.onScrollToIndexFailed}
             ListHeaderComponent={<TypingIndicator names={extras.typerNames} />}
             // Inverted: the bottom padding is what clears the header.
             contentContainerStyle={{ paddingTop: 8, paddingBottom: headerHeight + 8 }}
@@ -335,9 +361,9 @@ export default function GroupRoomScreen() {
                     viewerId={viewerId}
                     favoriteReaction={favoriteReaction}
                     pollDetails={pollDetails.get(item.id) ?? null}
-                    onLongPress={(m) => setActionTarget(m)}
-                    onContextMenu={(m) => setActionTarget(m)}
-                    onReply={(m) => setReplyingTo(m)}
+                    onLongPress={(m) => !isPending(m) && setActionTarget(m)}
+                    onContextMenu={(m) => !isPending(m) && setActionTarget(m)}
+                    onReply={(m) => !isPending(m) && setReplyingTo(m)}
                     onPressAvatar={(sender) =>
                       router.navigate({ pathname: '/user/[username]', params: { username: sender.username } })
                     }
@@ -370,6 +396,7 @@ export default function GroupRoomScreen() {
 
           <View style={{ paddingBottom: insets.bottom }}>
             <MessageInput
+              onTyping={extras.notifyTyping}
               onSend={handleSend}
               onAttach={() => toast.show(t('room.attachSoon'), 'info')}
               onCreatePoll={() => setPollOpen(true)}
@@ -464,7 +491,7 @@ export default function GroupRoomScreen() {
                 {group.name}
               </Text>
               <Text className="text-[13px] font-semibold text-muted-light dark:text-muted-dark">
-                {members.length} {members.length === 1 ? 'member' : 'members'}
+                {t('chat.members', { count: members.length })}
               </Text>
             </View>
             {/* Creator only. The RPC refuses anyone else regardless, so
@@ -625,8 +652,7 @@ export default function GroupRoomScreen() {
         search={(q) => (groupId ? groupsService.searchMessages(groupId, q) : Promise.resolve([]))}
         onPick={(m) => {
           setSearchOpen(false);
-          const i = visible.findIndex((x) => x.id === m.id);
-          if (i >= 0) listRef.current?.scrollToIndex({ index: i, animated: true });
+          extras.reveal(visible.findIndex((x) => x.id === m.id));
         }}
       />
     </SafeAreaView>

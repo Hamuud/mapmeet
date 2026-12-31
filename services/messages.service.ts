@@ -20,6 +20,8 @@ const SELECT_MESSAGE = `
 export type ChatPreview = {
   eventId: string;
   lastMessage: Message | null;
+  /** Who wrote it; null for the app's own announcements. */
+  lastSender: string | null;
   unreadCount: number;
 };
 
@@ -289,19 +291,27 @@ export const messagesService = {
     if (eventIds.length === 0) return out;
     const { data, error } = await supabase
       .from('messages')
-      .select('id, event_id, sender_id, type, text, media_url, read_by, hidden, created_at')
+      .select(
+        'id, event_id, sender_id, type, text, media_url, read_by, hidden, created_at, sender:sender_id (display_name)',
+      )
       // (reactions / reply_to intentionally omitted — previews don't render them)
       .in('event_id', eventIds)
       .order('created_at', { ascending: false })
       .limit(scanLimit);
     if (error) throw error;
-    for (const row of (data ?? []) as unknown as Message[]) {
+    for (const row of (data ?? []) as unknown as Array<
+      Message & { sender: { display_name: string } | null }
+    >) {
       const existing = out.get(row.event_id) ?? {
         eventId: row.event_id,
         lastMessage: null,
+        lastSender: null,
         unreadCount: 0,
       };
-      if (!existing.lastMessage && !row.hidden) existing.lastMessage = row;
+      if (!existing.lastMessage && !row.hidden) {
+        existing.lastMessage = row;
+        existing.lastSender = row.sender?.display_name ?? null;
+      }
       if (
         !row.hidden &&
         row.type !== 'system' &&
