@@ -7,6 +7,7 @@ import { useT } from '@/i18n';
 import { EventCard } from '@/components/events/EventCard';
 import { PastEventSheet } from '@/features/events/PastEventSheet';
 import { ReportSheet } from '@/features/moderation/ReportSheet';
+import { Username } from '@/components/profile/Username';
 import { ReviewCard } from '@/components/user/ReviewCard';
 import { ScreenColumn } from '@/components/ui/ScreenColumn';
 import { ScreenHeader } from '@/components/ui/ScreenHeader';
@@ -18,6 +19,7 @@ import { Avatar } from '@/components/ui/Avatar';
 import { ConfirmationDialog } from '@/components/ui/ConfirmationDialog';
 import { PrimaryButton } from '@/components/ui/PrimaryButton';
 import { useAuth } from '@/hooks/useAuth';
+import { useCopyUsername } from '@/hooks/useCopyUsername';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { useToast } from '@/components/ui/Toast';
 import { dmsService } from '@/services/dms.service';
@@ -60,6 +62,7 @@ export default function UserProfileScreen() {
   const { username: handleParam } = useLocalSearchParams<{ username: string }>();
   const handle = (handleParam ?? '').trim();
   const toast = useToast();
+  const copyUsername = useCopyUsername();
   const { session } = useAuth();
   const events = useEventsStore((s) => s.events);
   const focusEvent = useEventsStore((s) => s.focusEvent);
@@ -332,7 +335,11 @@ export default function UserProfileScreen() {
   return (
     <SafeAreaView className="flex-1 bg-surface-light dark:bg-surface-dark" edges={['top']}>
       <ScreenColumn>
-        <ScreenHeader onBack={() => goBack('/(tabs)/map')} title={`@${profile.username}`} />
+        <ScreenHeader
+          onBack={() => goBack('/(tabs)/map')}
+          title={`@${profile.username}`}
+          onTitlePress={() => copyUsername(profile.username)}
+        />
 
         <FlatList
           data={list}
@@ -358,12 +365,7 @@ export default function UserProfileScreen() {
                     </Text>
                     <VerifiedBadge role={profile.role} size={18} />
                   </View>
-                  <Text
-                    className="text-[15px] text-muted-light dark:text-muted-dark"
-                    numberOfLines={1}
-                  >
-                    @{profile.username}
-                  </Text>
+                  <Username username={profile.username} />
                 </View>
               </View>
 

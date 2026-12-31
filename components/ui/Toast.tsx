@@ -1,3 +1,4 @@
+import { useSegments } from 'expo-router';
 import { createContext, useCallback, useContext, useMemo, useRef, useState } from 'react';
 import { Text, View } from 'react-native';
 import Animated, {
@@ -8,15 +9,24 @@ import Animated, {
 } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { useTabBarInset } from './FloatingTabBar';
 import { GlassSurface } from './GlassSurface';
 import { Icon } from './Icon';
 
 type Variant = 'info' | 'success' | 'error';
 
-type Toast = { id: number; message: string; variant: Variant };
+/** Bottom is for a small confirmation of what was just tapped. */
+type Placement = 'top' | 'bottom';
+
+type Toast = {
+  id: number;
+  message: string;
+  variant: Variant;
+  placement: Placement;
+};
 
 type Ctx = {
-  show: (message: string, variant?: Variant) => void;
+  show: (message: string, variant?: Variant, placement?: Placement) => void;
 };
 
 const ToastContext = createContext<Ctx | null>(null);
@@ -29,30 +39,35 @@ const ICON: Record<Variant, React.ComponentProps<typeof Icon>> = {
 
 export function ToastProvider({ children }: { children: React.ReactNode }) {
   const insets = useSafeAreaInsets();
+  const tabBar = useTabBarInset();
+  const onTab = useSegments()[0] === '(tabs)';
   const [toast, setToast] = useState<Toast | null>(null);
   const opacity = useSharedValue(0);
   const translateY = useSharedValue(-20);
   const nextId = useRef(0);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-  const dismiss = useCallback(() => {
-    opacity.value = withTiming(0, { duration: 180 });
-    translateY.value = withTiming(-20, { duration: 180 }, (finished) => {
-      if (finished) {
-        // Reanimated worklet -> JS
-      }
-    });
-    setTimeout(() => setToast(null), 200);
-  }, [opacity, translateY]);
+  const dismiss = useCallback(
+    (id: number, away: number) => {
+      opacity.value = withTiming(0, { duration: 180 });
+      translateY.value = withTiming(away, { duration: 180 });
+      // Only this one: another may have been shown while it faded.
+      setTimeout(() => setToast((cur) => (cur?.id === id ? null : cur)), 200);
+    },
+    [opacity, translateY],
+  );
 
   const show = useCallback(
-    (message: string, variant: Variant = 'info') => {
+    (message: string, variant: Variant = 'info', placement: Placement = 'top') => {
       if (timer.current) clearTimeout(timer.current);
       const id = ++nextId.current;
-      setToast({ id, message, variant });
+      // Slides in from, and back out to, the edge it's near.
+      const away = placement === 'top' ? -20 : 20;
+      setToast({ id, message, variant, placement });
+      if (opacity.value === 0) translateY.value = away;
       opacity.value = withTiming(1, { duration: 220, easing: Easing.out(Easing.cubic) });
       translateY.value = withTiming(0, { duration: 220, easing: Easing.out(Easing.cubic) });
-      timer.current = setTimeout(() => dismiss(), 2600);
+      timer.current = setTimeout(() => dismiss(id, away), 2600);
     },
     [dismiss, opacity, translateY],
   );
@@ -71,7 +86,12 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
         <View
           pointerEvents="none"
           className="absolute inset-x-0 items-center px-4"
-          style={{ zIndex: 9999, top: insets.top + 60 }}
+          style={[
+            { zIndex: 9999 },
+            toast.placement === 'top'
+              ? { top: insets.top + 60 }
+              : { bottom: onTab ? tabBar : insets.bottom + 16 },
+          ]}
         >
           <Animated.View style={style} accessibilityLiveRegion="polite">
             <GlassSurface

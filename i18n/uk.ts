@@ -548,6 +548,8 @@ export const uk: Record<TranslationKey, Phrase> = {
   'profile.noProfileHint': 'Ваш профіль з’явиться тут після входу.',
   'profile.settings': 'Налаштування',
   'profile.editProfile': 'Редагувати профіль',
+  'profile.copyUsername': 'Копіює нікнейм',
+  'profile.usernameCopied': 'Нікнейм скопійовано',
   'profile.friends': 'Друзі',
   'profile.statRating': '★ Рейтинг',
   'profile.statEvents': 'Події',

@@ -20,6 +20,7 @@ import { Icon } from '@/components/ui/Icon';
 import { Avatar } from '@/components/ui/Avatar';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { PrimaryButton } from '@/components/ui/PrimaryButton';
+import { Username } from '@/components/profile/Username';
 import { ReviewCard } from '@/components/user/ReviewCard';
 import { VerifiedBadge } from '@/components/ui/VerifiedBadge';
 import { PastEventSheet } from '@/features/events/PastEventSheet';
@@ -300,12 +301,7 @@ export default function YouScreen() {
                     </Text>
                     <VerifiedBadge role={profile.role} size={18} />
                   </View>
-                  <Text
-                    className="text-[15px] text-muted-light dark:text-muted-dark"
-                    numberOfLines={1}
-                  >
-                    @{profile.username}
-                  </Text>
+                  <Username username={profile.username} />
                 </View>
               </View>
 

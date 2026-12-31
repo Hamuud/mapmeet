@@ -547,6 +547,8 @@ export const en = {
   'profile.noProfileHint': 'Your profile will appear here once you sign in.',
   'profile.settings': 'Settings',
   'profile.editProfile': 'Edit profile',
+  'profile.copyUsername': 'Copies the username',
+  'profile.usernameCopied': 'Username copied',
   'profile.friends': 'Friends',
   'profile.statRating': '★ Rating',
   'profile.statEvents': 'Events',
