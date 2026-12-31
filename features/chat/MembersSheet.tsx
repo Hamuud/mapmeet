@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react';
 import { Pressable, ScrollView, Text, View } from 'react-native';
 
 import { useT } from '@/i18n';
+import { NotificationsRow } from '@/components/chat/NotificationsRow';
 import { RoleTag } from '@/components/chat/RoleTag';
 import { Icon } from '@/components/ui/Icon';
 import { IconButton } from '@/components/ui/IconButton';
@@ -29,6 +30,8 @@ type Props = {
   viewerId: string | null;
   /** Friends the viewer invited who can't read the chat yet. */
   waiting?: ProfileRef[];
+  muted: boolean;
+  onToggleMute: () => Promise<boolean>;
   onInvite?: () => void;
   onClose: () => void;
 };
@@ -42,6 +45,8 @@ export function MembersSheet({
   open,
   viewerId,
   waiting = [],
+  muted,
+  onToggleMute,
   onInvite,
   onClose,
 }: Props) {
@@ -121,6 +126,7 @@ export function MembersSheet({
                         numberOfLines={1}
                       >
                         {m.display_name}
+                        {m.id === viewerId ? ` (${t('common.you').toLowerCase()})` : ''}
                       </Text>
                       {memberIsHost ? (
                         <RoleTag label={t('sheet.host')} />
@@ -134,7 +140,8 @@ export function MembersSheet({
                 {isHost && !memberIsHost ? (
                   <PrimaryButton
                     label={t('common.remove')}
-                    variant="destructive-outline"
+                    // Quiet: it asks again before doing anything.
+                    variant="ghost"
                     size="sm"
                     accessibilityLabel={t('group.removeMember', { name: m.display_name })}
                     onPress={() => setPendingRemove(m)}
@@ -152,6 +159,9 @@ export function MembersSheet({
             <WaitingList people={waiting} onPress={(p) => openProfile(p.username)} />
           </View>
         ) : null}
+        <View className="pt-3">
+          <NotificationsRow muted={muted} onToggle={onToggleMute} />
+        </View>
         {onInvite ? (
           <View className="pt-3">
             <PrimaryButton

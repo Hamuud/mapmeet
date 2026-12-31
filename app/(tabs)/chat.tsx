@@ -1,6 +1,6 @@
-import { router } from 'expo-router';
+import { router, useFocusEffect, useNavigation } from 'expo-router';
 import { useCallback, useEffect, useMemo, useState, type ReactElement } from 'react';
-import { FlatList, Pressable, ScrollView, Text, View } from 'react-native';
+import { FlatList, Keyboard, Pressable, ScrollView, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { ConversationRow } from '@/components/chat/ConversationRow';
@@ -28,12 +28,13 @@ import type { ProfileRef } from '@/types';
 import { isEventPast } from '@/utils/eventTime';
 import { formatEventDate, formatEventTime } from '@/utils/format';
 
-type Filter = 'all' | 'events' | 'people' | 'groups' | 'past';
+type Kind = 'events' | 'people' | 'groups' | 'past';
+type Filter = Kind | 'all' | 'unread';
 
 /** One conversation, whichever of the three kinds it is. */
 type Item = {
   key: string;
-  kind: Exclude<Filter, 'all'>;
+  kind: Kind;
   /** Last activity, for sorting. */
   ts: string;
   unread: number;
@@ -66,7 +67,7 @@ function ChatListBody() {
   const isGuest = !session;
   const viewerId = session?.user.id ?? null;
   const events = useEventsStore((s) => s.events);
-  const [filter, setFilter] = useState<Filter>('all');
+  const [chosen, setFilter] = useState<Filter>('all');
   const [newChatOpen, setNewChatOpen] = useState(false);
   const [newGroupOpen, setNewGroupOpen] = useState(false);
   const tabBarInset = useTabBarInset();
@@ -78,6 +79,27 @@ function ChatListBody() {
   const q = query.trim().replace(/^@/, '').toLowerCase();
   const searching = q.length > 0;
   const friends = useFriends(viewerId, searching);
+
+  // Coming back to half a list reads as conversations having vanished. A
+  // search is over once you have left; a filter lasts while you go in and
+  // out of its conversations, but not after visiting another tab.
+  const navigation = useNavigation();
+  useFocusEffect(
+    useCallback(
+      () => () => {
+        // Or the field takes the keyboard back on return.
+        Keyboard.dismiss();
+        const state = navigation.getState();
+        const otherTab = state?.routes[state.index]?.name !== 'chat';
+        // After the transition, so the list isn't seen changing.
+        setTimeout(() => {
+          setQuery('');
+          if (otherTab) setFilter('all');
+        }, 400);
+      },
+      [navigation],
+    ),
+  );
 
   // Which rooms are silenced, so the list can say so. Muting happens in
   // the room; this is only for the marker.
@@ -232,8 +254,9 @@ function ChatListBody() {
     return out.sort((a, b) => b.ts.localeCompare(a.ts));
   }, [events, previews, dms, groups, viewerId, now, mutedKeys, t]);
 
-  const unread = (kind: Item['kind']) =>
-    items.reduce((n, i) => (i.kind === kind ? n + i.unread : n), 0);
+  const unreadTotal = items.reduce((n, i) => n + i.unread, 0);
+  // Reading the last of them takes the filter away with it.
+  const filter = chosen === 'unread' && unreadTotal === 0 ? 'all' : chosen;
 
   const data = useMemo<ListItem[]>(() => {
     const chat = (i: Item): ListItem => ({ type: 'chat', key: i.key, row: i.row });
@@ -242,7 +265,11 @@ function ChatListBody() {
         .filter((i) =>
           // Past events stay out of the way until asked for, unless
           // somebody wrote in one since.
-          filter === 'all' ? i.kind !== 'past' || i.unread > 0 : i.kind === filter,
+          filter === 'all'
+            ? i.kind !== 'past' || i.unread > 0
+            : filter === 'unread'
+              ? i.unread > 0
+              : i.kind === filter,
         )
         .map(chat);
     }
@@ -267,8 +294,12 @@ function ChatListBody() {
   // first time a guest opens it.
   if (isGuest) return <GuestGate reason="chat" />;
 
-  const filters: Array<{ value: Filter; label: string }> = [
+  const filters: Array<{ value: Filter; label: string; badge?: number }> = [
     { value: 'all', label: t('chat.filterAll') },
+    // The same number as on the Chats tab, and what it is about.
+    ...(unreadTotal > 0
+      ? [{ value: 'unread' as const, label: t('chat.filterUnread'), badge: unreadTotal }]
+      : []),
     { value: 'events', label: t('chat.tabActive') },
     { value: 'people', label: t('chat.tabDirect') },
     { value: 'groups', label: t('chat.filterGroups') },
@@ -315,7 +346,7 @@ function ChatListBody() {
                   key={f.value}
                   label={f.label}
                   selected={filter === f.value}
-                  badge={f.value === 'all' ? 0 : unread(f.value)}
+                  badge={f.badge}
                   onPress={() => setFilter(f.value)}
                 />
               ))}
@@ -345,6 +376,11 @@ function ChatListBody() {
             ) : (
               <FriendResult friend={item.friend} />
             )
+          }
+          ListHeaderComponent={
+            filter === 'groups' && !searching && data.length > 0 ? (
+              <NewGroupRow onPress={() => setNewGroupOpen(true)} />
+            ) : null
           }
           ListEmptyComponent={
             searching ? (
@@ -416,6 +452,26 @@ function FriendResult({ friend }: { friend: ProfileRef }) {
         </Text>
       </View>
       <Icon name="chatbubble-outline" size={18} tone="brand" />
+    </Pressable>
+  );
+}
+
+/** Top of the Groups filter: where people look for a way to make one. */
+function NewGroupRow({ onPress }: { onPress: () => void }) {
+  const t = useT();
+  return (
+    <Pressable
+      onPress={onPress}
+      accessibilityRole="button"
+      className="flex-row items-center gap-3 rounded-2xl bg-panel-light p-3 active:opacity-80 dark:bg-panel-dark"
+    >
+      <View className="h-12 w-12 items-center justify-center rounded-xl bg-brand-500/10 dark:bg-brand-300/20">
+        <Icon name="add" size={24} tone="brand" />
+      </View>
+      <Text className="flex-1 text-[17px] font-semibold text-text-light dark:text-text-dark">
+        {t('newGroup.title')}
+      </Text>
+      <Icon name="chevron-forward" size={16} tone="muted" />
     </Pressable>
   );
 }

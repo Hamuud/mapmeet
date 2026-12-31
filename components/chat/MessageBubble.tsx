@@ -11,6 +11,7 @@ import {
   View,
 } from 'react-native';
 
+import { useSystemText } from '@/hooks/useSystemText';
 import { currentBcp47, useT, type TFunction } from '@/i18n';
 import { AudioBubble } from '@/components/chat/AudioBubble';
 import { PrimaryButton } from '@/components/ui/PrimaryButton';
@@ -176,6 +177,7 @@ export function MessageBubble({
   onContextMenu,
 }: Props) {
   const t = useT();
+  const systemText = useSystemText();
   const [hovered, setHovered] = useState(false);
   const rowRef = useRef<View | null>(null);
 
@@ -234,7 +236,7 @@ export function MessageBubble({
         <View className="my-1.5 items-center px-6">
           <View className="rounded-full bg-elevated-light px-3 py-1 dark:bg-elevated-dark">
             <Text className="text-center text-[12px] font-medium text-ink2-light dark:text-ink2-dark">
-              {text}
+              {systemText(text, message.sender_id)}
             </Text>
           </View>
         </View>

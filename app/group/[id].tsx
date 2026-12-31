@@ -19,8 +19,10 @@ import { TypingIndicator } from '@/components/chat/TypingIndicator';
 import { UnreadDivider } from '@/components/chat/UnreadDivider';
 import { MessageSearchSheet } from '@/features/chat/MessageSearchSheet';
 import { useRoomExtras } from '@/hooks/useRoomExtras';
+import { NotificationsRow } from '@/components/chat/NotificationsRow';
 import { RoleTag } from '@/components/chat/RoleTag';
 import { RoomFailed } from '@/components/chat/RoomFailed';
+import { RoomLoading } from '@/components/chat/RoomLoading';
 import { RoomHeader, useRoomHeaderHeight } from '@/components/chat/RoomHeader';
 import { ScreenColumn } from '@/components/ui/ScreenColumn';
 import { Icon } from '@/components/ui/Icon';
@@ -325,7 +327,7 @@ export default function GroupRoomScreen() {
   if (!group) {
     return (
       <SafeAreaView className="flex-1 bg-surface-light dark:bg-surface-dark">
-        <EmptyState emoji="💬" title={t('room.loadingGroup')} />
+        <RoomLoading />
       </SafeAreaView>
     );
   }
@@ -424,6 +426,7 @@ export default function GroupRoomScreen() {
           }
           title={group.name}
           subtitle={t('chat.members', { count: members.length })}
+          muted={extras.muted}
           onPressTitle={() => setDetailsOpen(true)}
           titleLabel={t('group.details')}
           onHeight={setHeaderHeight}
@@ -432,19 +435,6 @@ export default function GroupRoomScreen() {
               icon: 'search',
               label: t('room.search'),
               onPress: () => setSearchOpen(true),
-            },
-            {
-              icon: extras.muted ? 'notifications-off' : 'notifications-outline',
-              label: t(extras.muted ? 'chat.unmute' : 'chat.mute'),
-              active: extras.muted,
-              onPress: () => {
-                void extras
-                  .toggleMute()
-                  .then((next) =>
-                    toast.show(t(next ? 'chat.mutedToast' : 'chat.unmutedToast'), 'success'),
-                  )
-                  .catch(() => toast.show(t('chat.muteFailed'), 'error'));
-              },
             },
             {
               icon: 'people-outline',
@@ -531,6 +521,7 @@ export default function GroupRoomScreen() {
                       setDetailsOpen(false);
                       router.navigate({ pathname: '/user/[username]', params: { username: m.username } });
                     }}
+                    accessibilityRole="button"
                     className="flex-1 flex-row items-center gap-3 active:opacity-70"
                   >
                     <Avatar name={m.display_name} uri={m.avatar_url} size="sm" />
@@ -555,7 +546,9 @@ export default function GroupRoomScreen() {
                   {isCreator && !memberIsCreator ? (
                     <PrimaryButton
                       label={t('common.remove')}
-                      variant="destructive-outline"
+                      // Quiet, like Leave below: both ask again first, and
+                      // people open this only to see who is here.
+                      variant="ghost"
                       size="sm"
                       accessibilityLabel={t('group.removeMember', { name: m.display_name })}
                       onPress={() => setPendingRemove(m)}
@@ -585,9 +578,11 @@ export default function GroupRoomScreen() {
             }}
             fullWidth
           />
+          <NotificationsRow muted={extras.muted} onToggle={extras.toggleMute} />
           <PrimaryButton
             label={t('group.leave')}
-            variant="destructive-outline"
+            variant="ghost"
+            leftIcon={<Icon name="exit-outline" size={16} tone="muted" />}
             onPress={() => {
               setDetailsOpen(false);
               setConfirmLeave(true);

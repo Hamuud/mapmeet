@@ -128,24 +128,29 @@ export function NewGroupSheet({ open, viewerId, onClose, onCreated }: Props) {
               {nameMissing ? <Missing text={t('newGroup.needName')} /> : null}
             </View>
 
-            <View className="flex-row gap-1.5">
-              {EMOJI_CHOICES.map((e) => (
-                <Pressable
-                  key={e}
-                  onPress={() => setEmoji(e)}
-                  accessibilityRole="button"
-                  accessibilityState={{ selected: e === emoji }}
-                  accessibilityLabel={e}
-                  className={[
-                    'h-11 flex-1 items-center justify-center rounded-xl border',
-                    e === emoji
-                      ? 'border-brand-500 bg-brand-500/10 dark:border-brand-300 dark:bg-brand-300/20'
-                      : 'border-transparent bg-elevated-light dark:bg-elevated-dark',
-                  ].join(' ')}
-                >
-                  <Text style={{ fontSize: 20 }}>{e}</Text>
-                </Pressable>
-              ))}
+            <View className="gap-1.5">
+              <Text className="text-[13px] font-semibold text-ink2-light dark:text-ink2-dark">
+                {t('newGroup.picture')}
+              </Text>
+              <View className="flex-row gap-1.5">
+                {EMOJI_CHOICES.map((e) => (
+                  <Pressable
+                    key={e}
+                    onPress={() => setEmoji(e)}
+                    accessibilityRole="button"
+                    accessibilityState={{ selected: e === emoji }}
+                    accessibilityLabel={e}
+                    className={[
+                      'h-11 flex-1 items-center justify-center rounded-xl border',
+                      e === emoji
+                        ? 'border-brand-500 bg-brand-500/10 dark:border-brand-300 dark:bg-brand-300/20'
+                        : 'border-transparent bg-elevated-light dark:bg-elevated-dark',
+                    ].join(' ')}
+                  >
+                    <Text style={{ fontSize: 20 }}>{e}</Text>
+                  </Pressable>
+                ))}
+              </View>
             </View>
 
             <View className="gap-1.5">
@@ -157,14 +162,18 @@ export function NewGroupSheet({ open, viewerId, onClose, onCreated }: Props) {
                 stateOf={(f) => (picked.some((p) => p.id === f.id) ? 'selected' : 'idle')}
                 onPress={toggle}
               />
-              {friendsMissing ? <Missing text={t('newGroup.needFriend')} /> : null}
             </View>
           </View>
         </ScrollView>
 
         {/* Outside the scroll, so who is coming is on screen with the
             button that makes it final. */}
-        <PickedFriends friends={picked} onRemove={toggle} />
+        <PickedFriends
+          friends={picked}
+          onRemove={toggle}
+          hint={t(friendsMissing ? 'newGroup.needFriend' : 'newGroup.addedAtOnce')}
+          problem={friendsMissing}
+        />
         <PrimaryButton
           label={t('newGroup.create')}
           loading={creating}

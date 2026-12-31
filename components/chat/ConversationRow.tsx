@@ -3,6 +3,7 @@ import { Pressable, Text, View } from 'react-native';
 
 import { CountBadge } from '@/components/ui/CountBadge';
 import { Icon } from '@/components/ui/Icon';
+import { useSystemText } from '@/hooks/useSystemText';
 import { useT, type TFunction } from '@/i18n';
 import { formatRelativeTime } from '@/utils/format';
 
@@ -69,6 +70,7 @@ export function ConversationRow({
   onPress,
 }: Props) {
   const t = useT();
+  const systemText = useSystemText();
   const own = !!last && !!viewerId && last.sender_id === viewerId;
   const who =
     !last || last.type === 'system'
@@ -121,7 +123,11 @@ export function ConversationRow({
           ].join(' ')}
           numberOfLines={1}
         >
-          {last ? `${who}${snippet(last, t)}` : empty}
+          {!last
+            ? empty
+            : last.type === 'system'
+              ? systemText(last.text ?? '', last.sender_id)
+              : `${who}${snippet(last, t)}`}
         </Text>
       </View>
       {unread > 0 ? <CountBadge count={unread} /> : null}

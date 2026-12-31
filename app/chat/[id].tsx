@@ -19,6 +19,7 @@ import { TypingIndicator } from '@/components/chat/TypingIndicator';
 import { UnreadDivider } from '@/components/chat/UnreadDivider';
 import { MessageSearchSheet } from '@/features/chat/MessageSearchSheet';
 import { useRoomExtras } from '@/hooks/useRoomExtras';
+import { RoomLoading } from '@/components/chat/RoomLoading';
 import { RoomHeader, useRoomHeaderHeight } from '@/components/chat/RoomHeader';
 import { GroupAvatar } from '@/components/chat/GroupAvatar';
 import { ScreenColumn } from '@/components/ui/ScreenColumn';
@@ -77,7 +78,11 @@ export default function ChatRoomScreen() {
   const [eventOpen, setEventOpen] = useState(false);
   const [membersOpen, setMembersOpen] = useState(false);
   const [inviteOpen, setInviteOpen] = useState(false);
-  const { waiting, reload: reloadInvitees } = useInvitees(event, viewerId);
+  const {
+    waiting,
+    ready: inviteesReady,
+    reload: reloadInvitees,
+  } = useInvitees(event, viewerId);
   const [pollOpen, setPollOpen] = useState(false);
   const [pollDetails, setPollDetails] = useState<Map<string, PollDetails>>(new Map());
   const [resultsTarget, setResultsTarget] = useState<MessageWithSender | null>(null);
@@ -273,7 +278,9 @@ export default function ChatRoomScreen() {
   const canInvite = !isEventPast(event);
   // Writing to an empty room without knowing it is the one thing this
   // screen must not let happen.
-  const alone = canInvite && event.participant_count <= 1;
+  // Held back until it can also say who was invited: without them it read
+  // as if the invitation had been lost.
+  const alone = canInvite && inviteesReady && event.participant_count <= 1;
 
   return (
     <SafeAreaView className="flex-1 bg-surface-light dark:bg-surface-dark" edges={['top']}>
@@ -331,15 +338,24 @@ export default function ChatRoomScreen() {
               );
             }}
             ListEmptyComponent={
-              status === 'ready' ? (
-                <View className="flex-1" style={{ transform: [{ scaleY: -1 }] }}>
+              <View className="flex-1" style={{ transform: [{ scaleY: -1 }] }}>
+                {status === 'loading' ? (
+                  <RoomLoading />
+                ) : status === 'error' ? (
+                  <EmptyState
+                    emoji="📡"
+                    title={t('room.openFailed')}
+                    actionLabel={t('common.retry')}
+                    onAction={() => void refetch()}
+                  />
+                ) : (
                   <EmptyState
                     emoji="👋"
                     title={t('room.eventChatTitle')}
                     description={t('room.eventChatHint')}
                   />
-                </View>
-              ) : null
+                )}
+              </View>
             }
           />
 
@@ -396,16 +412,18 @@ export default function ChatRoomScreen() {
           onBack={() => goBack('/(tabs)/chat')}
           avatar={<GroupAvatar emoji={event.emoji} size={34} radius={12} />}
           title={event.title}
-          // On your own, the line above the message box already says so.
-          subtitle={`${formatEventDate(event.event_date)} · ${formatEventTime(event.event_time)}${
+          // One line, like the other rooms: when, then who. On your own the
+          // line above the message box says that, so the place goes here.
+          subtitle={[
+            formatEventDate(event.event_date),
+            formatEventTime(event.event_time),
             isJustMe(event)
-              ? ''
-              : ` · ${t('preview.going', { count: event.participant_count })}${
-                  event.max_participants ? ` / ${event.max_participants}` : ''
-                }`
-          }`}
-          // One narrow line: the first part names the place.
-          detail={venue?.split(',')[0]}
+              ? venue?.split(',')[0]
+              : t('preview.going', { count: event.participant_count }),
+          ]
+            .filter(Boolean)
+            .join(' · ')}
+          muted={extras.muted}
           onPressTitle={() => setEventOpen(true)}
           titleLabel={t('room.eventDetails')}
           onHeight={setHeaderHeight}
@@ -414,19 +432,6 @@ export default function ChatRoomScreen() {
               icon: 'search',
               label: t('room.search'),
               onPress: () => setSearchOpen(true),
-            },
-            {
-              icon: extras.muted ? 'notifications-off' : 'notifications-outline',
-              label: t(extras.muted ? 'chat.unmute' : 'chat.mute'),
-              active: extras.muted,
-              onPress: () => {
-                void extras
-                  .toggleMute()
-                  .then((next) =>
-                    toast.show(t(next ? 'chat.mutedToast' : 'chat.unmutedToast'), 'success'),
-                  )
-                  .catch(() => toast.show(t('chat.muteFailed'), 'error'));
-              },
             },
             {
               icon: 'people-outline',
@@ -487,6 +492,8 @@ export default function ChatRoomScreen() {
         open={membersOpen}
         viewerId={viewerId}
         waiting={waiting}
+        muted={extras.muted}
+        onToggleMute={extras.toggleMute}
         onInvite={
           canInvite
             ? () => {

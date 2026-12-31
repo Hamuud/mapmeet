@@ -10,8 +10,6 @@ type Action = {
   icon: IconName;
   label: string;
   onPress: () => void;
-  /** On, for something that toggles — a muted chat. */
-  active?: boolean;
 };
 
 type Props = {
@@ -23,8 +21,8 @@ type Props = {
   subtitle: string;
   /** Green, for "online". */
   subtitleLive?: boolean;
-  /** Third line; the event room uses it for the venue. */
-  detail?: string | null;
+  /** Notifications are off. The switch is in the room's own panel. */
+  muted?: boolean;
   onPressTitle: () => void;
   titleLabel?: string;
   actions: Action[];
@@ -51,7 +49,7 @@ export function RoomHeader({
   titleBadge,
   subtitle,
   subtitleLive,
-  detail,
+  muted,
   onPressTitle,
   titleLabel,
   actions,
@@ -92,6 +90,7 @@ export function RoomHeader({
                 {title}
               </Text>
               {titleBadge}
+              {muted ? <Icon name="notifications-off" size={12} tone="muted" /> : null}
               {/* The title opens something; nothing else says so. */}
               <Icon name="chevron-down" size={12} tone="muted" />
             </View>
@@ -106,14 +105,6 @@ export function RoomHeader({
             >
               {subtitle}
             </Text>
-            {detail ? (
-              <Text
-                className="text-[12px] font-medium leading-[15px] text-brand-500 dark:text-brand-300"
-                numberOfLines={1}
-              >
-                {detail}
-              </Text>
-            ) : null}
           </View>
         </GlassSurface>
       </Pressable>
@@ -125,10 +116,9 @@ export function RoomHeader({
             onPress={a.onPress}
             accessibilityRole="button"
             accessibilityLabel={a.label}
-            accessibilityState={{ selected: !!a.active }}
             className="h-11 w-10 items-center justify-center active:opacity-50"
           >
-            <Icon name={a.icon} size={20} tone={a.active ? 'brand' : 'text'} />
+            <Icon name={a.icon} size={20} tone="text" />
           </Pressable>
         ))}
       </GlassSurface>

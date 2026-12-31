@@ -9,6 +9,8 @@ import type { EventWithCreator } from '@/types';
  *  matters more than this line of it. */
 export function useInvitees(event: EventWithCreator | null, viewerId: string | null) {
   const [waiting, setWaiting] = useState<Invitee[]>([]);
+  // Until then "nobody was invited" is a guess, and looks like news.
+  const [ready, setReady] = useState(false);
   const eventId = event?.id ?? null;
   const since = event?.created_at ?? null;
   // Somebody accepting changes the count, which is the cue to look again.
@@ -20,6 +22,7 @@ export function useInvitees(event: EventWithCreator | null, viewerId: string | n
   const reload = useCallback(async () => {
     if (!eventId || !since || !viewerId || !canInvite) {
       setWaiting([]);
+      setReady(!!eventId && !!viewerId);
       return;
     }
     try {
@@ -34,6 +37,8 @@ export function useInvitees(event: EventWithCreator | null, viewerId: string | n
       setWaiting(invited.filter((i) => !joined.has(i.id)));
     } catch {
       setWaiting([]);
+    } finally {
+      setReady(true);
     }
   }, [eventId, since, viewerId, canInvite]);
 
@@ -41,7 +46,7 @@ export function useInvitees(event: EventWithCreator | null, viewerId: string | n
     void reload();
   }, [reload, going]);
 
-  return { waiting, reload };
+  return { waiting, ready, reload };
 }
 
 /** The same answer for a list of the viewer's own events: who has been

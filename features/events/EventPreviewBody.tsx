@@ -683,26 +683,11 @@ export function EventPreviewBody({
           />
         ) : null}
 
-        {/* Host controls, last and destructive-last within that.
-            They live in this row rather than in the pair of full-width
-            buttons they used to be: they are things you do *to* an event
-            you already own, not the reason you opened the sheet. Delete
-            raises the parent's confirmation dialog — an icon this small
-            must never be one tap from gone. */}
         {isCreator && onEdit ? (
           <SheetAction
             icon="create-outline"
             label={t('events.edit')}
             onPress={() => onEdit(event)}
-          />
-        ) : null}
-
-        {isCreator && onDelete ? (
-          <SheetAction
-            icon="trash-outline"
-            label={t('common.delete')}
-            tone="danger"
-            onPress={() => onDelete(event)}
           />
         ) : null}
       </View>
@@ -754,6 +739,23 @@ export function EventPreviewBody({
             {t('tellFriend.action')}
           </Text>
           <Icon name="chevron-forward" size={16} tone="muted" />
+        </Pressable>
+      ) : null}
+
+      {/* The host's own way out, at the very end and quiet. In the row of
+          icons it sat in red right under "Event chat", and made people
+          hesitate over both. The parent asks before anything is deleted. */}
+      {isCreator && onDelete ? (
+        <Pressable
+          onPress={() => onDelete(event)}
+          hitSlop={6}
+          accessibilityRole="button"
+          className="flex-row items-center justify-center gap-1.5 py-1"
+        >
+          <Icon name="trash-outline" size={16} tone="muted" />
+          <Text className="text-[13px] font-medium text-muted-light dark:text-muted-dark">
+            {t('events.deleteAction')}
+          </Text>
         </Pressable>
       ) : null}
 
@@ -845,16 +847,13 @@ function SheetAction({
   label,
   onPress,
   busy = false,
-  tone = 'brand',
 }: {
   icon: IconName;
   label: string;
   onPress: () => void;
   busy?: boolean;
-  tone?: 'brand' | 'danger';
 }) {
   const c = useThemeColors();
-  const danger = tone === 'danger';
   return (
     <Pressable
       onPress={onPress}
@@ -864,25 +863,15 @@ function SheetAction({
       className="flex-1 items-center gap-1 active:opacity-60"
       style={{ maxWidth: 76 }}
     >
-      <View
-        className={[
-          'h-12 w-12 items-center justify-center rounded-full',
-          danger
-            ? 'bg-danger-light/10 dark:bg-danger-dark/15'
-            : 'bg-brand-500/10 dark:bg-brand-300/20',
-        ].join(' ')}
-      >
+      <View className="h-12 w-12 items-center justify-center rounded-full bg-brand-500/10 dark:bg-brand-300/20">
         {busy ? (
-          <ActivityIndicator size="small" color={danger ? c.dangerText : c.brandText} />
+          <ActivityIndicator size="small" color={c.brandText} />
         ) : (
-          <Icon name={icon} size={22} tone={danger ? 'danger' : 'brand'} />
+          <Icon name={icon} size={22} tone="brand" />
         )}
       </View>
       <Text
-        className={[
-          'text-center text-[11px] font-medium leading-[14px]',
-          danger ? 'text-danger-light dark:text-danger-dark' : 'text-ink2-light dark:text-ink2-dark',
-        ].join(' ')}
+        className="text-center text-[11px] font-medium leading-[14px] text-ink2-light dark:text-ink2-dark"
         numberOfLines={2}
       >
         {label}

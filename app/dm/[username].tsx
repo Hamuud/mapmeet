@@ -1,7 +1,6 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
-  ActivityIndicator,
   FlatList,
   KeyboardAvoidingView,
   Platform,
@@ -21,6 +20,8 @@ import { UnreadDivider } from '@/components/chat/UnreadDivider';
 import { MessageSearchSheet } from '@/features/chat/MessageSearchSheet';
 import { useRoomExtras } from '@/hooks/useRoomExtras';
 import { RoomFailed } from '@/components/chat/RoomFailed';
+import { NotificationsRow } from '@/components/chat/NotificationsRow';
+import { RoomLoading } from '@/components/chat/RoomLoading';
 import { RoomHeader, useRoomHeaderHeight } from '@/components/chat/RoomHeader';
 import { ScreenColumn } from '@/components/ui/ScreenColumn';
 import { Icon } from '@/components/ui/Icon';
@@ -28,6 +29,7 @@ import { Avatar } from '@/components/ui/Avatar';
 import { BottomSheet } from '@/components/ui/BottomSheet';
 import { ConfirmationDialog } from '@/components/ui/ConfirmationDialog';
 import { EmptyState } from '@/components/ui/EmptyState';
+import { IconButton } from '@/components/ui/IconButton';
 import { PrimaryButton } from '@/components/ui/PrimaryButton';
 import { useToast } from '@/components/ui/Toast';
 import { VerifiedBadge } from '@/components/ui/VerifiedBadge';
@@ -322,7 +324,7 @@ export default function DmRoomScreen() {
       setBlock((s) => ({ ...s, iBlocked: true }));
       setFriendship('none'); // block removes the friendship both ways
       await refetch(dmId);
-      toast.show(`${other.display_name} blocked.`, 'success');
+      toast.show(t('dm.blocked', { name: other.display_name }), 'success');
     } catch (e) {
       toast.show(e instanceof Error ? e.message : t('dm.couldNotBlock'), 'error');
     }
@@ -362,7 +364,7 @@ export default function DmRoomScreen() {
   if (!other) {
     return (
       <SafeAreaView className="flex-1 bg-surface-light dark:bg-surface-dark">
-        <EmptyState emoji="💬" title={t('room.loadingDm')} />
+        <RoomLoading />
       </SafeAreaView>
     );
   }
@@ -417,8 +419,8 @@ export default function DmRoomScreen() {
               // An empty list and one still on its way are not the same
               // thing: "Say hi" over an invitation looked like it was lost.
               !loaded ? (
-                <View className="flex-1 items-center justify-center">
-                  <ActivityIndicator />
+                <View className="flex-1" style={{ transform: [{ scaleY: -1 }] }}>
+                  <RoomLoading />
                 </View>
               ) : (
               <View className="flex-1" style={{ transform: [{ scaleY: -1 }] }}>
@@ -529,6 +531,7 @@ export default function DmRoomScreen() {
           subtitle={
             block.theyBlocked ? t('presence.longAgo') : formatLastSeen(other.last_seen_at, now)
           }
+          muted={extras.muted}
           subtitleLive={!block.theyBlocked && isOnline(other.last_seen_at, now)}
           onPressTitle={() =>
             router.navigate({ pathname: '/user/[username]', params: { username: other.username } })
@@ -542,19 +545,6 @@ export default function DmRoomScreen() {
               onPress: () => setSearchOpen(true),
             },
             {
-              icon: extras.muted ? 'notifications-off' : 'notifications-outline',
-              label: t(extras.muted ? 'chat.unmute' : 'chat.mute'),
-              active: extras.muted,
-              onPress: () => {
-                void extras
-                  .toggleMute()
-                  .then((next) =>
-                    toast.show(t(next ? 'chat.mutedToast' : 'chat.unmutedToast'), 'success'),
-                  )
-                  .catch(() => toast.show(t('chat.muteFailed'), 'error'));
-              },
-            },
-            {
               icon: 'ellipsis-horizontal',
               label: t('dm.moreOptions'),
               onPress: () => setMenuOpen(true),
@@ -563,9 +553,36 @@ export default function DmRoomScreen() {
         />
       </ScreenColumn>
 
-      {/* Overflow menu: block / unblock */}
+      {/* What can be done with this conversation. */}
       <BottomSheet open={menuOpen} onClose={() => setMenuOpen(false)} autoHeight>
-        <View className="gap-2 pb-2">
+        <View className="gap-3 pb-2">
+          <View className="flex-row items-center gap-3">
+            <Text
+              className="flex-1 text-[22px] font-bold leading-7 text-text-light dark:text-text-dark"
+              numberOfLines={1}
+            >
+              {other.display_name}
+            </Text>
+            <IconButton
+              icon="close"
+              onPress={() => setMenuOpen(false)}
+              accessibilityLabel={t('common.close')}
+            />
+          </View>
+          <NotificationsRow muted={extras.muted} onToggle={extras.toggleMute} />
+          <PrimaryButton
+            label={t('dm.viewProfile')}
+            variant="secondary"
+            leftIcon={<Icon name="person-outline" size={16} tone="brand" />}
+            onPress={() => {
+              setMenuOpen(false);
+              router.navigate({
+                pathname: '/user/[username]',
+                params: { username: other.username },
+              });
+            }}
+            fullWidth
+          />
           {block.iBlocked ? (
             <PrimaryButton
               label={t('dm.unblockUser', { name: other.display_name })}
@@ -577,8 +594,9 @@ export default function DmRoomScreen() {
           ) : (
             <PrimaryButton
               label={t('dm.blockUser', { name: other.display_name })}
-              variant="destructive-outline"
-              leftIcon={<Icon name="ban" size={14} tone="danger" />}
+              // Quiet: it asks again before doing anything.
+              variant="ghost"
+              leftIcon={<Icon name="ban" size={16} tone="muted" />}
               onPress={() => {
                 setMenuOpen(false);
                 setConfirmBlock(true);
