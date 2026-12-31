@@ -11,7 +11,8 @@ import { currentBcp47, t } from '@/i18n';
 export function formatEventDate(isoDate: string): string {
   const [y, m, d] = isoDate.split('-').map(Number);
   if (!y || !m || !d) return isoDate;
-  const date = new Date(Date.UTC(y, m - 1, d));
+  // Local, not UTC: west of Greenwich, midnight UTC is still the day before.
+  const date = new Date(y, m - 1, d);
   return date.toLocaleDateString(currentBcp47(), {
     weekday: 'short',
     month: 'short',
@@ -31,6 +32,37 @@ export function formatEventTime(time: string): string {
     hour: 'numeric',
     minute: '2-digit',
   });
+}
+
+/** Day and time in as few letters as possible, for the card under a map
+ *  pin: "Today · 20:00", "Sat · 19:00", "14 Feb · 18:00".
+ *
+ *  A weekday only for the coming week. Further off it could be any of
+ *  them, so those get the date. */
+export function formatEventWhen(
+  isoDate: string,
+  time: string,
+  now: Date = new Date(),
+): string {
+  const clock = formatEventTime(time);
+  const [y, m, d] = isoDate.split('-').map(Number);
+  if (!y || !m || !d) return clock;
+  const date = new Date(y, m - 1, d);
+  const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  // Rounded, because a day is 23 or 25 hours when the clocks change.
+  const days = Math.round((date.getTime() - today.getTime()) / 86_400_000);
+  const day =
+    days === 0
+      ? t('time.today')
+      : days === 1
+        ? t('time.tomorrow')
+        : date.toLocaleDateString(
+            currentBcp47(),
+            days > 1 && days < 7
+              ? { weekday: 'short' }
+              : { day: 'numeric', month: 'short' },
+          );
+  return `${day} · ${clock}`;
 }
 
 export function formatRelativeTime(iso: string): string {

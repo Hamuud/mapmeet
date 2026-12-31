@@ -212,6 +212,8 @@ See `supabase/migrations/20260704000000_init.sql`. Summary:
 ### Phase 3 ✅ — Polish
 - Marker clustering: `supercluster` on native and web, through
   `useCluster.ts` (tapping a group lists its events)
+- Pin titles: a small card with the title and start time, sized in
+  `titleCard.ts` for both maps
 - Avatar upload → Supabase Storage (public `avatars` bucket + scoped
   RLS policies in `20260705000000_avatars_bucket.sql`)
 - Deep-linking: `mapmeet://reset` recovery flow with a token-restoring

@@ -16,6 +16,7 @@ import {
   CLUSTER_PIN_POINT,
   clusterLayout,
 } from './clusterLayout';
+import { TITLE_CARD } from './titleCard';
 import { useWorldClusters } from './useCluster';
 import type { MapProps, MapRef, MapStyle } from './Map.types';
 import { particleLayout } from '@/features/events/pinParticles';
@@ -23,9 +24,12 @@ import {
   resolvePinStyle,
   type ResolvedPinStyle,
 } from '@/features/events/pinStyle';
+import { useToday } from '@/hooks/useToday';
 import { translateIn, useLocale } from '@/i18n';
+import { light } from '@/theme/palette';
 import type { PinEffect } from '@/types/database';
 import type { EventWithCreator } from '@/types';
+import { formatEventWhen } from '@/utils/format';
 
 const STREETS_STYLE: maplibregl.StyleSpecification = {
   version: 8,
@@ -97,6 +101,10 @@ const DS = {
   mutedText: '#8B8880',
 };
 
+/** The page's own font (global.css); MapLibre sets Helvetica on the map. */
+const FONT =
+  "-apple-system, BlinkMacSystemFont, Manrope, 'Segoe UI', Roboto, sans-serif";
+
 /** Keyframes for the premium pin effects. Injected once — the DOM
  *  markers are built by hand, so there is no stylesheet to put them in.
  *  Mirrors the RN Animated versions in MapMarker.tsx; keep the two in
@@ -142,6 +150,8 @@ type MarkerParts = {
   body: HTMLDivElement;
   glyph: HTMLSpanElement;
   dot: HTMLDivElement;
+  title: HTMLDivElement;
+  when: HTMLDivElement;
   lock: HTMLDivElement | null;
   ring: HTMLDivElement | null;
   bar: HTMLDivElement | null;
@@ -219,6 +229,8 @@ function rebuildEffectLayers(parts: MarkerParts, style: ResolvedPinStyle) {
 function updateMarkerElement(
   el: HTMLDivElement,
   emoji: string,
+  title: string,
+  when: string,
   selected: boolean,
   isPrivate: boolean,
   style: ResolvedPinStyle,
@@ -252,6 +264,8 @@ function updateMarkerElement(
     transition:transform 160ms ease, background 160ms ease;
   `;
   parts.glyph.textContent = emoji;
+  parts.title.textContent = title;
+  parts.when.textContent = when;
 
   if (isPrivate && !parts.lock) {
     const lock = document.createElement('div');
@@ -294,9 +308,40 @@ function pinOffset(selected: boolean): [number, number] {
   return [0, -((selected ? TAG_SIZE_SELECTED : TAG_SIZE) + 4 + 3)];
 }
 
+/** The card under a pin. This map is light in both themes, so the card is
+ *  too. Same numbers as the native TitleCard. */
+function buildTitleCard() {
+  const { gap, maxWidth, padX, padY, radius } = TITLE_CARD;
+  const card = document.createElement('div');
+  // The column already leaves 4px between its parts.
+  card.style.cssText = `
+    box-sizing:border-box;margin-top:${gap - 4}px;
+    max-width:${maxWidth}px;padding:${padY - 1}px ${padX - 1}px;
+    border-radius:${radius}px;
+    background:${light.card};border:1px solid ${light.hairline};
+    box-shadow:0 2px 6px rgba(20,20,26,0.12);
+    text-align:center;cursor:pointer;
+    font-family: ${FONT};
+  `;
+  const line = (size: { fontSize: number; lineHeight: number }, css: string) => {
+    const el = document.createElement('div');
+    el.style.cssText = `
+      overflow:hidden;white-space:nowrap;text-overflow:ellipsis;
+      font-size:${size.fontSize}px;line-height:${size.lineHeight}px;${css}
+    `;
+    card.appendChild(el);
+    return el;
+  };
+  const title = line(TITLE_CARD.title, `font-weight:600;color:${light.text};`);
+  const when = line(TITLE_CARD.when, `color:${light.textTertiary};`);
+  return { card, title, when };
+}
+
 function buildMarkerElement(
   seed: string,
   emoji: string,
+  title: string,
+  when: string,
   selected: boolean,
   isPrivate: boolean,
   style: ResolvedPinStyle,
@@ -305,14 +350,16 @@ function buildMarkerElement(
   ensurePinKeyframes();
 
   const el = document.createElement('div');
+  // As wide as the card, so the empty space beside the pin lets the map's
+  // own clicks and drags through.
   el.style.cssText =
-    'display:flex;flex-direction:column;align-items:center;gap:4px;';
+    'display:flex;flex-direction:column;align-items:center;gap:4px;pointer-events:none;';
 
   // The tag sits in its own stacking context so the glow can go behind
   // it and the particles in front without either affecting the column.
   const wrap = document.createElement('div');
   wrap.style.cssText =
-    'position:relative;display:flex;align-items:center;justify-content:center;';
+    'position:relative;display:flex;align-items:center;justify-content:center;pointer-events:auto;';
 
   const body = document.createElement('div');
   // The emoji lives in its own span rather than as the body's text, so
@@ -326,11 +373,17 @@ function buildMarkerElement(
   dot.style.cssText = 'width:6px;height:6px;border-radius:9999px;';
   el.appendChild(dot);
 
+  const label = buildTitleCard();
+  label.card.style.pointerEvents = 'auto';
+  el.appendChild(label.card);
+
   MARKER_PARTS.set(el, {
     wrap,
     body,
     glyph,
     dot,
+    title: label.title,
+    when: label.when,
     lock: null,
     ring: null,
     bar: null,
@@ -339,7 +392,7 @@ function buildMarkerElement(
     seed,
   });
 
-  updateMarkerElement(el, emoji, selected, isPrivate, style);
+  updateMarkerElement(el, emoji, title, when, selected, isPrivate, style);
 
   el.addEventListener('click', (ev) => {
     ev.stopPropagation();
@@ -381,7 +434,7 @@ function buildPendingElement(): HTMLDivElement {
   pill.style.cssText = `
     padding:2px 8px;border-radius:9999px;background:${DS.accent};
     color:#fff;font-size:11px;font-weight:600;line-height:1.2;
-    font-family: Manrope, -apple-system, sans-serif;
+    font-family: ${FONT};
   `;
   pill.textContent = 'New event here';
   el.appendChild(pill);
@@ -444,7 +497,7 @@ function styleClusterElement(
     box-shadow:0 0 0 ${CLUSTER_COUNT_RING}px ${DS.panel};
     display:flex;align-items:center;justify-content:center;
     font-size:${fontSize}px;font-weight:700;line-height:1;
-    font-family: Manrope, -apple-system, sans-serif;
+    font-family: ${FONT};
   `;
   number.textContent = String(count);
   box.appendChild(number);
@@ -660,6 +713,7 @@ export const Map = forwardRef<MapRef, MapProps>(function Map(
     [events, selectedEvent],
   );
   const clusters = useWorldClusters(others, zoom);
+  const today = useToday();
 
   // Bring the markers in line with `clusters`. MapLibre moves them as the
   // camera moves; this only adds, removes and patches. Nodes stay in place
@@ -674,11 +728,14 @@ export const Map = forwardRef<MapRef, MapProps>(function Map(
       livePins.add(event.id);
       const isPrivate = event.visibility === 'private';
       const pinStyle = resolvePinStyle(event, event.creator?.role);
+      const when = formatEventWhen(event.event_date, event.event_time, today);
       let marker = markersRef.current.get(event.id);
       if (marker) {
         updateMarkerElement(
           marker.getElement() as HTMLDivElement,
           event.emoji,
+          event.title,
+          when,
           selected,
           isPrivate,
           pinStyle,
@@ -690,6 +747,8 @@ export const Map = forwardRef<MapRef, MapProps>(function Map(
           element: buildMarkerElement(
             event.id,
             event.emoji,
+            event.title,
+            when,
             selected,
             isPrivate,
             pinStyle,
@@ -702,7 +761,10 @@ export const Map = forwardRef<MapRef, MapProps>(function Map(
           .addTo(map);
         markersRef.current.set(event.id, marker);
       }
-      marker.getElement().style.zIndex = selected ? '2' : '';
+      const el = marker.getElement();
+      el.style.zIndex = selected ? '2' : '';
+      // After addTo, which puts its own "Map marker" there.
+      el.setAttribute('aria-label', `${event.title}, ${when}`);
     };
 
     for (const c of clusters) {
@@ -761,7 +823,7 @@ export const Map = forwardRef<MapRef, MapProps>(function Map(
       marker.remove();
       clusterMarkersRef.current.delete(id);
     }
-  }, [clusters, selectedEvent, locale]);
+  }, [clusters, selectedEvent, locale, today]);
 
   useEffect(() => {
     const map = mapRef.current;

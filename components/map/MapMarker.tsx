@@ -1,6 +1,6 @@
 import { Ionicons } from '@expo/vector-icons';
 import { useEffect, useMemo, useRef } from 'react';
-import { Animated, Easing, PixelRatio, Text, View } from 'react-native';
+import { Animated, Easing, Text, useWindowDimensions, View } from 'react-native';
 
 import { Icon } from '@/components/ui/Icon';
 import {
@@ -8,11 +8,16 @@ import {
   PARTICLE_COUNT,
 } from '@/features/events/pinParticles';
 import { DEFAULT_STAR_GLYPH } from '@/features/events/pinStyle';
+import { useThemeColors } from '@/hooks/useThemeColors';
 import type { PinEffect } from '@/types/database';
+
+import { TITLE_CARD } from './titleCard';
 
 type Props = {
   emoji: string;
   title?: string;
+  /** Second line of the card, from `formatEventWhen`. */
+  when?: string;
   selected?: boolean;
   compact?: boolean;
   isPrivate?: boolean;
@@ -36,19 +41,41 @@ const TAG_SIZE = 44;
 const TAG_SIZE_SELECTED = 48;
 const DOT_SIZE = 6;
 const GAP = 4;
-/** Fixed, so the pin's height is known without measuring it. */
-const LABEL_HEIGHT = Math.round(18 * PixelRatio.getFontScale());
+/** The card follows the phone's text size up to here. Past it, a few
+ *  events would cover the map. */
+const MAX_TEXT_SCALE = 1.4;
+
+/** Heights are worked out from the text size, so a pin's own height is
+ *  known without measuring it. */
+function titleCardHeight(fontScale: number, hasWhen: boolean) {
+  const { padY, title, when } = TITLE_CARD;
+  const text = title.lineHeight + (hasWhen ? when.lineHeight : 0);
+  return padY * 2 + Math.round(text * Math.min(fontScale, MAX_TEXT_SCALE));
+}
+
+function pendingLabelHeight(fontScale: number) {
+  return Math.round(18 * fontScale);
+}
 
 /** Places a marker so its dot is on the coordinate. The map would centre
  *  the whole thing, label included, and the dot landed below the finger.
  *  Apple Maps reads `centerOffset`, Google Maps `anchor`. */
-export function pinPlacement(selected = false, labelled = true) {
-  const tag = selected ? TAG_SIZE_SELECTED : TAG_SIZE;
-  const dot = tag + GAP + DOT_SIZE / 2;
-  const height = tag + GAP + DOT_SIZE + (labelled ? GAP + LABEL_HEIGHT : 0);
-  return {
-    anchor: { x: 0.5, y: dot / height },
-    centerOffset: { x: 0, y: height / 2 - dot },
+export function usePinPlacement() {
+  const { fontScale } = useWindowDimensions();
+  return (label: 'card' | 'pending' | 'none', selected = false) => {
+    const tag = selected ? TAG_SIZE_SELECTED : TAG_SIZE;
+    const dot = tag + GAP + DOT_SIZE / 2;
+    const below =
+      label === 'card'
+        ? TITLE_CARD.gap + titleCardHeight(fontScale, true)
+        : label === 'pending'
+          ? GAP + pendingLabelHeight(fontScale)
+          : 0;
+    const height = tag + GAP + DOT_SIZE + below;
+    return {
+      anchor: { x: 0.5, y: dot / height },
+      centerOffset: { x: 0, y: height / 2 - dot },
+    };
   };
 }
 
@@ -225,6 +252,7 @@ function ShineSweep({ size }: { size: number }) {
 export function MapMarker({
   emoji,
   title,
+  when,
   selected,
   compact,
   isPrivate,
@@ -274,7 +302,11 @@ export function MapMarker({
           ].join(' ')}
         >
           {effect === 'shine' ? <ShineSweep size={size} /> : null}
-          <Text style={{ fontSize: selected ? 24 : 22 }}>{emoji}</Text>
+          {/* The tag doesn't grow with the phone's text size, so neither
+              can what's in it. */}
+          <Text allowFontScaling={false} style={{ fontSize: selected ? 24 : 22 }}>
+            {emoji}
+          </Text>
           {isPrivate ? (
             <View className="absolute -right-1 -top-1 h-4 w-4 items-center justify-center rounded-full border border-panel-light bg-text-light dark:border-panel-dark dark:bg-text-dark">
               <Icon name="lock-closed" size={9} tone="inverse" />
@@ -306,15 +338,51 @@ export function MapMarker({
                 : 'bg-text-light/80 dark:bg-text-dark/80',
         ].join(' ')}
       />
-      {title && !compact ? (
-        <View
-          style={{ marginTop: GAP, height: LABEL_HEIGHT }}
-          className="justify-center rounded-full bg-text-light/85 px-2 dark:bg-text-dark/85"
+      {title && !compact ? <TitleCard title={title} when={when} /> : null}
+    </View>
+  );
+}
+
+/** Title and start under the pin. It stays the same for a selected or a
+ *  coloured pin, so only the pin itself changes. */
+function TitleCard({ title, when }: { title: string; when?: string }) {
+  const colors = useThemeColors();
+  const { fontScale } = useWindowDimensions();
+  return (
+    <View
+      style={{
+        marginTop: TITLE_CARD.gap,
+        height: titleCardHeight(fontScale, !!when),
+        maxWidth: TITLE_CARD.maxWidth * Math.min(fontScale, MAX_TEXT_SCALE),
+        paddingHorizontal: TITLE_CARD.padX,
+        alignItems: 'center',
+        justifyContent: 'center',
+        borderRadius: TITLE_CARD.radius,
+        borderWidth: 1,
+        borderColor: colors.isDark ? colors.glassEdge : colors.hairline,
+        backgroundColor: colors.card,
+        shadowColor: '#14141A',
+        shadowOpacity: colors.isDark ? 0.3 : 0.12,
+        shadowRadius: 3,
+        shadowOffset: { width: 0, height: 2 },
+        elevation: 2,
+      }}
+    >
+      <Text
+        numberOfLines={1}
+        maxFontSizeMultiplier={MAX_TEXT_SCALE}
+        style={{ ...TITLE_CARD.title, fontWeight: '600', color: colors.text }}
+      >
+        {title}
+      </Text>
+      {when ? (
+        <Text
+          numberOfLines={1}
+          maxFontSizeMultiplier={MAX_TEXT_SCALE}
+          style={{ ...TITLE_CARD.when, color: colors.textTertiary }}
         >
-          <Text className="text-[11px] font-semibold text-surface-light dark:text-surface-dark" numberOfLines={1}>
-            {title}
-          </Text>
-        </View>
+          {when}
+        </Text>
       ) : null}
     </View>
   );
@@ -323,6 +391,7 @@ export function MapMarker({
 /** "You're placing a marker here" state — the only place coral appears
  *  on the map alongside the create FAB. */
 export function PendingMarker({ label }: { label: string }) {
+  const { fontScale } = useWindowDimensions();
   return (
     <View className="items-center">
       <View
@@ -336,7 +405,7 @@ export function PendingMarker({ label }: { label: string }) {
         className="rounded-full bg-accent-400"
       />
       <View
-        style={{ marginTop: GAP, height: LABEL_HEIGHT }}
+        style={{ marginTop: GAP, height: pendingLabelHeight(fontScale) }}
         className="justify-center rounded-full bg-accent-500 px-2"
       >
         <Text className="text-[11px] font-semibold text-white">{label}</Text>

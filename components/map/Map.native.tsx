@@ -24,13 +24,15 @@ import {
   CLUSTER_PIN_POINT,
   clusterLayout,
 } from './clusterLayout';
-import { MapMarker, PendingMarker, pinPlacement } from './MapMarker';
+import { MapMarker, PendingMarker, usePinPlacement } from './MapMarker';
 import { useCluster } from './useCluster';
 import type { MapProps, MapRef, MapStyle } from './Map.types';
 import { isAnimatedEffect, resolvePinStyle } from '@/features/events/pinStyle';
 import { useThemeColors } from '@/hooks/useThemeColors';
+import { useToday } from '@/hooks/useToday';
 import { useT } from '@/i18n';
 import { useTabBarInset } from '@/components/ui/FloatingTabBar';
+import { formatEventWhen } from '@/utils/format';
 import type { EventWithCreator, LatLng } from '@/types';
 
 const DEFAULT_DELTA = { latitudeDelta: 0.05, longitudeDelta: 0.05 };
@@ -130,6 +132,8 @@ export const Map = forwardRef<MapRef, MapProps>(function Map(
     [events, selectedEvent],
   );
   const clusters = useCluster(others, region);
+  const today = useToday();
+  const pinPlacement = usePinPlacement();
 
   return (
     <MapView
@@ -166,7 +170,7 @@ export const Map = forwardRef<MapRef, MapProps>(function Map(
       {pendingCoords ? (
         <Marker
           coordinate={pendingCoords}
-          {...pinPlacement()}
+          {...pinPlacement('pending')}
           tracksViewChanges={false}
           zIndex={999}
         >
@@ -182,6 +186,7 @@ export const Map = forwardRef<MapRef, MapProps>(function Map(
               event={c.event}
               coordinate={c.coordinate}
               selected={false}
+              today={today}
               onPress={onMarkerPress}
             />
           );
@@ -215,6 +220,7 @@ export const Map = forwardRef<MapRef, MapProps>(function Map(
             longitude: selectedEvent.longitude,
           }}
           selected
+          today={today}
           onPress={onMarkerPress}
         />
       ) : null}
@@ -233,21 +239,29 @@ function EventMarker({
   event,
   coordinate,
   selected,
+  today,
   onPress,
 }: {
   event: EventWithCreator;
   coordinate: LatLng;
   selected: boolean;
+  today: Date;
   onPress?: (eventId: string) => void;
 }) {
   // `creator?.` — resolvePinStyle already takes a missing role to mean
   // "no styling", and a pin is not worth taking the map down for.
   const style = resolvePinStyle(event, event.creator?.role);
   const animated = isAnimatedEffect(style.effect);
+  const { isDark } = useThemeColors();
+  const pinPlacement = usePinPlacement();
+  const when = formatEventWhen(event.event_date, event.event_time, today);
   return (
     <Marker
+      // What the card says is in the key: Android draws the marker once, as
+      // a bitmap, and "Tomorrow" has to become "Today".
+      key={`${event.title}|${when}|${isDark}`}
       coordinate={coordinate}
-      {...pinPlacement(selected, !!event.title)}
+      {...pinPlacement(event.title ? 'card' : 'none', selected)}
       onPress={() => onPress?.(event.id)}
       zIndex={selected ? 998 : undefined}
       tracksViewChanges={animated}
@@ -255,6 +269,7 @@ function EventMarker({
       <MapMarker
         emoji={event.emoji}
         title={event.title}
+        when={when}
         selected={selected}
         isPrivate={event.visibility === 'private'}
         pinColor={style.color}

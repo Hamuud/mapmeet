@@ -16,7 +16,7 @@ import { Input } from '@/components/ui/Input';
 import { resolveColorValue } from '@/features/events/pinStyle';
 import { useT, useTMaybe } from '@/i18n';
 import { useModerationStore } from '@/store/moderation.store';
-import { formatEventTime } from '@/utils/format';
+import { formatEventTime, formatEventWhen } from '@/utils/format';
 import { canStylePin, canStylePinFreeform } from '@/utils/roles';
 import type { ProfileRef } from '@/types';
 
@@ -69,6 +69,7 @@ export function StepReview({ form, invited, pendingTag, scrollRef, onJump }: Pro
     <MapMarker
       emoji={v.emoji || '❓'}
       title={v.title.trim() || t('createEvent.untitled')}
+      when={formatEventWhen(v.event_date, v.event_time)}
       isPrivate={isPrivate}
       pinColor={resolveColorValue(v.pin_color, freeform)}
       pinEffect={effect}
