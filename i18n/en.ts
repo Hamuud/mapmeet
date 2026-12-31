@@ -548,7 +548,7 @@ export const en = {
   'createEvent.reviewTitle': 'Check your event',
   'createEvent.reviewHint': 'It isn\'t created yet. Tap anything to change it.',
   'createEvent.willInvite': 'Invited friends',
-  'createEvent.invitedOnCreate': 'Gets your invitation when you create it',
+  'createEvent.invitedOnCreate': 'Will be invited when you create it',
   'createEvent.titleAndEmoji': 'Title and emoji',
   'createEvent.nobodyYet': 'Nobody yet',
   'createEvent.change': 'Change',
