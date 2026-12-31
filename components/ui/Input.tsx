@@ -1,8 +1,9 @@
-import { forwardRef, useState } from 'react';
+import { forwardRef, useImperativeHandle, useState } from 'react';
 import type { TextInputProps } from 'react-native';
 import { Platform, Text, TextInput, View } from 'react-native';
 
 import { useThemeColors } from '@/hooks/useThemeColors';
+import { useTypedText } from '@/hooks/useTypedText';
 
 type Props = TextInputProps & {
   label?: string;
@@ -35,12 +36,16 @@ export const Input = forwardRef<TextInput, Props>(function Input(
     style,
     onFocus,
     onBlur,
+    value,
+    onChangeText,
     ...rest
   },
   ref,
 ) {
   const c = useThemeColors();
   const [focused, setFocused] = useState(false);
+  const typedText = useTypedText(value, onChangeText);
+  useImperativeHandle(ref, () => typedText.input.current as TextInput);
   return (
     <View className="w-full">
       {label ? (
@@ -67,7 +72,7 @@ export const Input = forwardRef<TextInput, Props>(function Input(
           </View>
         ) : null}
         <TextInput
-          ref={ref}
+          ref={typedText.input}
           placeholderTextColor={c.textTertiary}
           accessibilityLabel={label}
           onFocus={(e) => {
@@ -98,6 +103,7 @@ export const Input = forwardRef<TextInput, Props>(function Input(
               : null,
             style,
           ]}
+          {...typedText.props}
           {...rest}
         />
         {rightAdornment ? (
