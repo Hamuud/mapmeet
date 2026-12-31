@@ -23,7 +23,7 @@ import { useAuthStore } from '@/store/auth.store';
 const USERNAME_RE = /^[a-zA-Z0-9_.]{3,24}$/;
 
 /** One-time finish-your-signup screen for accounts created through
- *  Google.
+ *  Google, or by accepting an invitation, which knows even less.
  *
  *  OAuth gives us a name and an avatar but never a handle, so the
  *  trigger invents one (`adriana.kovalenko`, or `user_1a2b3c4d` when the
@@ -35,6 +35,9 @@ export default function WelcomeScreen() {
   const t = useT();
   const toast = useToast();
   const profile = useAuthStore((s) => s.profile);
+  const fromGoogle = useAuthStore(
+    (s) => s.session?.user.app_metadata.provider === 'google',
+  );
   const setProfile = useAuthStore((s) => s.setProfile);
 
   const [username, setUsername] = useState('');
@@ -139,7 +142,7 @@ export default function WelcomeScreen() {
                 {t('welcome.title')}
               </Text>
               <Text className="text-center text-sm leading-snug text-muted-light dark:text-muted-dark">
-                {t('welcome.subtitle')}
+                {t(fromGoogle ? 'welcome.subtitle' : 'welcome.subtitleInvited')}
               </Text>
             </View>
 

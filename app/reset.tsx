@@ -63,7 +63,25 @@ export default function ResetScreen() {
   if (authStatus !== 'ready' || link.status === 'working') {
     return <LoadingSpinner fullScreen />;
   }
-  if (!session || (link.recovery && link.status === 'expired')) {
+  const spent = link.recovery && link.status === 'expired';
+  if (session && spent) {
+    // The form for a new link is only for people who are signed out, so
+    // offering it here would lead back to where they came from.
+    return (
+      <SafeAreaView className="flex-1 bg-surface-light dark:bg-surface-dark">
+        <EmptyState
+          title={t('auth.resetSignedInTitle')}
+          description={t('auth.resetSignedInText')}
+          actionLabel={t('auth.resetSignedInAction')}
+          onAction={() => {
+            link.set('idle');
+            router.replace('/(tabs)/map');
+          }}
+        />
+      </SafeAreaView>
+    );
+  }
+  if (!session) {
     return (
       <SafeAreaView className="flex-1 bg-surface-light dark:bg-surface-dark">
         <EmptyState

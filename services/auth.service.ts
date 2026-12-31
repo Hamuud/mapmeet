@@ -115,16 +115,19 @@ export const authService = {
     return data.session;
   },
 
-  /** Confirm the email from the fallback link. Unlike the button's code
-   *  this works on any device, because nothing has to be remembered from
-   *  the sign-up. */
-  async confirmWithTokenHash(tokenHash: string): Promise<Session> {
+  /** Sign in from an email's fallback link. Unlike the button's code this
+   *  works on any device, because nothing has to be remembered from when
+   *  the email was asked for. */
+  async confirmWithTokenHash(
+    tokenHash: string,
+    type: 'email' | 'invite' | 'magiclink' | 'recovery',
+  ): Promise<Session> {
     const { data, error } = await supabase.auth.verifyOtp({
       token_hash: tokenHash,
-      type: 'email',
+      type,
     });
     if (error) throw error;
-    if (!data.session) throw new Error('No session returned after confirming the email.');
+    if (!data.session) throw new Error('No session returned for the email link.');
     return data.session;
   },
 

@@ -5,8 +5,9 @@
  *  · `mapmeet:///login?code=…` — the button in the email. Supabase has
  *    checked the link and hands over a one-time code, which only the
  *    phone that signed up can trade for a session (PKCE).
- *  · `mapmeet:///auth-confirm?token_hash=…&type=email` — the fallback
- *    link, for when the button couldn't open the app.
+ *  · `mapmeet:///auth-confirm?token_hash=…&type=…` — the fallback link,
+ *    for when the button couldn't open the app, and the only link in an
+ *    invitation. `type` says which email it came from.
  *  · `…#error=…&error_code=otp_expired` — an expired, used or broken
  *    link. It sits after the `#`, which expo-linking doesn't read, so
  *    these used to pass unnoticed.
@@ -16,8 +17,15 @@
  *  a person into an account that isn't theirs. */
 export type AuthLink =
   | { kind: 'code'; code: string; recovery: boolean }
-  | { kind: 'token'; tokenHash: string }
+  | { kind: 'token'; tokenHash: string; type: TokenType; recovery: boolean }
   | { kind: 'error'; recovery: boolean };
+
+/** The emails whose fallback link we accept. Changing an address is left
+ *  out: the app has no screen for it. Anything else is a confirmation,
+ *  whose links carry no type. */
+export type TokenType = 'email' | 'invite' | 'magiclink' | 'recovery';
+
+const TOKEN_TYPES: readonly string[] = ['invite', 'magiclink', 'recovery'];
 
 const CODE = /^[A-Za-z0-9_-]{8,128}$/;
 const TOKEN_HASH = /^[A-Za-z0-9_-]{16,256}$/;
@@ -49,13 +57,16 @@ export function parseAuthLink(url: string | null | undefined): AuthLink | null {
   // `code` of its own one day, and it must not be mistaken for this.
   if (path !== 'login' && path !== 'reset' && path !== 'auth-confirm') return null;
 
-  const recovery = path === 'reset';
   const params = { ...readParams(query), ...readParams(hash) };
+  const type = (
+    TOKEN_TYPES.includes(params.type ?? '') ? params.type : 'email'
+  ) as TokenType;
+  const recovery = path === 'reset' || (path === 'auth-confirm' && type === 'recovery');
 
   if (params.error || params.error_code) return { kind: 'error', recovery };
   if (path === 'auth-confirm') {
     return TOKEN_HASH.test(params.token_hash ?? '')
-      ? { kind: 'token', tokenHash: params.token_hash as string }
+      ? { kind: 'token', tokenHash: params.token_hash as string, type, recovery }
       : null;
   }
   return CODE.test(params.code ?? '')

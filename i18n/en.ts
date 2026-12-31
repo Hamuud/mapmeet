@@ -89,10 +89,28 @@ export const en = {
     'If you signed up on your phone, go back to MapMeet there. It will sign you in.',
   'auth.confirmContinue': 'Continue here',
   'auth.confirmBadTitle': "This link didn't\nwork.",
+  'auth.inviteTitle': "You're invited\nto MapMeet.",
+  'auth.inviteText': 'Accept, and your account is ready. No password needed.',
+  'auth.inviteButton': 'Accept invitation',
+  'auth.inviteExpired':
+    'This invitation has expired or was already used. If you have accepted it before, sign in. If not, ask for a new one.',
+  'auth.magicTitle': 'Sign in to\nMapMeet.',
+  'auth.magicText': 'One tap and you are in. No password needed.',
+  'auth.magicExpired': 'This link has expired or was already used.',
+  'auth.recoverTitle': 'Choose a new\npassword.',
+  'auth.recoverText': 'Continue, and you can choose a new password.',
+  'auth.recoverTextPhone': 'Open the app to choose it there.',
+  'auth.recoverButton': 'Continue',
+  'auth.recoverExpired':
+    'This link has expired or was already used. Ask for a new one.',
   'auth.resetExpiredTitle': 'This link no longer works',
   'auth.resetExpiredText':
-    'A reset link works once, and only on the device where you asked for it.',
+    'A reset link works once and expires after an hour. Ask for a new one and open it on this device.',
   'auth.resetExpiredAction': 'Send a new link',
+  'auth.resetSignedInTitle': "You're already signed in",
+  'auth.resetSignedInText':
+    'To choose a new password, sign out in Settings, then tap “Forgot?” on the sign-in screen.',
+  'auth.resetSignedInAction': 'Back to MapMeet',
   'auth.signUpFailed': 'Sign up failed',
   'auth.haveAccount': 'Already have an account?',
   'auth.signInArrow': 'Sign in →',
@@ -116,6 +134,8 @@ export const en = {
   'welcome.title': 'Almost there.',
   'welcome.subtitle':
     'Google gave us your name and photo. Pick the handle people will see on your profile — you can change it later in Settings.',
+  'welcome.subtitleInvited':
+    'Pick the name and handle people will see on your profile — you can change them later in Settings.',
   'welcome.usernameHint': 'Letters, numbers, "_" and "." — 3 to 24 characters.',
   'welcome.checking': 'Checking…',
   'welcome.available': '@{username} is free',

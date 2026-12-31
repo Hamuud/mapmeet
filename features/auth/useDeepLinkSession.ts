@@ -52,7 +52,7 @@ async function openAuthLink(url: string | null) {
   const secret = link.kind === 'code' ? link.code : link.tokenHash;
   if (handled.has(secret)) return;
   handled.add(secret);
-  const recovery = link.kind === 'code' && link.recovery;
+  const { recovery } = link;
   set('working', recovery);
 
   try {
@@ -63,16 +63,23 @@ async function openAuthLink(url: string | null) {
       if (!useAuthStore.getState().session) {
         await useAuthStore
           .getState()
-          .setSession(await authService.confirmWithTokenHash(link.tokenHash));
+          .setSession(await authService.confirmWithTokenHash(link.tokenHash, link.type));
+      } else if (recovery) {
+        // The form would change the password of whoever is signed in,
+        // which may not be whose link this is. That screen explains.
+        set('expired', true);
+        router.replace('/reset');
+        return;
       }
     } else {
       await useAuthStore
         .getState()
         .setSession(await authService.exchangeLinkCode(link.code));
     }
-    set('idle');
-    // The new-password screen is where a recovery link already points.
+    set('idle', recovery);
     if (!recovery) router.replace('/(tabs)/map');
+    // A recovery button already points at the new-password screen.
+    else if (link.kind === 'token') router.replace('/reset');
   } catch (e) {
     handled.delete(secret);
     await sessionIsKnown();
@@ -88,8 +95,9 @@ async function openAuthLink(url: string | null) {
       set(recovery ? 'expired' : 'confirmed', recovery);
       return;
     }
-    set(authService.isExpiredLink(e) ? 'expired' : 'failed');
-    router.replace('/(auth)/login');
+    const expired = authService.isExpiredLink(e);
+    set(expired ? 'expired' : 'failed', recovery && expired);
+    router.replace(recovery && expired ? '/reset' : '/(auth)/login');
   }
 }
 
@@ -108,7 +116,7 @@ export function useDeepLinkSession() {
     if (link && link.kind !== 'error') {
       useAuthLinkStore.setState({
         status: 'working',
-        recovery: link.kind === 'code' && link.recovery,
+        recovery: link.recovery,
       });
     }
     return url;

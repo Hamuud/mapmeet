@@ -91,10 +91,28 @@ export const uk: Record<TranslationKey, Phrase> = {
     'Якщо ви реєструвалися на телефоні, поверніться там до MapMeet. Вхід виконається сам.',
   'auth.confirmContinue': 'Продовжити тут',
   'auth.confirmBadTitle': 'Посилання\nне спрацювало.',
+  'auth.inviteTitle': 'Вас запрошують\nдо MapMeet.',
+  'auth.inviteText': 'Прийміть запрошення — і акаунт готовий. Пароль не потрібен.',
+  'auth.inviteButton': 'Прийняти запрошення',
+  'auth.inviteExpired':
+    'Термін дії запрошення минув, або його вже використано. Якщо ви його вже приймали, увійдіть. Якщо ні — попросіть нове.',
+  'auth.magicTitle': 'Вхід\nу MapMeet.',
+  'auth.magicText': 'Один дотик — і ви всередині. Пароль не потрібен.',
+  'auth.magicExpired': 'Термін дії посилання минув, або його вже використано.',
+  'auth.recoverTitle': 'Оберіть новий\nпароль.',
+  'auth.recoverText': 'Продовжіть, щоб обрати новий пароль.',
+  'auth.recoverTextPhone': 'Відкрийте застосунок, щоб обрати його там.',
+  'auth.recoverButton': 'Продовжити',
+  'auth.recoverExpired':
+    'Термін дії посилання минув, або його вже використано. Запросіть нове.',
   'auth.resetExpiredTitle': 'Посилання більше не діє',
   'auth.resetExpiredText':
-    'Посилання для нового пароля діє один раз і лише на тому пристрої, де ви його запросили.',
+    'Посилання для нового пароля спрацьовує один раз і діє протягом години. Запросіть нове й відкрийте його на цьому пристрої.',
   'auth.resetExpiredAction': 'Надіслати нове',
+  'auth.resetSignedInTitle': 'Ви вже ввійшли',
+  'auth.resetSignedInText':
+    'Щоб обрати новий пароль, вийдіть з акаунта в налаштуваннях і натисніть «Забули?» на екрані входу.',
+  'auth.resetSignedInAction': 'Повернутися до MapMeet',
   'auth.signUpFailed': 'Не вдалося зареєструватися',
   'auth.haveAccount': 'Уже маєте акаунт?',
   'auth.signInArrow': 'Увійти →',
@@ -118,6 +136,8 @@ export const uk: Record<TranslationKey, Phrase> = {
   'welcome.title': 'Майже готово.',
   'welcome.subtitle':
     'Google передав ваше ім’я та фото. Оберіть нікнейм, який бачитимуть у профілі — його можна змінити пізніше в налаштуваннях.',
+  'welcome.subtitleInvited':
+    'Оберіть ім’я та нікнейм, які бачитимуть у профілі — їх можна змінити пізніше в налаштуваннях.',
   'welcome.usernameHint': 'Латинські літери, цифри, «_» і «.» — від 3 до 24 символів.',
   'welcome.checking': 'Перевіряємо…',
   'welcome.available': '@{username} вільний',
