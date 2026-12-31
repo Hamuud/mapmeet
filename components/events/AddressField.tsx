@@ -21,8 +21,15 @@ export type PlaceSearch = 'looking' | 'found' | 'none';
 
 type Status = 'idle' | 'searching' | 'found' | 'none' | 'failed';
 
-/** Place search. Type three letters, tap a match, and it bubbles up;
- *  the form owns the chosen place, so the field empties itself. */
+/** How long typing has to stop before we search. Nominatim allows one
+ *  request a second across everybody using the app and bans apps that
+ *  search on every keystroke, so don't shorten this while we use it:
+ *  https://operations.osmfoundation.org/policies/nominatim/ */
+const TYPING_PAUSE_MS = 1500;
+
+/** Place search. Type three letters and pause, or press Search; tap a
+ *  match and it bubbles up. The form owns the chosen place, so the field
+ *  empties itself. */
 export function AddressField({ onSelect, near, onSearching }: Props) {
   const t = useT();
   const [query, setQuery] = useState('');
@@ -46,8 +53,11 @@ export function AddressField({ onSelect, near, onSearching }: Props) {
     return () => onSearchingRef.current?.(null);
   }, [search]);
 
+  // Trimmed, so a space typed after a word doesn't search for it again.
+  const trimmed = query.trim();
+  /** Skips the rest of the pause, for the keyboard's Search key. */
+  const searchNow = useRef<(() => void) | null>(null);
   useEffect(() => {
-    const trimmed = query.trim();
     if (trimmed.length < 3) {
       setResults([]);
       setStatus('idle');
@@ -55,7 +65,11 @@ export function AddressField({ onSelect, near, onSearching }: Props) {
     }
     const controller = new AbortController();
     setStatus('searching');
-    const timer = setTimeout(async () => {
+    let started = false;
+    const run = async () => {
+      if (started) return;
+      started = true;
+      clearTimeout(timer);
       try {
         const hits = await geocodingService.search(
           trimmed,
@@ -70,18 +84,22 @@ export function AddressField({ onSelect, near, onSearching }: Props) {
         setResults([]);
         setStatus('failed');
       }
-    }, 400);
+    };
+    const timer = setTimeout(run, TYPING_PAUSE_MS);
+    searchNow.current = run;
     return () => {
+      searchNow.current = null;
       clearTimeout(timer);
       controller.abort();
     };
-  }, [query]);
+  }, [trimmed]);
 
   return (
     <View>
       <SearchField
         value={query}
         onChangeText={setQuery}
+        onSubmitEditing={() => searchNow.current?.()}
         placeholder={t('address.searchPlaceholder')}
         busy={status === 'searching'}
       />
