@@ -1,4 +1,5 @@
 import { Redirect, Stack, useSegments } from 'expo-router';
+import { StyleSheet, View } from 'react-native';
 
 import { LoadingSpinner } from '@/components/ui/LoadingSpinner';
 import { useT } from '@/i18n';
@@ -23,21 +24,27 @@ export default function AuthLayout() {
   const segments = useSegments();
   const onGate = GATES.includes(String(segments[segments.length - 1]));
 
-  // An email link is signing them in. The sign-in form it points at would
-  // only flash past, looking like a request to type a password.
-  if (linkStatus === 'working') {
-    return <LoadingSpinner fullScreen label={t('auth.signingIn')} />;
-  }
   if (status !== 'ready') return <LoadingSpinner fullScreen />;
   if (session && !onGate) return <Redirect href="/(tabs)/map" />;
 
   return (
-    <Stack
-      screenOptions={{
-        headerShown: false,
-        contentStyle: { backgroundColor: 'transparent' },
-        animation: 'slide_from_right',
-      }}
-    />
+    <View className="flex-1">
+      <Stack
+        screenOptions={{
+          headerShown: false,
+          contentStyle: { backgroundColor: 'transparent' },
+          animation: 'slide_from_right',
+        }}
+      />
+      {/* An email link is signing them in. The sign-in form it points at
+          would only flash past, looking like a request for a password.
+          Laid over the stack, never instead of it: a stack that unmounts
+          forgets where it was and comes back on its first screen, `age`. */}
+      {linkStatus === 'working' ? (
+        <View style={StyleSheet.absoluteFill}>
+          <LoadingSpinner fullScreen label={t('auth.signingIn')} />
+        </View>
+      ) : null}
+    </View>
   );
 }
