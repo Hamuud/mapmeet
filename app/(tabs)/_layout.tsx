@@ -70,7 +70,7 @@ export default function TabsLayout() {
   const status = useAuthStore((s) => s.status);
   const session = useAuthStore((s) => s.session);
   const profile = useAuthStore((s) => s.profile);
-  const unreadTotal = useChatStore((s) => s.unreadTotal);
+  const unreadChats = useChatStore((s) => s.unreadChats);
   const showWall = useAuthWallStore((s) => s.show);
 
   useEventsBootstrap();
@@ -157,9 +157,9 @@ export default function TabsLayout() {
         }}
         options={{
           title: t('tabs.chat'),
-          // Unread count across every chat the viewer belongs to.
+          // How many chats have something new in them.
           tabBarBadge:
-            unreadTotal > 0 ? (unreadTotal > 99 ? '99+' : unreadTotal) : undefined,
+            unreadChats > 0 ? (unreadChats > 99 ? '99+' : unreadChats) : undefined,
         }}
       />
       <Tabs.Screen

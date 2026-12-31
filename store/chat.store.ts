@@ -21,9 +21,10 @@ type ChatState = {
   /** Whether the last attempt failed. Same distinction, other end: an
    *  empty list because the network is down is not an empty inbox. */
   directFailed: boolean;
-  /** Unread across everything the badge speaks for — event chats, DMs
-   *  and group chats together. */
-  unreadTotal: number;
+  /** How many conversations have something new: event chats, DMs and
+   *  group chats together. Conversations, not messages, because that is
+   *  how people read a number on "Chats". */
+  unreadChats: number;
   /** Recompute previews for the given chats from one bounded query. */
   refresh: (eventIds: string[], viewerId: string) => Promise<void>;
   /** Reload the direct rooms. Safe to call often; `useChatSync`
@@ -38,17 +39,17 @@ type ChatState = {
  *  all the store held — so a direct message never reached the tab badge
  *  at all, and the only way to discover one was to open Chat and switch
  *  to Direct on the off-chance. */
-function totalUnread(
+function countUnread(
   previews: Map<string, ChatPreview>,
   dms: DmRoom[],
   groups: GroupRoom[],
 ): number {
   let n = 0;
   previews.forEach((p) => {
-    n += p.unreadCount;
+    if (p.unreadCount > 0) n += 1;
   });
-  for (const d of dms) n += d.unreadCount;
-  for (const g of groups) n += g.unreadCount;
+  for (const d of dms) if (d.unreadCount > 0) n += 1;
+  for (const g of groups) if (g.unreadCount > 0) n += 1;
   return n;
 }
 
@@ -62,18 +63,18 @@ export const useChatStore = create<ChatState>((set, get) => ({
   groups: [],
   directLoaded: false,
   directFailed: false,
-  unreadTotal: 0,
+  unreadChats: 0,
 
   refresh: async (eventIds, viewerId) => {
     if (eventIds.length === 0) {
       const { dms, groups } = get();
-      set({ previews: new Map(), unreadTotal: totalUnread(new Map(), dms, groups) });
+      set({ previews: new Map(), unreadChats: countUnread(new Map(), dms, groups) });
       return;
     }
     try {
       const previews = await messagesService.previews(eventIds, viewerId);
       const { dms, groups } = get();
-      set({ previews, unreadTotal: totalUnread(previews, dms, groups) });
+      set({ previews, unreadChats: countUnread(previews, dms, groups) });
     } catch {
       // messages table unreachable (migration not applied yet / offline)
       // — leave the last good state rather than zeroing the badge.
@@ -98,7 +99,7 @@ export const useChatStore = create<ChatState>((set, get) => ({
         // Only a total failure counts as failed; a half-loaded list is
         // still worth showing.
         directFailed: d.status === 'rejected' && g.status === 'rejected',
-        unreadTotal: totalUnread(prev.previews, dms, groups),
+        unreadChats: countUnread(prev.previews, dms, groups),
       });
     } catch {
       set({ directLoaded: true, directFailed: true });
@@ -112,6 +113,6 @@ export const useChatStore = create<ChatState>((set, get) => ({
       groups: [],
       directLoaded: false,
       directFailed: false,
-      unreadTotal: 0,
+      unreadChats: 0,
     }),
 }));

@@ -256,9 +256,9 @@ function ChatListBody() {
     return out.sort((a, b) => b.ts.localeCompare(a.ts));
   }, [events, previews, dms, groups, viewerId, now, mutedKeys, t]);
 
-  const unreadTotal = items.reduce((n, i) => n + i.unread, 0);
+  const unreadChats = items.filter((i) => i.unread > 0).length;
   // Reading the last of them takes the filter away with it.
-  const filter = chosen === 'unread' && unreadTotal === 0 ? 'all' : chosen;
+  const filter = chosen === 'unread' && unreadChats === 0 ? 'all' : chosen;
 
   const data = useMemo<ListItem[]>(() => {
     const chat = (i: Item): ListItem => ({ type: 'chat', key: i.key, row: i.row });
@@ -299,8 +299,8 @@ function ChatListBody() {
   const filters: Array<{ value: Filter; label: string; badge?: number }> = [
     { value: 'all', label: t('chat.filterAll') },
     // The same number as on the Chats tab, and what it is about.
-    ...(unreadTotal > 0
-      ? [{ value: 'unread' as const, label: t('chat.filterUnread'), badge: unreadTotal }]
+    ...(unreadChats > 0
+      ? [{ value: 'unread' as const, label: t('chat.filterUnread'), badge: unreadChats }]
       : []),
     { value: 'events', label: t('chat.tabActive') },
     { value: 'people', label: t('chat.tabDirect') },
