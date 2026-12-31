@@ -553,7 +553,7 @@ function MyEventsBody() {
                       />
                       <ActionChip
                         icon="chatbubbles-outline"
-                        label={t('sheet.chat')}
+                        label={t('preview.chat')}
                         onPress={() => openChat(item.id)}
                       />
                       {/* Delete is inside the event: a bin on every row
@@ -595,7 +595,7 @@ function MyEventsBody() {
                     <>
                       <ActionChip
                         icon="chatbubbles-outline"
-                        label={t('sheet.chat')}
+                        label={t('preview.chat')}
                         onPress={() => openChat(item.id)}
                       />
                     </>

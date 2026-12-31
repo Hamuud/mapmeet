@@ -23,6 +23,7 @@ import { NotificationsRow } from '@/components/chat/NotificationsRow';
 import { RoleTag } from '@/components/chat/RoleTag';
 import { RoomFailed } from '@/components/chat/RoomFailed';
 import { RoomLoading } from '@/components/chat/RoomLoading';
+import { WhoReads } from '@/components/chat/WhoReads';
 import { RoomHeader, useRoomHeaderHeight } from '@/components/chat/RoomHeader';
 import { ScreenColumn } from '@/components/ui/ScreenColumn';
 import { Icon } from '@/components/ui/Icon';
@@ -352,6 +353,9 @@ export default function GroupRoomScreen() {
             viewabilityConfig={extras.viewabilityConfig}
             onScrollToIndexFailed={extras.onScrollToIndexFailed}
             ListHeaderComponent={<TypingIndicator names={extras.typerNames} />}
+            ListFooterComponent={
+              visible.length > 0 ? <WhoReads text={t('group.whoReads')} /> : null
+            }
             style={{ marginTop: headerHeight }}
             contentContainerStyle={{ paddingVertical: 8 }}
             renderItem={({ item }) => {
@@ -567,6 +571,10 @@ export default function GroupRoomScreen() {
               );
             })}
           </View>
+          {/* Right above the two ways of letting somebody in. */}
+          <Text className="text-[13px] leading-[18px] text-muted-light dark:text-muted-dark">
+            {t('group.whoReads')}
+          </Text>
           <PrimaryButton
             label={t('group.inviteFriends')}
             variant="secondary"

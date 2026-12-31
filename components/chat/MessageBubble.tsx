@@ -29,6 +29,9 @@ type Props = {
   isOwn: boolean;
   /** The last thing the viewer sent here. */
   isLatestOwn?: boolean;
+  /** Nobody else is in this chat yet: "not read yet" would sound as if
+   *  somebody had received it. */
+  alone?: boolean;
   /** The message this one replies to, resolved by the parent from the
    *  loaded window (null = quoted message not in the last 100). */
   repliedTo?: MessageWithSender | null;
@@ -164,6 +167,7 @@ export function MessageBubble({
   message,
   isOwn,
   isLatestOwn = false,
+  alone = false,
   repliedTo,
   viewerId,
   favoriteReaction,
@@ -411,7 +415,17 @@ export function MessageBubble({
               otherwise fall back to ✓ (sent) / ✓✓ (read) ticks. */}
           {isPending(message) ? (
             // Not a tick yet: a tick says it has gone.
-            <Icon name="time-outline" size={12} tone={onBrand ? 'white' : 'muted'} />
+            <>
+              <Text
+                className={[
+                  'text-[11px] font-medium',
+                  onBrand ? 'text-white/90' : 'text-muted-light dark:text-muted-dark',
+                ].join(' ')}
+              >
+                · {t('bubble.sending')}
+              </Text>
+              <Icon name="time-outline" size={12} tone={onBrand ? 'white' : 'muted'} />
+            </>
           ) : isOwn ? (
             read && message.read_at ? (
               <Text className="text-[11px] font-medium text-white/90">
@@ -430,7 +444,7 @@ export function MessageBubble({
                         : 'text-muted-light dark:text-muted-dark',
                     ].join(' ')}
                   >
-                    · {t(read ? 'bubble.read' : 'bubble.sent')}
+                    · {t(read ? 'bubble.read' : alone ? 'bubble.sentAlone' : 'bubble.sent')}
                   </Text>
                 ) : null}
                 <Ticks read={read} onBrand={onBrand} />

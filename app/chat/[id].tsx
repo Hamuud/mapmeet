@@ -39,7 +39,6 @@ import { useAuth } from '@/hooks/useAuth';
 import { useChat } from '@/hooks/useChat';
 import { inviteeNames, useInvitees } from '@/hooks/useInvitees';
 import { useLocation } from '@/hooks/useLocation';
-import { useVenue } from '@/hooks/useVenue';
 import { messagesService } from '@/services/messages.service';
 import { pollsService } from '@/services/polls.service';
 import { useEventsStore } from '@/store/events.store';
@@ -69,7 +68,6 @@ export default function ChatRoomScreen() {
   const moderationGuard = useModerationStore((s) => s.guard);
 
   const event = useEventsStore((s) => s.events.find((e) => e.id === eventId)) ?? null;
-  const venue = useVenue(event);
   const { messages, status, refetch, sendText } = useChat(eventId ?? null, viewerId);
   const recorder = useVoiceRecorder();
   const listRef = useRef<FlatList<MessageWithSender> | null>(null);
@@ -286,7 +284,7 @@ export default function ChatRoomScreen() {
   return (
     <SafeAreaView className="flex-1 bg-surface-light dark:bg-surface-dark" edges={['top']}>
       <ScreenColumn>
-        {/* Single merged header: back · emoji · title/meta/venue · members.
+        {/* Single merged header: back · emoji · title/when · members.
             The event block is tappable (chevron hints at the detail
             sheet); the members icon sits beside it. No duplicate title. */}
         <KeyboardAvoidingView
@@ -325,6 +323,7 @@ export default function ChatRoomScreen() {
                     message={item}
                     isOwn={item.sender_id === viewerId}
                     isLatestOwn={item.id === latestOwnId}
+                    alone={alone}
                     repliedTo={item.reply_to ? (byId.get(item.reply_to) ?? null) : null}
                     viewerId={viewerId}
                     favoriteReaction={favoriteReaction}
@@ -423,14 +422,13 @@ export default function ChatRoomScreen() {
           onBack={() => goBack('/(tabs)/chat')}
           avatar={<GroupAvatar emoji={event.emoji} size={34} radius={12} />}
           title={event.title}
-          // One line, like the other rooms: when, then who. On your own the
-          // line above the message box says that, so the place goes here.
+          // The same words as in the list of chats: that it is an event, and
+          // when. The place is one tap away, and never fitted here.
           subtitle={[
-            formatEventDate(event.event_date),
-            formatEventTime(event.event_time),
-            isJustMe(event)
-              ? venue?.split(',')[0]
-              : t('preview.going', { count: event.participant_count }),
+            t(event.creator_id === viewerId ? 'chat.kindYourEvent' : 'chat.kindEvent', {
+              when: `${formatEventDate(event.event_date)}, ${formatEventTime(event.event_time)}`,
+            }),
+            isJustMe(event) ? '' : t('preview.going', { count: event.participant_count }),
           ]
             .filter(Boolean)
             .join(' · ')}

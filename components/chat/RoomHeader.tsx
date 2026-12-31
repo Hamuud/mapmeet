@@ -25,6 +25,8 @@ type Props = {
   muted?: boolean;
   onPressTitle: () => void;
   titleLabel?: string;
+  /** The title leads to another page, not to a panel over this one. */
+  titleOpensPage?: boolean;
   actions: Action[];
   /** Reports where the messages have to start. */
   onHeight: (height: number) => void;
@@ -52,6 +54,7 @@ export function RoomHeader({
   muted,
   onPressTitle,
   titleLabel,
+  titleOpensPage,
   actions,
   onHeight,
 }: Props) {
@@ -92,7 +95,11 @@ export function RoomHeader({
               {titleBadge}
               {muted ? <Icon name="notifications-off" size={12} tone="muted" /> : null}
               {/* The title opens something; nothing else says so. */}
-              <Icon name="chevron-down" size={12} tone="muted" />
+              <Icon
+                name={titleOpensPage ? 'chevron-forward' : 'chevron-down'}
+                size={12}
+                tone="muted"
+              />
             </View>
             <Text
               className={[

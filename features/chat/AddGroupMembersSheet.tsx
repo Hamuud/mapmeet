@@ -97,7 +97,7 @@ export function AddGroupMembersSheet({
           <Text className="mb-3 text-[13px] leading-[18px] text-ink2-light dark:text-ink2-dark">
             {allIn
               ? t('addMembers.allInHint')
-              : t('newGroup.whenTold', { button: t('addMembers.submit') })}
+              : t('addMembers.whenTold', { button: t('addMembers.submit') })}
           </Text>
           <FriendPicker
             friends={friends}

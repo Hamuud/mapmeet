@@ -22,6 +22,7 @@ import { useRoomExtras } from '@/hooks/useRoomExtras';
 import { RoomFailed } from '@/components/chat/RoomFailed';
 import { NotificationsRow } from '@/components/chat/NotificationsRow';
 import { RoomLoading } from '@/components/chat/RoomLoading';
+import { WhoReads } from '@/components/chat/WhoReads';
 import { RoomHeader, useRoomHeaderHeight } from '@/components/chat/RoomHeader';
 import { ScreenColumn } from '@/components/ui/ScreenColumn';
 import { Icon } from '@/components/ui/Icon';
@@ -389,6 +390,11 @@ export default function DmRoomScreen() {
             viewabilityConfig={extras.viewabilityConfig}
             onScrollToIndexFailed={extras.onScrollToIndexFailed}
             ListHeaderComponent={<TypingIndicator names={extras.typerNames} />}
+            ListFooterComponent={
+              visible.length > 0 ? (
+                <WhoReads text={t('dm.whoReads', { name: other.display_name })} />
+              ) : null
+            }
             style={{ marginTop: headerHeight }}
             contentContainerStyle={{ paddingVertical: 8 }}
             renderItem={({ item }) => {
@@ -541,6 +547,7 @@ export default function DmRoomScreen() {
             router.navigate({ pathname: '/user/[username]', params: { username: other.username } })
           }
           titleLabel={t('dm.openProfile', { name: other.display_name })}
+          titleOpensPage
           onHeight={setHeaderHeight}
           actions={[
             {
@@ -573,6 +580,9 @@ export default function DmRoomScreen() {
               accessibilityLabel={t('common.close')}
             />
           </View>
+          <Text className="-mt-1 text-[13px] leading-[18px] text-muted-light dark:text-muted-dark">
+            {t('dm.whoReads', { name: other.display_name })}
+          </Text>
           <NotificationsRow muted={extras.muted} onToggle={extras.toggleMute} />
           <PrimaryButton
             label={t('dm.viewProfile')}
