@@ -312,7 +312,11 @@ export default function ChatRoomScreen() {
             contentContainerStyle={{ paddingVertical: 8 }}
             renderItem={({ item }) => {
               return (
-                <View>
+                <View
+                  className={
+                    item.id === extras.foundId ? 'bg-brand-500/10 dark:bg-brand-300/20' : ''
+                  }
+                >
                   {item.id === extras.firstUnreadId ? (
                     <UnreadDivider count={extras.unreadCount} />
                   ) : null}
@@ -448,10 +452,9 @@ export default function ChatRoomScreen() {
         search={(q) => messagesService.search(eventId!, q)}
         onPick={(m) => {
           setSearchOpen(false);
-          // Reveal it if it is in the loaded window; otherwise the sheet
-          // has at least shown the text, which is most of what someone
-          // searching for it wanted.
-          extras.reveal(visible.findIndex((x) => x.id === m.id));
+          if (!extras.reveal(visible, m.id)) {
+            toast.show(t('room.searchTooFar'), 'info');
+          }
         }}
       />
 

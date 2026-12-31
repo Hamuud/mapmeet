@@ -178,13 +178,31 @@ export function useRoomExtras({
     setMissed(0);
   }, [listRef]);
 
-  /** Bring a message into view. `index` counts from the newest. */
-  const reveal = useCallback(
-    (index: number) => {
-      if (index < 0) return;
-      listRef.current?.scrollToIndex({ index, animated: true, viewPosition: 0.5 });
-    },
+  const scrollTo = useCallback(
+    (index: number) =>
+      listRef.current?.scrollToIndex({ index, animated: true, viewPosition: 0.5 }),
     [listRef],
+  );
+  // The message that was looked for, marked for a moment: in a screen full
+  // of bubbles nothing else says which one it was.
+  const [foundId, setFoundId] = useState<string | null>(null);
+  useEffect(() => {
+    if (!foundId) return;
+    const timer = setTimeout(() => setFoundId(null), 2500);
+    return () => clearTimeout(timer);
+  }, [foundId]);
+
+  /** Bring a message from a search into view, given the rows on screen
+   *  (newest first). False when it is older than what is loaded. */
+  const reveal = useCallback(
+    (rows: MessageWithSender[], id: string) => {
+      const index = rows.findIndex((m) => m.id === id);
+      if (index < 0) return false;
+      scrollTo(index);
+      setFoundId(id);
+      return true;
+    },
+    [scrollTo],
   );
   /** The list hasn't measured that far back yet: go to about the right
    *  place so it does, then try again. Without this the list throws. */
@@ -194,13 +212,14 @@ export function useRoomExtras({
         offset: info.averageItemLength * info.index,
         animated: false,
       });
-      setTimeout(() => reveal(info.index), 120);
+      setTimeout(() => scrollTo(info.index), 120);
     },
-    [listRef, reveal],
+    [listRef, scrollTo],
   );
 
   return {
     reveal,
+    foundId,
     onScrollToIndexFailed,
     muted,
     muteReady,

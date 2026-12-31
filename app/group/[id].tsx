@@ -356,7 +356,11 @@ export default function GroupRoomScreen() {
             contentContainerStyle={{ paddingVertical: 8 }}
             renderItem={({ item }) => {
               return (
-                <View>
+                <View
+                  className={
+                    item.id === extras.foundId ? 'bg-brand-500/10 dark:bg-brand-300/20' : ''
+                  }
+                >
                   {item.id === extras.firstUnreadId ? (
                     <UnreadDivider count={extras.unreadCount} />
                   ) : null}
@@ -658,7 +662,9 @@ export default function GroupRoomScreen() {
         search={(q) => (groupId ? groupsService.searchMessages(groupId, q) : Promise.resolve([]))}
         onPick={(m) => {
           setSearchOpen(false);
-          extras.reveal(visible.findIndex((x) => x.id === m.id));
+          if (!extras.reveal(visible, m.id)) {
+            toast.show(t('room.searchTooFar'), 'info');
+          }
         }}
       />
     </SafeAreaView>

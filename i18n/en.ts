@@ -436,6 +436,7 @@ export const en = {
   'system.groupRemoved': '{name} was removed from the group',
   'system.groupRenamed': '{name} renamed the group to {title}',
   'system.closing': '⏳ The event is ending. In 30 minutes this chat moves to Past.',
+  'system.blocked': 'This conversation was blocked.',
   'chat.filterGroups': 'Groups',
   'chat.kindEvent': 'Event · {when}',
   'chat.kindYourEvent': 'Your event · {when}',
@@ -494,6 +495,8 @@ export const en = {
   'room.searchPlaceholder': 'Search messages',
   'room.searchPrompt': 'Find a message',
   'room.searchNoResults': 'Nothing found',
+  'room.searchTooFar': 'That message is too far back to jump to.',
+  'room.searchFailed': "Couldn't search. Check your connection.",
   'room.searchNoResultsHint': 'Only text messages are searchable.',
   'room.unreadDivider': {
     one: '{count} new message',

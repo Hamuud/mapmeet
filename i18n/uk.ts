@@ -437,6 +437,7 @@ export const uk: Record<TranslationKey, Phrase> = {
   'system.groupRemoved': '{name} більше не в групі: рішення власника',
   'system.groupRenamed': '{name} змінює назву групи на «{title}»',
   'system.closing': '⏳ Подія завершується. За 30 хвилин цей чат перейде до минулих.',
+  'system.blocked': 'Цю розмову заблоковано.',
   'chat.filterGroups': 'Групи',
   'chat.kindEvent': 'Подія · {when}',
   'chat.kindYourEvent': 'Ваша подія · {when}',
@@ -495,6 +496,8 @@ export const uk: Record<TranslationKey, Phrase> = {
   'room.searchPlaceholder': 'Пошук повідомлень',
   'room.searchPrompt': 'Знайти повідомлення',
   'room.searchNoResults': 'Нічого не знайдено',
+  'room.searchTooFar': 'Це повідомлення задалеко, щоб до нього перейти.',
+  'room.searchFailed': 'Не вдалося виконати пошук. Перевірте зʼєднання.',
   'room.searchNoResultsHint': 'Шукати можна лише текстові повідомлення.',
   'room.unreadDivider': {
     one: '{count} нове повідомлення',

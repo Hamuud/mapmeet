@@ -34,6 +34,7 @@ const LINES: Array<{ ends: string; other: TranslationKey; you?: TranslationKey }
 
 const RENAMED = ' renamed the group to ';
 const CLOSING = '⏳ This chat moves to Archive';
+const BLOCKED = 'You have been blocked by a user';
 
 /** Turns those lines into the viewer's language, and their own name into
  *  "You". Anything it doesn't know is returned as it came. */
@@ -46,6 +47,8 @@ export function useSystemText() {
   return useCallback(
     (text: string, senderId: string | null) => {
       if (text.startsWith(CLOSING)) return t('system.closing');
+      // Both people see this one, the one who blocked included.
+      if (text === BLOCKED) return t('system.blocked');
       const renamed = text.indexOf(RENAMED);
       if (renamed > 0) {
         return t('system.groupRenamed', {
