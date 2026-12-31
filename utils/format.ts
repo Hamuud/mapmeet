@@ -39,6 +39,17 @@ export function formatRelativeTime(iso: string): string {
   const diff = Math.round((then - now) / 1000);
   const abs = Math.abs(diff);
 
+  // Older than a week: the day itself, written like every other date here.
+  // All in digits, 10/11 is two different days depending on the reader.
+  if (abs >= 604_800) {
+    const date = new Date(iso);
+    return date.toLocaleDateString(currentBcp47(), {
+      day: 'numeric',
+      month: 'short',
+      year: date.getFullYear() === new Date().getFullYear() ? undefined : 'numeric',
+    });
+  }
+
   // Hermes on iOS ships without Intl.RelativeTimeFormat (only part of
   // Intl is compiled in) — constructing it crashes the whole screen.
   // Feature-detect and fall back to compact hand-rolled labels, which
@@ -60,9 +71,6 @@ export function formatRelativeTime(iso: string): string {
       ? t('time.minutesShort', { n: Math.floor(abs / 60) })
       : abs < 86_400
         ? t('time.hoursShort', { n: Math.floor(abs / 3600) })
-        : abs < 604_800
-          ? t('time.daysShort', { n: Math.floor(abs / 86_400) })
-          : null;
-  if (short === null) return new Date(iso).toLocaleDateString(currentBcp47());
+        : t('time.daysShort', { n: Math.floor(abs / 86_400) });
   return diff <= 0 ? t('time.agoSuffix', { v: short }) : short;
 }
