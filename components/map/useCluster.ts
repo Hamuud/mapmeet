@@ -63,10 +63,9 @@ export function useCluster(
   const index = useMemo(() => {
     const idx = new Supercluster<EventFeature['properties']>({
       // Bigger grouping radius + minPoints 2 so even TWO nearby events
-      // merge into one cluster circle instead of rendering as two
+      // merge into one cluster marker instead of rendering as two
       // overlapping pins (which is what "two microphones stacked on
-      // Brovary" was). The rotating-emoji circle is the whole point of a
-      // cluster, so we want it to kick in as early as a pair.
+      // Brovary" was).
       radius: 80,
       maxZoom: 18,
       minPoints: 2,

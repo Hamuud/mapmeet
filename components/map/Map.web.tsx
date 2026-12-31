@@ -3,6 +3,12 @@ import 'maplibre-gl/dist/maplibre-gl.css';
 import { forwardRef, useEffect, useImperativeHandle, useRef } from 'react';
 
 import { clusterEmojis } from './clusterEmojis';
+import {
+  CLUSTER_COUNT_RING,
+  CLUSTER_PIN_CORNER,
+  CLUSTER_PIN_POINT,
+  clusterLayout,
+} from './clusterLayout';
 import type { MapProps, MapRef, MapStyle } from './Map.types';
 import { particleLayout } from '@/features/events/pinParticles';
 import {
@@ -408,7 +414,7 @@ function installCustomLayers(map: maplibregl.Map, events: EventWithCreator[]) {
       cluster: true,
       // Match the native useCluster tuning: radius 80 + a 2-point
       // minimum so even a pair of nearby events merges into the
-      // rotating-emoji circle rather than stacking as two pins.
+      // cluster marker rather than stacking as two pins.
       clusterRadius: 80,
       clusterMinPoints: 2,
       clusterMaxZoom: 18,
@@ -420,83 +426,58 @@ function installCustomLayers(map: maplibregl.Map, events: EventWithCreator[]) {
   }
 }
 
-/** Brand indigo — the cluster circle's fill (deliberately not ink:
- *  "the circle shouldn't be black"). */
-const CLUSTER_BG = '#4B5FE0';
-// "Barely noticeable" — 40 s per revolution. Kept in lockstep with the
-// native ORBIT_MS.
-const ORBIT_SECONDS = 40;
-
-/** (Re)build a cluster's DOM: a colored circle with the events' emojis
- *  slowly orbiting inside it, plus a count badge when the cluster holds
- *  more events than emojis shown. The ring rotates as a whole; each
- *  emoji counter-rotates at the same rate so the glyphs stay upright
- *  while travelling the circle. */
+/** (Re)build a cluster's DOM: the events' pins huddled together with the
+ *  count in front. Same numbers as the native ClusterPins, in this map's
+ *  colours. Everything goes in an inner box because MapLibre positions
+ *  `el` through its own class and inline transform. */
 function styleClusterElement(
   el: HTMLDivElement,
   emojis: string[],
   count: number,
 ) {
-  if (!document.getElementById('mm-cluster-keyframes')) {
-    const style = document.createElement('style');
-    style.id = 'mm-cluster-keyframes';
-    style.textContent = `
-      @keyframes mm-orbit { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
-      @keyframes mm-orbit-rev { from { transform: rotate(0deg); } to { transform: rotate(-360deg); } }
-    `;
-    document.head.appendChild(style);
-  }
+  const layout = clusterLayout(emojis.length);
+  el.style.cursor = 'pointer';
 
-  el.textContent = '';
-  el.style.cssText = `position:relative;cursor:pointer;`;
+  const box = document.createElement('div');
+  box.style.cssText = `position:relative;width:${layout.box}px;height:${layout.box}px;`;
 
-  const n = emojis.length;
-  // Kept in lockstep with the native ClusterBubble sizes so the two
-  // platforms feel identical.
-  const size = n === 1 ? 52 : n === 2 ? 60 : n === 3 ? 68 : n === 4 ? 74 : 80;
-  const radius = n === 1 ? 0 : size / 2 - 16;
-
-  const circle = document.createElement('div');
-  circle.style.cssText = `
-    position:relative;width:${size}px;height:${size}px;border-radius:9999px;
-    background:${CLUSTER_BG};
-    border:2px solid rgba(253,252,248,0.95);
-    box-shadow:0 8px 16px rgba(0,0,0,0.28);
-  `;
-
-  const ring = document.createElement('div');
-  ring.style.cssText = `position:absolute;inset:0;animation:mm-orbit ${ORBIT_SECONDS}s linear infinite;`;
-  emojis.forEach((emoji, i) => {
-    const angle = (i / n) * 2 * Math.PI - Math.PI / 2;
-    const x = size / 2 - 2 + radius * Math.cos(angle); // -2: border offset
-    const y = size / 2 - 2 + radius * Math.sin(angle);
-    const wrap = document.createElement('div');
-    wrap.style.cssText = `
-      position:absolute;left:${Math.round(x - 11)}px;top:${Math.round(y - 11)}px;
-      width:22px;height:22px;display:flex;align-items:center;justify-content:center;
-      font-size:14px;line-height:1;
-      animation:mm-orbit-rev ${ORBIT_SECONDS}s linear infinite;
-    `;
-    wrap.textContent = emoji;
-    ring.appendChild(wrap);
-  });
-  circle.appendChild(ring);
-  el.appendChild(circle);
-
-  if (count > emojis.length) {
-    const badge = document.createElement('div');
-    badge.style.cssText = `
-      position:absolute;top:-5px;right:-5px;
-      height:20px;min-width:20px;padding:0 4px;border-radius:9999px;
-      background:${DS.ink};color:${DS.paper};
-      border:1px solid rgba(253,252,248,0.9);
+  for (const pin of layout.pins) {
+    const round = pin.size * CLUSTER_PIN_CORNER;
+    const tile = document.createElement('div');
+    tile.style.cssText = `
+      position:absolute;box-sizing:border-box;
+      left:${pin.x - pin.size / 2}px;top:${pin.y - pin.size / 2}px;
+      width:${pin.size}px;height:${pin.size}px;
       display:flex;align-items:center;justify-content:center;
-      font-size:11px;font-weight:700;
-      font-family: Manrope, -apple-system, sans-serif;
+      border-radius:${round}px ${round}px ${round}px ${CLUSTER_PIN_POINT}px;
+      transform:rotate(${pin.tilt}deg);
+      background:${DS.panel};border:1px solid ${DS.border};
+      box-shadow:0 3px 8px rgba(20,20,26,0.18);
+      font-size:${pin.fontSize}px;line-height:1;
     `;
-    badge.textContent = String(count);
-    el.appendChild(badge);
+    const glyph = document.createElement('span');
+    glyph.style.cssText = `position:relative;left:${pin.nudge}px;`;
+    glyph.textContent = emojis[pin.emoji] ?? '';
+    tile.appendChild(glyph);
+    box.appendChild(tile);
   }
+
+  const { y, height, fontSize } = layout.count;
+  const number = document.createElement('div');
+  number.style.cssText = `
+    position:absolute;box-sizing:border-box;
+    left:50%;top:${y}px;transform:translate(-50%,-50%);
+    height:${height}px;min-width:${height}px;padding:0 5px;border-radius:9999px;
+    background:${DS.ink};color:${DS.paper};
+    box-shadow:0 0 0 ${CLUSTER_COUNT_RING}px ${DS.panel};
+    display:flex;align-items:center;justify-content:center;
+    font-size:${fontSize}px;font-weight:700;line-height:1;
+    font-family: Manrope, -apple-system, sans-serif;
+  `;
+  number.textContent = String(count);
+  box.appendChild(number);
+
+  el.replaceChildren(box);
 }
 
 export const Map = forwardRef<MapRef, MapProps>(function Map(
@@ -520,7 +501,7 @@ export const Map = forwardRef<MapRef, MapProps>(function Map(
   const markersRef = useRef<globalThis.Map<string, maplibregl.Marker>>(
     new globalThis.Map(),
   );
-  /** Emoji-chip markers for clusters, keyed by MapLibre cluster_id.
+  /** Markers for clusters, keyed by MapLibre cluster_id.
    *  `key` fingerprints the rendered content (emojis + count) so a sync
    *  pass can skip restyling untouched chips. */
   const clusterMarkersRef = useRef<
@@ -768,7 +749,7 @@ export const Map = forwardRef<MapRef, MapProps>(function Map(
 
   // Cluster sync — replaces the old circle/count layers. Enumerates the
   // source's cluster features (dedup by cluster_id: tiles overlap),
-  // renders each as an emoji-chip DOM marker, hides the individual
+  // renders each as a DOM marker, hides the individual
   // markers it swallows, and prunes chips whose cluster dissolved.
   // Runs on every moveend/sourcedata; markers mutate in place so
   // there's no flicker.

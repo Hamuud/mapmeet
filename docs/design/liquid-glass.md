@@ -77,6 +77,11 @@ effect only reads as glass because the page beneath it is solid.
 Shapes carry meaning too. Controls are capsules, people are circles, groups and
 events are rounded tiles.
 
+**Several events in one place** are a small huddle of those same tiles: up to three,
+with the most common kind in front and no emoji shown twice. The number of events is
+always there, in ink on the front tile's lower edge. If they are all the same kind, the
+tile behind is blank. Sizes and positions are in `components/map/clusterLayout.ts`.
+
 ## 3. Tokens
 
 ### Colour

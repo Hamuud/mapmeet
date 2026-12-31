@@ -1,13 +1,12 @@
 import {
   forwardRef,
   useCallback,
-  useEffect,
   useImperativeHandle,
   useMemo,
   useRef,
   useState,
 } from 'react';
-import { Animated, Easing, Platform, StyleSheet, Text, View } from 'react-native';
+import { Platform, StyleSheet, Text, View } from 'react-native';
 import MapView, {
   Marker,
   PROVIDER_DEFAULT,
@@ -19,10 +18,17 @@ import MapView, {
 } from 'react-native-maps';
 
 import { clusterEmojis } from './clusterEmojis';
+import {
+  CLUSTER_COUNT_RING,
+  CLUSTER_PIN_CORNER,
+  CLUSTER_PIN_POINT,
+  clusterLayout,
+} from './clusterLayout';
 import { MapMarker, PendingMarker, pinPlacement } from './MapMarker';
 import { useCluster } from './useCluster';
 import type { MapProps, MapRef, MapStyle } from './Map.types';
 import { isAnimatedEffect, resolvePinStyle } from '@/features/events/pinStyle';
+import { useThemeColors } from '@/hooks/useThemeColors';
 import { useT } from '@/i18n';
 import { useTabBarInset } from '@/components/ui/FloatingTabBar';
 import type { EventWithCreator, LatLng } from '@/types';
@@ -59,6 +65,7 @@ export const Map = forwardRef<MapRef, MapProps>(function Map(
   ref,
 ) {
   const t = useT();
+  const { isDark } = useThemeColors();
   const mapRef = useRef<MapView | null>(null);
   const bottomInset = useTabBarInset();
   const [region, setRegion] = useState<Region>({
@@ -167,32 +174,37 @@ export const Map = forwardRef<MapRef, MapProps>(function Map(
         </Marker>
       ) : null}
 
-      {clusters.map((c) =>
-        c.kind === 'cluster' ? (
+      {clusters.map((c) => {
+        if (c.kind === 'point') {
+          return (
+            <EventMarker
+              key={c.id}
+              event={c.event}
+              coordinate={c.coordinate}
+              selected={false}
+              onPress={onMarkerPress}
+            />
+          );
+        }
+        const emojis = clusterEmojis(c.leaves());
+        return (
           <Marker
-            key={c.id}
+            // Everything drawn is in the key: Android draws the marker once,
+            // as a bitmap, and cluster ids are reused for other events.
+            key={`${c.id}|${emojis.join('')}|${c.count}|${isDark}`}
             coordinate={c.coordinate}
-            // Center anchor — the bubble is a round chip, not a pin.
+            // Centred: it stands for an area, so no part of it points.
             anchor={{ x: 0.5, y: 0.5 }}
             onPress={() => onClusterTap?.(c.leaves())}
-            // Live view, NOT a snapshot: tracksViewChanges={false}
-            // freezes the marker as a bitmap and the orbit animation
-            // would never draw. Clusters are few, so the re-render cost
-            // is fine — individual pins below stay snapshotted.
-            tracksViewChanges
+            // Over the blue location dot, which would hide the front pin.
+            zIndex={1}
+            tracksViewChanges={false}
+            accessibilityLabel={t('cluster.eventsHere', { count: c.count })}
           >
-            <ClusterBubble events={c.leaves()} count={c.count} />
+            <ClusterPins emojis={emojis} count={c.count} />
           </Marker>
-        ) : (
-          <EventMarker
-            key={c.id}
-            event={c.event}
-            coordinate={c.coordinate}
-            selected={false}
-            onPress={onMarkerPress}
-          />
-        ),
-      )}
+        );
+      })}
 
       {selectedEvent ? (
         <EventMarker
@@ -254,109 +266,83 @@ function EventMarker({
   );
 }
 
-/** Brand indigo — the cluster circle's fill (deliberately not ink). */
-const CLUSTER_BG = '#4B5FE0';
-// "Barely noticeable" — 40 s per revolution. At two/three emojis this
-// reads as a slow drift, not a spin; the eye picks up motion only when
-// something else on screen is still.
-const ORBIT_MS = 40000;
-
-/** Cluster marker: a colored circle with the events' emojis slowly
- *  orbiting inside it. ≤5 events → one emoji each (🎫🎫 reads as "two
- *  events"); more → up to 5 distinct emojis + a count badge. The ring
- *  spins as a whole; each emoji counter-rotates to stay upright. */
-function ClusterBubble({
-  events,
-  count,
-}: {
-  events: EventWithCreator[];
-  count: number;
-}) {
-  const emojis = clusterEmojis(events);
-  const showBadge = count > emojis.length;
-
-  const spin = useRef(new Animated.Value(0)).current;
-  useEffect(() => {
-    const loop = Animated.loop(
-      Animated.timing(spin, {
-        toValue: 1,
-        duration: ORBIT_MS,
-        easing: Easing.linear,
-        useNativeDriver: true,
-      }),
-    );
-    loop.start();
-    return () => loop.stop();
-  }, [spin]);
-  const rotate = spin.interpolate({ inputRange: [0, 1], outputRange: ['0deg', '360deg'] });
-  const counterRotate = spin.interpolate({
-    inputRange: [0, 1],
-    outputRange: ['360deg', '0deg'],
-  });
-
-  const n = emojis.length;
-  // Slightly larger than the previous chip — the cluster reads as
-  // "a group" rather than "another pin". n=1 keeps the circle so the
-  // marker's identity as a cluster stays legible; the emoji just sits
-  // centred.
-  const size = n === 1 ? 52 : n === 2 ? 60 : n === 3 ? 68 : n === 4 ? 74 : 80;
-  const radius = n === 1 ? 0 : size / 2 - 16;
+/** Cluster marker: the events' own pins huddled together, with how many
+ *  there are in front. The number is always shown. */
+function ClusterPins({ emojis, count }: { emojis: string[]; count: number }) {
+  const colors = useThemeColors();
+  const layout = clusterLayout(emojis.length);
+  const countHeight = layout.count.height + CLUSTER_COUNT_RING * 2;
 
   return (
-    <View>
+    <View style={{ width: layout.box, height: layout.box }}>
+      {layout.pins.map((pin) => (
+        <View
+          key={pin.emoji}
+          style={{
+            position: 'absolute',
+            left: pin.x - pin.size / 2,
+            top: pin.y - pin.size / 2,
+            width: pin.size,
+            height: pin.size,
+            alignItems: 'center',
+            justifyContent: 'center',
+            borderRadius: pin.size * CLUSTER_PIN_CORNER,
+            borderBottomLeftRadius: CLUSTER_PIN_POINT,
+            borderWidth: 1,
+            borderColor: colors.isDark ? colors.glassEdge : colors.hairline,
+            backgroundColor: colors.raised,
+            shadowColor: '#14141A',
+            shadowOpacity: colors.isDark ? 0.45 : 0.18,
+            shadowRadius: 4,
+            shadowOffset: { width: 0, height: 3 },
+            elevation: 3,
+            transform: [{ rotate: `${pin.tilt}deg` }],
+          }}
+        >
+          <Text
+            allowFontScaling={false}
+            style={{ fontSize: pin.fontSize, left: pin.nudge }}
+          >
+            {emojis[pin.emoji] ?? ''}
+          </Text>
+        </View>
+      ))}
       <View
         style={{
-          width: size,
-          height: size,
-          borderRadius: size / 2,
-          backgroundColor: CLUSTER_BG,
-          borderWidth: 2,
-          borderColor: 'rgba(253,252,248,0.95)',
-          shadowColor: '#000',
-          shadowOpacity: 0.28,
-          shadowRadius: 8,
-          shadowOffset: { width: 0, height: 4 },
+          position: 'absolute',
+          left: 0,
+          right: 0,
+          top: layout.count.y - countHeight / 2,
+          alignItems: 'center',
+          // Above the pins, whose elevation would cover it on Android.
           elevation: 4,
         }}
       >
-        <Animated.View
-          style={[StyleSheet.absoluteFillObject, { transform: [{ rotate }] }]}
-        >
-          {emojis.map((emoji, i) => {
-            const angle = (i / n) * 2 * Math.PI - Math.PI / 2;
-            // -2 keeps the ring centred inside the 2px border box.
-            const x = size / 2 - 2 + radius * Math.cos(angle);
-            const y = size / 2 - 2 + radius * Math.sin(angle);
-            return (
-              <Animated.View
-                key={`${emoji}-${i}`}
-                style={{
-                  position: 'absolute',
-                  left: Math.round(x - 11),
-                  top: Math.round(y - 11),
-                  width: 22,
-                  height: 22,
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  transform: [{ rotate: counterRotate }],
-                }}
-              >
-                <Text style={{ fontSize: 14, lineHeight: 18 }}>{emoji}</Text>
-              </Animated.View>
-            );
-          })}
-        </Animated.View>
-      </View>
-      {showBadge ? (
         <View
-          className="absolute -right-1 -top-1 items-center justify-center rounded-full bg-text-light dark:bg-text-dark"
-          style={{ height: 20, minWidth: 20, paddingHorizontal: 4 }}
+          style={{
+            height: countHeight,
+            minWidth: countHeight,
+            paddingHorizontal: 5,
+            alignItems: 'center',
+            justifyContent: 'center',
+            borderRadius: countHeight / 2,
+            borderWidth: CLUSTER_COUNT_RING,
+            borderColor: colors.raised,
+            backgroundColor: colors.text,
+          }}
         >
-          <Text className="text-[11px] font-bold text-surface-light dark:text-surface-dark">
+          <Text
+            maxFontSizeMultiplier={1.2}
+            style={{
+              fontSize: layout.count.fontSize,
+              fontWeight: '700',
+              color: colors.textInverse,
+            }}
+          >
             {count}
           </Text>
         </View>
-      ) : null}
+      </View>
     </View>
   );
 }
