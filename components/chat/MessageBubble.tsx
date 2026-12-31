@@ -29,9 +29,6 @@ type Props = {
   isOwn: boolean;
   /** The last thing the viewer sent here. */
   isLatestOwn?: boolean;
-  /** Nobody else can read this chat yet, so "Sent" would raise the
-   *  question of who to. */
-  unseen?: boolean;
   /** The message this one replies to, resolved by the parent from the
    *  loaded window (null = quoted message not in the last 100). */
   repliedTo?: MessageWithSender | null;
@@ -167,7 +164,6 @@ export function MessageBubble({
   message,
   isOwn,
   isLatestOwn = false,
-  unseen = false,
   repliedTo,
   viewerId,
   favoriteReaction,
@@ -434,7 +430,7 @@ export function MessageBubble({
                         : 'text-muted-light dark:text-muted-dark',
                     ].join(' ')}
                   >
-                    · {t(read ? 'bubble.read' : unseen ? 'bubble.inChat' : 'bubble.sent')}
+                    · {t(read ? 'bubble.read' : 'bubble.sent')}
                   </Text>
                 ) : null}
                 <Ticks read={read} onBrand={onBrand} />

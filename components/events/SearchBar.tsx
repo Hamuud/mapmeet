@@ -11,6 +11,7 @@ type Props = {
   onSubmit?: () => void;
   /** Over the map. Elsewhere it is a plain recessed field. */
   glass?: boolean;
+  autoFocus?: boolean;
 };
 
 export function SearchBar({
@@ -19,6 +20,7 @@ export function SearchBar({
   placeholder,
   onSubmit,
   glass = false,
+  autoFocus,
 }: Props) {
   const t = useT();
   const field = (
@@ -29,11 +31,16 @@ export function SearchBar({
         onChangeText={onChangeText}
         placeholder={placeholder ?? t('sidebar.searchPlaceholder')}
         returnKeyType="search"
+        autoFocus={autoFocus}
         onSubmitEditing={onSubmit}
         className="ml-2 h-full flex-1 text-[16px] text-text-light outline-none dark:text-text-dark"
       />
       {value.length > 0 ? (
-        <Pressable onPress={() => onChangeText('')} accessibilityLabel={t('a11y.clear')} hitSlop={12}>
+        <Pressable
+          onPress={() => onChangeText('')}
+          accessibilityLabel={t('a11y.clear')}
+          hitSlop={12}
+        >
           <Icon name="close-circle" size={18} tone="muted" />
         </Pressable>
       ) : null}

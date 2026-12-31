@@ -325,7 +325,6 @@ export default function ChatRoomScreen() {
                     message={item}
                     isOwn={item.sender_id === viewerId}
                     isLatestOwn={item.id === latestOwnId}
-                    unseen={alone}
                     repliedTo={item.reply_to ? (byId.get(item.reply_to) ?? null) : null}
                     viewerId={viewerId}
                     favoriteReaction={favoriteReaction}
@@ -381,12 +380,12 @@ export default function ChatRoomScreen() {
           <View style={{ paddingBottom: insets.bottom }}>
             {alone ? (
               <View className="mx-4 mb-1 min-h-[44px] flex-row items-center gap-2 pl-1">
-                <Icon name="eye-off-outline" size={16} tone="muted" />
+                <Icon name="information-circle-outline" size={18} tone="muted" />
                 <Text className="flex-1 text-[13px] leading-[18px] text-ink2-light dark:text-ink2-dark">
-                  {t('room.onlyYou')}
+                  {t('room.onlyYou')}{' '}
                   {waiting.length > 0
-                    ? ` ${t('room.waiting', { names: inviteeNames(waiting) })}`
-                    : ''}
+                    ? t('room.waiting', { names: inviteeNames(waiting) })
+                    : t('room.joinLater')}
                 </Text>
                 {/* Not while somebody is still to answer: next to their name
                     it read as if they had to be invited again. Members has

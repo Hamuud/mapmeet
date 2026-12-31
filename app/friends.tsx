@@ -1,4 +1,4 @@
-import { router } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
 import { FlatList, Pressable, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -27,8 +27,12 @@ type Tab = 'friends' | 'requests';
  *  eight, short enough that the list feels like it is keeping up. */
 const SEARCH_DEBOUNCE_MS = 250;
 
-/** Full friends list + inbound requests. Rows route to the DM room. */
+/** Full friends list + inbound requests. Rows route to the DM room.
+ *
+ *  With `find`, only the search for people who aren't friends yet: whoever
+ *  comes from "Find someone else" has just seen the list of friends. */
 export default function FriendsScreen() {
+  const finding = !!useLocalSearchParams<{ find?: string }>().find;
   const t = useT();
   const toast = useToast();
   const { session } = useAuth();
@@ -143,19 +147,23 @@ export default function FriendsScreen() {
   return (
     <SafeAreaView className="flex-1 bg-surface-light dark:bg-surface-dark" edges={['top']}>
       <ScreenColumn>
-        <ScreenHeader title={t('friends.title')} onBack={() => goBack('/(tabs)/profile')} />
+        <ScreenHeader
+          title={t(finding ? 'friends.findTitle' : 'friends.title')}
+          onBack={() => goBack('/(tabs)/profile')}
+        />
 
         <View className="px-5 pb-3 pt-2">
           <SearchBar
             value={query}
             onChangeText={setQuery}
             placeholder={t('friends.searchPlaceholder')}
+            autoFocus={finding}
           />
 
           {/* The tabs are about your own friends, so they go away while a
               search is running — leaving them would imply the results
               below belong to whichever one is highlighted. */}
-          {isSearching ? null : (
+          {isSearching || finding ? null : (
             <View className="mt-3">
               <SegmentedControl
                 value={tab}
@@ -185,17 +193,28 @@ export default function FriendsScreen() {
               <PersonRowView person={item} onPress={() => openProfile(item.username)} />
             )}
             ListEmptyComponent={
-              searching ? (
-                <EmptyState emoji="🔎" title={t('friends.searching')} />
-              ) : (
-                <EmptyState
-                  emoji="🕵️"
-                  title={t('friends.searchNoResults')}
-                  description={t('friends.searchNoResultsHint')}
-                />
-              )
+              // Kept to the top: the keyboard is up while searching.
+              <View style={{ height: 300 }}>
+                {searching ? (
+                  <EmptyState emoji="🔎" title={t('friends.searching')} />
+                ) : (
+                  <EmptyState
+                    emoji="🕵️"
+                    title={t('friends.searchNoResults')}
+                    description={t('friends.searchNoResultsHint')}
+                  />
+                )}
+              </View>
             }
           />
+        ) : finding ? (
+          <View style={{ height: 300 }}>
+            <EmptyState
+              emoji="🔎"
+              title={t('friends.findPrompt')}
+              description={t('friends.findHint')}
+            />
+          </View>
         ) : (
         <FlatList
           data={list}
@@ -339,13 +358,14 @@ function FriendRowView({
         </View>
       </Pressable>
       {mode === 'friends' ? (
-        <View className="flex-row gap-2">
-          <IconButton
-            icon="chatbubble-outline"
-            size={36}
-            tone="brand"
+        <View className="flex-row items-center gap-2">
+          {/* In words: as two small icons side by side, writing to somebody
+              and ending the friendship were easy to mix up. */}
+          <PrimaryButton
+            label={t('friends.message')}
+            size="sm"
+            variant="secondary"
             onPress={onOpenDm}
-            accessibilityLabel={t('friends.message')}
           />
           <IconButton
             icon="person-remove-outline"

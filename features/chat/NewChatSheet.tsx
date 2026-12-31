@@ -70,10 +70,10 @@ export function NewChatSheet({ open, viewerId, onClose, onNewGroup }: Props) {
               icon="person-add"
               title={t('newChat.findSomeone')}
               body={t('newChat.findSomeoneHint')}
-              onPress={() => {
-                onClose();
-                router.navigate('/friends');
-              }}
+              // This panel stays open underneath, so Back returns to it.
+              onPress={() =>
+                router.navigate({ pathname: '/friends', params: { find: '1' } })
+              }
             />
           </View>
         </ScrollView>

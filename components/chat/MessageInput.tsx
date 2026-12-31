@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import {
   ActivityIndicator,
   Platform,
@@ -88,6 +88,7 @@ export function MessageInput({
   const [draft, setDraft] = useState('');
   const [sending, setSending] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
+  const sentAt = useRef(0);
 
   const hasText = draft.trim().length > 0;
 
@@ -104,6 +105,7 @@ export function MessageInput({
     const text = draft.trim();
     if (!text || sending) return;
     setSending(true);
+    sentAt.current = Date.now();
     setDraft('');
     // Before anything typed since, not over it.
     const giveBack = () => setDraft((now) => (now ? `${text}\n${now}` : text));
@@ -234,7 +236,11 @@ export function MessageInput({
             </Pressable>
           ) : (
             <Pressable
-              onPress={onStartVoice}
+              // It takes the place of the arrow the moment a message goes, so
+              // a second tap on the arrow would start a recording.
+              onPress={() => {
+                if (Date.now() - sentAt.current > 800) onStartVoice?.();
+              }}
               accessibilityRole="button"
               accessibilityLabel={t('input.recordVoice')}
               className="h-11 w-11 items-center justify-center rounded-full bg-panel-light active:opacity-60 dark:bg-panel-dark"

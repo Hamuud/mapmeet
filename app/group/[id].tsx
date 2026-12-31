@@ -429,7 +429,9 @@ export default function GroupRoomScreen() {
             <GroupAvatar emoji={group.emoji} avatarUrl={group.avatar_url} size={34} radius={12} />
           }
           title={group.name}
-          subtitle={t('chat.members', { count: members.length })}
+          subtitle={t('chat.kindGroup', {
+            members: t('chat.members', { count: members.length }),
+          })}
           muted={extras.muted}
           onPressTitle={() => setDetailsOpen(true)}
           titleLabel={t('group.details')}
