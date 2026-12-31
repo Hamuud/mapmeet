@@ -66,9 +66,17 @@ the second creates the `avatars` storage bucket and its scoped policies.
 supabase db reset      # applies every migration in order
 ```
 
-The reset callback also expects deep-linking to be wired: in your Supabase
-project's Auth → URL Configuration, add both `mapmeet://reset` and your web
-origin's `/reset` path to the allowed redirect URLs.
+Email links (confirm sign-up, reset password) have to be allowed to open the
+app. In your Supabase project, under Authentication:
+
+- **URL Configuration:** set the Site URL to your web origin, and add
+  `mapmeet://**` and `<web origin>/**` to the redirect URLs. An address that
+  isn't listed is silently replaced with the Site URL.
+- **Emails → Confirm sign up:** paste `supabase/templates/confirm-sign-up.html`.
+- **Emails → SMTP Settings:** set up your own mail service before real people
+  sign up. The built-in one sends two emails an hour.
+
+See `docs/supabase-auth/deep-link-audit.md` for how it works.
 
 ### 5. Start the app
 
