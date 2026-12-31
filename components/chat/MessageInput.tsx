@@ -180,7 +180,12 @@ export function MessageInput({
               }
               className="h-11 w-11 items-center justify-center rounded-full bg-panel-light active:opacity-60 dark:bg-panel-dark"
             >
-              <Icon name="add" size={24} />
+              {/* While a poll is all it offers, it looks like a poll. As a
+                  plus it promised photos. */}
+              <Icon
+                name={canAttach ? 'add' : 'stats-chart-outline'}
+                size={canAttach ? 24 : 20}
+              />
             </Pressable>
           ) : null}
 
