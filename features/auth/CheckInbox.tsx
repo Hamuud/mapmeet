@@ -181,7 +181,8 @@ export function CheckInbox({ email, password, justSent, onBack }: Props) {
                 maxLength={12}
                 value={code}
                 onChangeText={(v) => {
-                  setCode(v);
+                  // Codes get copied with a space in the middle.
+                  setCode(v.replace(/\D/g, ''));
                   setCodeError(undefined);
                 }}
                 onSubmitEditing={confirm}
