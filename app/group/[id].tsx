@@ -553,9 +553,9 @@ export default function GroupRoomScreen() {
                   {isCreator && !memberIsCreator ? (
                     <PrimaryButton
                       label={t('common.remove')}
-                      // Quiet, like Leave below: both ask again first, and
-                      // people open this only to see who is here.
-                      variant="ghost"
+                      // Red words and no more, like Leave below: both ask
+                      // again first, and people open this only to look.
+                      variant="ghost-destructive"
                       size="sm"
                       accessibilityLabel={t('group.removeMember', { name: m.display_name })}
                       onPress={() => setPendingRemove(m)}
@@ -588,8 +588,8 @@ export default function GroupRoomScreen() {
           <NotificationsRow muted={extras.muted} onToggle={extras.toggleMute} />
           <PrimaryButton
             label={t('group.leave')}
-            variant="ghost"
-            leftIcon={<Icon name="exit-outline" size={16} tone="muted" />}
+            variant="ghost-destructive"
+            leftIcon={<Icon name="exit-outline" size={16} tone="danger" />}
             onPress={() => {
               setDetailsOpen(false);
               setConfirmLeave(true);

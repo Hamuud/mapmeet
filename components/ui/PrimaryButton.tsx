@@ -9,6 +9,7 @@ type Variant =
   | 'accent'
   | 'secondary'
   | 'ghost'
+  | 'ghost-destructive'
   | 'destructive'
   | 'destructive-outline';
 type Size = 'sm' | 'md' | 'lg';
@@ -25,13 +26,15 @@ type Props = Omit<PressableProps, 'children' | 'style'> & {
 // primary     = ink on paper, the one main action
 // accent      = orange, creating an event and nothing else
 // secondary   = tinted fill, no outline
-// ghost       = text only
+// ghost       = text only; `-destructive` in red, for the way in to
+//               something that asks again first
 // destructive = red fill for the final step, `-outline` for the way in
 const container: Record<Variant, string> = {
   primary: 'bg-text-light dark:bg-text-dark active:opacity-80',
   accent: 'bg-accent-500 active:bg-accent-600',
   secondary: 'bg-elevated-light dark:bg-elevated-dark active:opacity-70',
   ghost: 'bg-transparent active:opacity-60',
+  'ghost-destructive': 'bg-transparent active:opacity-60',
   destructive: 'bg-danger-fill active:opacity-80',
   'destructive-outline':
     'bg-danger-light/10 dark:bg-danger-dark/15 active:opacity-70',
@@ -42,6 +45,7 @@ const text: Record<Variant, string> = {
   accent: 'text-white',
   secondary: 'text-text-light dark:text-text-dark',
   ghost: 'text-text-light dark:text-text-dark',
+  'ghost-destructive': 'text-danger-light dark:text-danger-dark',
   destructive: 'text-white',
   'destructive-outline': 'text-danger-light dark:text-danger-dark',
 };
@@ -81,6 +85,7 @@ export const PrimaryButton = forwardRef<View, Props>(function PrimaryButton(
     accent: c.white,
     secondary: c.text,
     ghost: c.text,
+    'ghost-destructive': c.dangerText,
     destructive: c.white,
     'destructive-outline': c.dangerText,
   };

@@ -95,7 +95,9 @@ export function AddGroupMembersSheet({
           showsVerticalScrollIndicator={false}
         >
           <Text className="mb-3 text-[13px] leading-[18px] text-ink2-light dark:text-ink2-dark">
-            {t(allIn ? 'addMembers.allInHint' : 'newGroup.addedAtOnce')}
+            {allIn
+              ? t('addMembers.allInHint')
+              : t('newGroup.whenTold', { button: t('addMembers.submit') })}
           </Text>
           <FriendPicker
             friends={friends}
@@ -115,11 +117,7 @@ export function AddGroupMembersSheet({
             <PickedFriends
               friends={picked}
               onRemove={toggle}
-              hint={t(
-                tried && picked.length === 0
-                  ? 'newGroup.needFriend'
-                  : 'newGroup.nobodyYet',
-              )}
+              hint={t('newGroup.needFriend')}
               problem={tried && picked.length === 0}
             />
             <PrimaryButton

@@ -29,6 +29,9 @@ type Props = {
   isOwn: boolean;
   /** The last thing the viewer sent here. */
   isLatestOwn?: boolean;
+  /** Nobody else can read this chat yet, so "Sent" would raise the
+   *  question of who to. */
+  unseen?: boolean;
   /** The message this one replies to, resolved by the parent from the
    *  loaded window (null = quoted message not in the last 100). */
   repliedTo?: MessageWithSender | null;
@@ -164,6 +167,7 @@ export function MessageBubble({
   message,
   isOwn,
   isLatestOwn = false,
+  unseen = false,
   repliedTo,
   viewerId,
   favoriteReaction,
@@ -430,7 +434,7 @@ export function MessageBubble({
                         : 'text-muted-light dark:text-muted-dark',
                     ].join(' ')}
                   >
-                    · {t(read ? 'bubble.read' : 'bubble.sent')}
+                    · {t(read ? 'bubble.read' : unseen ? 'bubble.inChat' : 'bubble.sent')}
                   </Text>
                 ) : null}
                 <Ticks read={read} onBrand={onBrand} />
@@ -544,6 +548,10 @@ export function MessageBubble({
   return row;
 }
 
+/** Invitations already looked up, so scrolling back to one or reopening the
+ *  chat doesn't load it, and move everything, again. */
+const invitePreviews = new Map<string, InvitePreview | null>();
+
 /** An event invite handed over in a DM. Loads the event preview from the
  *  token, then lets the recipient accept in place — accepting joins the
  *  event and drops them into its chat. Expired or revoked tokens degrade
@@ -552,8 +560,12 @@ function InviteCard({ token, mine }: { token: string; mine: boolean }) {
   const t = useT();
   const focusEvent = useEventsStore((s) => s.focusEvent);
   const selectEvent = useEventsStore((s) => s.selectEvent);
-  const [preview, setPreview] = useState<InvitePreview | null>(null);
-  const [state, setState] = useState<'loading' | 'ready' | 'gone'>('loading');
+  const known = invitePreviews.get(token);
+  const [preview, setPreview] = useState<InvitePreview | null>(known ?? null);
+  const [state, setState] = useState<'loading' | 'ready' | 'gone' | 'failed'>(
+    known === undefined ? 'loading' : known ? 'ready' : 'gone',
+  );
+  const [attempt, setAttempt] = useState(0);
   const [joining, setJoining] = useState(false);
   const joined = useEventsStore((s) =>
     s.events.some((e) => e.id === preview?.event_id && e.is_joined),
@@ -564,21 +576,45 @@ function InviteCard({ token, mine }: { token: string; mine: boolean }) {
     invitesService
       .preview(token)
       .then((p) => {
+        invitePreviews.set(token, p);
         if (cancelled) return;
         setPreview(p);
         setState(p ? 'ready' : 'gone');
       })
       .catch(() => {
-        if (!cancelled) setState('gone');
+        // Not reached is not the same as gone.
+        if (!cancelled) setState((s) => (s === 'loading' ? 'failed' : s));
       });
     return () => {
       cancelled = true;
     };
-  }, [token]);
+  }, [token, attempt]);
 
   if (state === 'loading') {
     return (
-      <Text className="text-[13px] italic text-muted-light dark:text-muted-dark">{t('bubble.loadingInvite')}</Text>
+      // As big as the card that replaces it, so the messages around it stay
+      // where they are.
+      <View className="h-[136px] w-[240px] items-center justify-center">
+        <Text className="text-[13px] text-muted-light dark:text-muted-dark">
+          {t('bubble.loadingInvite')}
+        </Text>
+      </View>
+    );
+  }
+  if (state === 'failed') {
+    return (
+      <Pressable
+        onPress={() => {
+          setState('loading');
+          setAttempt((n) => n + 1);
+        }}
+        accessibilityRole="button"
+        className="h-[136px] w-[240px] items-center justify-center active:opacity-70"
+      >
+        <Text className="text-center text-[13px] leading-[18px] text-brand-500 dark:text-brand-300">
+          {t('bubble.inviteFailed')}
+        </Text>
+      </Pressable>
     );
   }
   if (state === 'gone' || !preview) {

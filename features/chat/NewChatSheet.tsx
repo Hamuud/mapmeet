@@ -42,23 +42,12 @@ export function NewChatSheet({ open, viewerId, onClose, onNewGroup }: Props) {
           showsVerticalScrollIndicator={false}
         >
           <View className="gap-4">
-            <View>
-              <Option
-                icon="people"
-                title={t('newGroup.title')}
-                body={t('newChat.groupHint')}
-                onPress={onNewGroup}
-              />
-              <Option
-                icon="person-add"
-                title={t('newChat.findSomeone')}
-                body={t('newChat.findSomeoneHint')}
-                onPress={() => {
-                  onClose();
-                  router.navigate('/friends');
-                }}
-              />
-            </View>
+            <Option
+              icon="people"
+              title={t('newGroup.title')}
+              body={t('newChat.groupHint')}
+              onPress={onNewGroup}
+            />
             <View className="gap-2">
               <Text className="text-[13px] font-semibold text-ink2-light dark:text-ink2-dark">
                 {t('newChat.writeToFriend')}
@@ -75,6 +64,17 @@ export function NewChatSheet({ open, viewerId, onClose, onNewGroup }: Props) {
                 }}
               />
             </View>
+            {/* After the friends: above them, with their own search right
+                below, it was unclear which of the two to use. */}
+            <Option
+              icon="person-add"
+              title={t('newChat.findSomeone')}
+              body={t('newChat.findSomeoneHint')}
+              onPress={() => {
+                onClose();
+                router.navigate('/friends');
+              }}
+            />
           </View>
         </ScrollView>
       </View>

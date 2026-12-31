@@ -598,9 +598,9 @@ export default function DmRoomScreen() {
           ) : (
             <PrimaryButton
               label={t('dm.blockUser', { name: other.display_name })}
-              // Quiet: it asks again before doing anything.
-              variant="ghost"
-              leftIcon={<Icon name="ban" size={16} tone="muted" />}
+              // Red words and no more: it asks again before doing anything.
+              variant="ghost-destructive"
+              leftIcon={<Icon name="ban" size={16} tone="danger" />}
               onPress={() => {
                 setMenuOpen(false);
                 setConfirmBlock(true);

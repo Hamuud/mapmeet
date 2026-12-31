@@ -157,9 +157,10 @@ export function NewGroupSheet({ open, viewerId, onClose, onCreated }: Props) {
               <Text className="text-[13px] font-semibold text-ink2-light dark:text-ink2-dark">
                 {t('newGroup.addFriends')}
               </Text>
-              {/* Always here: it matters most once somebody is picked. */}
+              {/* Always here: it matters most once somebody is picked. Says
+                  when, because "Add" sounds as if it happened at once. */}
               <Text className="mb-1 text-[13px] leading-[18px] text-ink2-light dark:text-ink2-dark">
-                {t('newGroup.addedAtOnce')}
+                {t('newGroup.whenTold', { button: t('newGroup.create') })}
               </Text>
               <FriendPicker
                 friends={friends}
@@ -175,7 +176,9 @@ export function NewGroupSheet({ open, viewerId, onClose, onCreated }: Props) {
         <PickedFriends
           friends={picked}
           onRemove={toggle}
-          hint={t(friendsMissing ? 'newGroup.needFriend' : 'newGroup.nobodyYet')}
+          hint={t(
+            friendsMissing || name.trim() ? 'newGroup.needFriend' : 'newGroup.needBoth',
+          )}
           problem={friendsMissing}
         />
         <PrimaryButton

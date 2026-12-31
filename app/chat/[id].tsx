@@ -279,10 +279,9 @@ export default function ChatRoomScreen() {
   const canInvite = !isEventPast(event);
   // Writing to an empty room without knowing it is the one thing this
   // screen must not let happen.
-  // Held back until it can also say who was invited, and whether anything
-  // has been written: half of it read as if the invitation had been lost.
-  const alone =
-    canInvite && inviteesReady && status !== 'loading' && event.participant_count <= 1;
+  // Held back until it can also say who was invited: without them it read
+  // as if the invitation had been lost.
+  const alone = canInvite && inviteesReady && event.participant_count <= 1;
 
   return (
     <SafeAreaView className="flex-1 bg-surface-light dark:bg-surface-dark" edges={['top']}>
@@ -326,6 +325,7 @@ export default function ChatRoomScreen() {
                     message={item}
                     isOwn={item.sender_id === viewerId}
                     isLatestOwn={item.id === latestOwnId}
+                    unseen={alone}
                     repliedTo={item.reply_to ? (byId.get(item.reply_to) ?? null) : null}
                     viewerId={viewerId}
                     favoriteReaction={favoriteReaction}
@@ -379,40 +379,26 @@ export default function ChatRoomScreen() {
               covers the top edge (the keyboard needs to butt straight up
               against the input), so fold the bottom inset in here. */}
           <View style={{ paddingBottom: insets.bottom }}>
-            {alone && latestOwnId ? (
-              // Said in full before the first message. After it, one line:
-              // still true, no longer news.
+            {alone ? (
               <View className="mx-4 mb-1 min-h-[44px] flex-row items-center gap-2 pl-1">
                 <Icon name="eye-off-outline" size={16} tone="muted" />
-                <Text
-                  className="flex-1 text-[13px] leading-[18px] text-ink2-light dark:text-ink2-dark"
-                  numberOfLines={2}
-                >
-                  {waiting.length > 0
-                    ? t('room.waitingShort', { names: inviteeNames(waiting) })
-                    : t('room.onlyYou')}
-                </Text>
-                <PrimaryButton
-                  label={t('invite.add')}
-                  size="sm"
-                  variant="secondary"
-                  onPress={() => setInviteOpen(true)}
-                />
-              </View>
-            ) : alone ? (
-              <View className="mx-4 mb-2 flex-row items-center gap-3 rounded-2xl bg-panel-light py-2.5 pl-4 pr-2.5 dark:bg-panel-dark">
                 <Text className="flex-1 text-[13px] leading-[18px] text-ink2-light dark:text-ink2-dark">
                   {t('room.onlyYou')}
                   {waiting.length > 0
                     ? ` ${t('room.waiting', { names: inviteeNames(waiting) })}`
                     : ''}
                 </Text>
-                <PrimaryButton
-                  label={t('invite.add')}
-                  size="sm"
-                  variant="secondary"
-                  onPress={() => setInviteOpen(true)}
-                />
+                {/* Not while somebody is still to answer: next to their name
+                    it read as if they had to be invited again. Members has
+                    it for everybody else. */}
+                {waiting.length === 0 ? (
+                  <PrimaryButton
+                    label={t('invite.add')}
+                    size="sm"
+                    variant="secondary"
+                    onPress={() => setInviteOpen(true)}
+                  />
+                ) : null}
               </View>
             ) : null}
             <MessageInput
