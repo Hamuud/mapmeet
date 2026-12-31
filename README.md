@@ -210,8 +210,8 @@ See `supabase/migrations/20260704000000_init.sql`. Summary:
 - Locate FAB re-centers on user coords via the map's imperative ref
 
 ### Phase 3 ✅ — Polish
-- Marker clustering: `supercluster` on native, MapLibre's built-in
-  GeoJSON `cluster` layer on web (tap-to-zoom on both)
+- Marker clustering: `supercluster` on native and web, through
+  `useCluster.ts` (tapping a group lists its events)
 - Avatar upload → Supabase Storage (public `avatars` bucket + scoped
   RLS policies in `20260705000000_avatars_bucket.sql`)
 - Deep-linking: `mapmeet://reset` recovery flow with a token-restoring
