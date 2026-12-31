@@ -147,18 +147,33 @@ export function parseStreets(address: string, city: string | null): Street[] {
   return streets;
 }
 
-/** The words that identify a street, without its type or case. */
-export function streetWords(name: string): string[] {
-  return tidy(name)
+const STREET_KIND =
+  /^(?:вулиця|проспект|бульвар|площа|провулок|набережна|майдан|узвіз|шосе|алея|дорога|проїзд|тупик)$/;
+
+const splitWords = (name: string) =>
+  tidy(name)
     .toLowerCase()
     .split(/[^\p{L}\d'-]+/u)
-    .filter(
-      (w) =>
-        w &&
-        !/^(?:вулиця|проспект|бульвар|площа|провулок|набережна|майдан|узвіз|шосе|алея|дорога|проїзд|тупик)$/.test(
-          w,
-        ),
-    );
+    .filter(Boolean);
+
+/** The words that identify a street, without its type, case or gender:
+ *  "Соборна площа" is the "Соборний майдан". */
+export function streetWords(name: string): string[] {
+  return splitWords(name)
+    .filter((w) => !STREET_KIND.test(w))
+    .map((w) => w.replace(/(?<=\p{L}{4})(?:ий|а|е)$/u, ''));
+}
+
+/** Whether two names can be one street as far as their types go: a town
+ *  has a площа Миру and a вулиця Миру, and both have a number 1. A
+ *  майдан is a площа, and a name without a type fits any. */
+export function sameKindOfStreet(a: string, b: string): boolean {
+  const kind = (name: string) =>
+    splitWords(name)
+      .find((w) => STREET_KIND.test(w))
+      ?.replace('майдан', 'площа');
+  const [one, other] = [kind(a), kind(b)];
+  return !one || !other || one === other;
 }
 
 const IN_HONOUR_OF = /(?<!\p{L})(?:ім|імені)(?!\p{L})\.?\s*/iu;
@@ -195,24 +210,38 @@ export function venueNames(raw: string): string[] {
 /** On every second sign, so sharing them means nothing. */
 const OFFICIAL = /^(?:націон|академ|обласн|міськ|держав|україн|районн|муніцип)/;
 
-/** How many telling words two names share. By their first letters, since
- *  endings change ("опера", "опери"), and never by the city's name: a
+/** What a place is, not which one: any town may have two of them. */
+const GENERIC =
+  /^(?:будин|палац|культур|народн|центр|театр|драмат|музич|концерт|клуб|заклад|дозвіл|мистец|сцен)/;
+
+/** A name's words, without the official ones and the city's own name: a
  *  "Львівські Круасани" is not the Львівська опера next door. */
-export function sharedWords(a: string, b: string, city: string): number {
+function ownWords(name: string, city: string): string[] {
   const town = tidy(city).toLowerCase();
   const root = town.slice(0, Math.max(3, Math.min(4, town.length - 1)));
-  const stems = (name: string) =>
-    new Set(
-      (
-        tidy(name)
-          .toLowerCase()
-          .match(/\p{L}{4,}/gu) ?? []
-      )
-        .filter((w) => !OFFICIAL.test(w) && !w.startsWith(root))
-        .map((w) => w.slice(0, 4)),
-    );
-  const other = stems(b);
-  return [...stems(a)].filter((w) => other.has(w)).length;
+  return (
+    tidy(name)
+      .toLowerCase()
+      .match(/\p{L}{4,}/gu) ?? []
+  ).filter((w) => !OFFICIAL.test(w) && !w.startsWith(root));
+}
+
+/** Those words by their first letters, since endings change ("опера",
+ *  "опери"). */
+export const stems = (name: string, city: string): string[] => [
+  ...new Set(ownWords(name, city).map((w) => w.slice(0, 4))),
+];
+
+/** How many of them two names share. */
+export function sharedWords(a: string, b: string, city: string): number {
+  const other = stems(b, city);
+  return stems(a, city).filter((w) => other.includes(w)).length;
+}
+
+/** Whether a name says which place it is: "Зоряний" does, "міський
+ *  будинок культури" doesn't. */
+export function isTelling(name: string, city: string): boolean {
+  return ownWords(name, city).some((w) => !GENERIC.test(w));
 }
 
 /** What kind of place it is, for towns that have just one of them. */

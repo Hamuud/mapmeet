@@ -34,7 +34,8 @@ export type DateWindow = {
  *  date/time are kept exactly as the site states them — an event at
  *  19:00 in Kyiv must read "19:00", never shifted into UTC. */
 export type ScrapedEvent = {
-  /** Stable external identifier — the canonical event URL. Upsert key. */
+  /** Stable external identifier — the canonical event URL, one per event
+   *  however the site links to it. Upsert key. */
   sourceId: string;
   title: string;
   description: string;
@@ -62,5 +63,8 @@ export type EventSource = {
   /** ISO-3166-1 alpha-2, for logging/inspection. */
   country: string;
   /** Fetch every listed event starting inside `window`. */
-  fetchEvents: (window: DateWindow, log: (msg: string) => void) => Promise<ScrapedEvent[]>;
+  fetchEvents: (
+    window: DateWindow,
+    log: (msg: string) => void,
+  ) => Promise<ScrapedEvent[]>;
 };

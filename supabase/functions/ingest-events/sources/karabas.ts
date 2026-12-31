@@ -2,16 +2,25 @@
 //
 // HOW IT READS THE SITE
 //   karabas.com publishes schema.org JSON-LD for every listed event —
-//   name, description, image, url, startDate (with offset), the venue
-//   Place and its PostalAddress, and the ticket Offer. We read that
-//   instead of scraping CSS selectors: it's the site's own machine-
-//   readable metadata, it carries everything we need, and it doesn't
-//   break when they restyle a card.
+//   name, description, image, url, the venue Place and its
+//   PostalAddress, and the ticket Offer. We read that instead of
+//   scraping CSS selectors: it's the site's own machine-readable
+//   metadata, and it doesn't break when they restyle a card.
 //
-//   Listings paginate at /concerts/?page=N (also /festivals/, /theatres/,
-//   /stand-up/) ordered by start date ascending, so we walk pages until
-//   we pass the end of the window and stop — a 7-day window costs 2-3
-//   pages per category.
+//   THE ONE EXCEPTION IS THE START TIME. The site stores the local time
+//   as if it were UTC and converts it once more for `startDate`: a show
+//   at 18:00 says "20:00+02:00", and in summer it would say 21:00. The
+//   card shows people the right time, so we read it there.
+//
+//   Listings (/concerts/, /festivals/, /theatres/, /stand-up/) are
+//   ordered by start date ascending, so we walk ?page=N until we pass
+//   the end of the window and stop.
+//
+//   PAGES 1 AND 2 DON'T MEET. Page 1 has 20 events and page 2 starts at
+//   event 101, also behind the site's own "load more" button. The days
+//   in between are asked for one by one: /concerts/02.01.2027-02.01.2027/.
+//   Such a page holds that day's first 20; a busier day was already read
+//   from page 2 and up on the runs before.
 //
 // POLITENESS
 //   robots.txt (checked 2026-07-17) allows everything except /ajax.php*
@@ -45,6 +54,8 @@ const LISTINGS: Array<{ path: string; category: EventCategory }> = [
 /** Stop runaway pagination if the site ever reorders results. A week
  *  never needs more than a handful of pages (~100 events each). */
 const MAX_PAGES = 12;
+/** How many events a listing's first page holds. */
+const FIRST_PAGE = 20;
 const CRAWL_DELAY_MS = 1000;
 
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
@@ -55,8 +66,7 @@ type Json = any;
 /** Pull every JSON-LD object out of a page, flattening @graph/arrays. */
 function extractJsonLd(html: string): Json[] {
   const out: Json[] = [];
-  const re =
-    /<script[^>]*type=["']application\/ld\+json["'][^>]*>([\s\S]*?)<\/script>/gi;
+  const re = /<script[^>]*type=["']application\/ld\+json["'][^>]*>([\s\S]*?)<\/script>/gi;
   let m: RegExpExecArray | null;
   while ((m = re.exec(html)) !== null) {
     const raw = (m[1] ?? '').trim();
@@ -103,23 +113,86 @@ function collectEventNodes(nodes: Json[]): Json[] {
       }
     }
   }
-  // The same event is emitted both standalone and inside the ItemList.
+  // The same event is there twice: in full, and in the ItemList with
+  // little more than its name. Either may carry the /index.php/ link, so
+  // they are matched by the canonical one, and together they are complete.
   const byId = new Map<string, Json>();
   for (const e of found) {
     const id = e['@id'] ?? e.url;
-    if (typeof id === 'string') byId.set(id, e);
+    if (typeof id !== 'string') continue;
+    const key = canonicalUrl(id);
+    byId.set(key, { ...byId.get(key), ...e });
   }
   return [...byId.values()];
 }
 
-/** Split an ISO timestamp into local wall date + time WITHOUT letting
- *  Date() rebase it into UTC — "19:00+03:00" must stay 19:00 on the
- *  marker, because that's the time on the ticket. */
-function wallClock(iso: unknown): { date: string; time: string } | null {
-  if (typeof iso !== 'string') return null;
-  const m = /^(\d{4})-(\d{2})-(\d{2})[T ](\d{2}):(\d{2})/.exec(iso);
-  if (!m) return null;
-  return { date: `${m[1]}-${m[2]}-${m[3]}`, time: `${m[4]}:${m[5]}` };
+type WallClock = { date: string; time: string };
+
+const MONTHS = [
+  'січня',
+  'лютого',
+  'березня',
+  'квітня',
+  'травня',
+  'червня',
+  'липня',
+  'серпня',
+  'вересня',
+  'жовтня',
+  'листопада',
+  'грудня',
+];
+
+/** The site links one event both as /name/ and as /index.php/name/. */
+export function canonicalUrl(url: string): string {
+  return url.replace('/index.php/', '/');
+}
+
+/** The start each card shows, "5 січня 2027, 12:30", by event URL. */
+export function shownStarts(html: string): Map<string, WallClock> {
+  const starts = new Map<string, WallClock>();
+  const cards = html
+    .replace(/<script[\s\S]*?<\/script>/gi, '')
+    .split('<div class="title-row">')
+    .slice(1);
+  for (const card of cards) {
+    const url = /<a\s[^>]*href="([^"]+)"/.exec(card)?.[1];
+    const shown = /class="date-time"([\s\S]*?)<div/
+      .exec(card)?.[1]
+      ?.replace(/<[^>]*>/g, ' ');
+    const m = /(\d{1,2})\s+(\p{L}+)\s+(\d{4}),\s*(\d{1,2}):(\d{2})/u.exec(shown ?? '');
+    const month = m ? MONTHS.indexOf(m[2]!.toLowerCase()) + 1 : 0;
+    if (!url || !m || !month) continue;
+    const two = (n: string | number) => String(n).padStart(2, '0');
+    starts.set(canonicalUrl(url), {
+      date: `${m[3]}-${two(month)}-${two(m[1]!)}`,
+      time: `${two(m[4]!)}:${m[5]}`,
+    });
+  }
+  return starts;
+}
+
+/** `startDate` with the site's extra conversion undone: its UTC reading
+ *  is the local time. Only for a card whose own time can't be read. */
+function undoneStart(iso: unknown): WallClock | null {
+  const at = typeof iso === 'string' ? new Date(iso) : null;
+  if (!at || Number.isNaN(at.getTime())) return null;
+  return { date: at.toISOString().slice(0, 10), time: at.toISOString().slice(11, 16) };
+}
+
+/** Every date from `from` to `to`, both included. */
+function daysBetween(from: string, to: string): string[] {
+  const days: string[] = [];
+  for (let at = Date.parse(from); at <= Date.parse(to); at += 86_400_000) {
+    days.push(new Date(at).toISOString().slice(0, 10));
+  }
+  return days;
+}
+
+/** One day's page of a listing: /concerts/02.01.2027-02.01.2027/ */
+function dayPath(path: string, day: string): string {
+  const shown = day.split('-').reverse().join('.');
+  return `${path}${shown}-${shown}/`;
 }
 
 function firstOf(value: Json): Json {
@@ -146,10 +219,15 @@ function categoryOf(node: Json, listing: EventCategory): EventCategory {
   return listing;
 }
 
-function toScraped(node: Json, listing: EventCategory): ScrapedEvent | null {
-  const url = text(node.url) ?? text(node['@id']);
+function toScraped(
+  node: Json,
+  listing: EventCategory,
+  starts: Map<string, WallClock>,
+): ScrapedEvent | null {
+  const link = text(node.url) ?? text(node['@id']);
+  const url = link ? canonicalUrl(link) : null;
   const title = text(node.name);
-  const when = wallClock(node.startDate);
+  const when = (url ? starts.get(url) : null) ?? undoneStart(node.startDate);
   if (!url || !title || !when) return null;
 
   // Cancelled/postponed events shouldn't send anyone to a venue.
@@ -172,18 +250,21 @@ function toScraped(node: Json, listing: EventCategory): ScrapedEvent | null {
     streetAddress: text(address.streetAddress),
     city: text(address.addressLocality),
     country: text(address.addressCountry) ?? 'UA',
-    ticketUrl: text(offer.url) ?? url,
+    ticketUrl: canonicalUrl(text(offer.url) ?? url),
     imageUrl: text(image?.url) ?? text(image),
   };
 }
 
-async function fetchPage(path: string, page: number): Promise<string | null> {
-  const url = `${BASE}${path}${page > 1 ? `?page=${page}` : ''}`;
-  const res = await fetch(url, {
-    headers: { 'User-Agent': UA, Accept: 'text/html', 'Accept-Language': 'uk' },
-  });
-  if (!res.ok) return null;
-  return res.text();
+async function fetchPage(path: string): Promise<string | null> {
+  try {
+    const res = await fetch(`${BASE}${path}`, {
+      headers: { 'User-Agent': UA, Accept: 'text/html', 'Accept-Language': 'uk' },
+      signal: AbortSignal.timeout(20_000),
+    });
+    return res.ok ? await res.text() : null;
+  } catch {
+    return null; // One slow page must not cost the rest of the listing.
+  }
 }
 
 export const karabasSource: EventSource = {
@@ -193,40 +274,56 @@ export const karabasSource: EventSource = {
   async fetchEvents(window: DateWindow, log): Promise<ScrapedEvent[]> {
     const byId = new Map<string, ScrapedEvent>();
 
+    /** Reads one page, keeps what starts in the window, and says which
+     *  dates the page covers. Null when there is nothing on it. */
+    const read = async (path: string, category: EventCategory) => {
+      const html = await fetchPage(path);
+      await sleep(CRAWL_DELAY_MS); // robots.txt Crawl-delay: 1
+      if (!html) {
+        log(`${path}: fetch failed`);
+        return null;
+      }
+      const starts = shownStarts(html);
+      const events = collectEventNodes(extractJsonLd(html))
+        .map((node) => toScraped(node, category, starts))
+        .filter((ev): ev is ScrapedEvent => !!ev);
+      // Every card counts here, also the ones we don't import.
+      const dates = [...starts.values(), ...events].map((ev) => ev.date).sort();
+      if (dates.length === 0) {
+        log(`${path}: no events`);
+        return null;
+      }
+
+      let kept = 0;
+      for (const ev of events) {
+        if (ev.date < window.from || ev.date > window.to) continue;
+        if (byId.has(ev.sourceId)) continue;
+        byId.set(ev.sourceId, ev);
+        kept++;
+      }
+      const count = Math.max(starts.size, events.length);
+      log(`${path}: ${count} listed, ${kept} new in window`);
+      return { count, from: dates[0]!, to: dates.at(-1)! };
+    };
+
     for (const { path, category } of LISTINGS) {
-      let pastWindow = false;
+      const first = await read(path, category);
+      if (!first || first.to > window.to) continue;
 
-      for (let page = 1; page <= MAX_PAGES && !pastWindow; page++) {
-        const html = await fetchPage(path, page);
-        await sleep(CRAWL_DELAY_MS); // robots.txt Crawl-delay: 1
-        if (!html) {
-          log(`${path} page ${page}: fetch failed, stopping this listing`);
-          break;
-        }
+      // Listings are date-ascending: once a page reaches past the
+      // window, everything after it is further out still.
+      let secondFrom = window.to;
+      for (let page = 2; page <= MAX_PAGES; page++) {
+        const covered = await read(`${path}?page=${page}`, category);
+        if (!covered) break;
+        if (page === 2 && covered.from < secondFrom) secondFrom = covered.from;
+        if (covered.to > window.to) break;
+      }
 
-        const nodes = collectEventNodes(extractJsonLd(html));
-        if (nodes.length === 0) {
-          log(`${path} page ${page}: no events, end of listing`);
-          break;
-        }
-
-        let kept = 0;
-        for (const node of nodes) {
-          const ev = toScraped(node, category);
-          if (!ev) continue;
-          if (ev.date < window.from) continue; // already started
-          if (ev.date > window.to) {
-            // Listings are date-ascending: everything after this is
-            // further out than a week, so stop paging this category.
-            pastWindow = true;
-            continue;
-          }
-          if (!byId.has(ev.sourceId)) {
-            byId.set(ev.sourceId, ev);
-            kept++;
-          }
-        }
-        log(`${path} page ${page}: ${nodes.length} listed, ${kept} in window`);
+      if (first.count < FIRST_PAGE) continue; // it all fitted on page 1
+      const gapFrom = first.to < window.from ? window.from : first.to;
+      for (const day of daysBetween(gapFrom, secondFrom)) {
+        await read(dayPath(path, day), category);
       }
     }
 

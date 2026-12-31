@@ -1,12 +1,14 @@
 # Event ingest — deploy runbook
 
 Pulls concerts / festivals / theatre from partner ticketing sites once a
-week and drops them on the map as ordinary MapMeet events (own marker,
+day and drops them on the map as ordinary MapMeet events (own marker,
 own group chat, joinable). First source: **karabas.com** (Ukraine).
 
 ## 0. Prerequisites
 
-Apply `supabase/migrations/20260721000000_event_sources.sql`. It adds the
+Apply `supabase/migrations/20260721000000_event_sources.sql` and the later
+migrations that touch it (the newest is
+`20261231000000_external_event_twins.sql`). The first adds the
 `source*` columns on `events`, the `event_sources` registry (with the
 karabas row + its bot profile), `geocode_cache`, and the
 `ingest_external_event` / `purge_past_external_events` functions.
@@ -53,11 +55,16 @@ directions on its card), `cityOnly` (only the street or the city known),
 Other options: `{"days": 14}` widens the window (default 7, max 31),
 `{"source": "karabas"}` runs one source.
 
-**The first run is the slow one.** Nominatim allows ~1 request/second, so
-a few hundred venues take a few minutes. Every lookup (including misses)
-is cached in `geocode_cache`, so later runs are mostly cache hits.
+**A full run takes about a minute.** Every venue's place is kept in
+`geocode_cache`, so only new venues cost a lookup (2–10 seconds each). A run
+spends at most 45 seconds on them, because the function has to answer within
+150. Events whose venue didn't get its turn count as `failed`, and the next
+day's run places them.
 
-## 4. Schedule it — Mondays at 00:01
+**Look at `failed` and `errors` when events seem to be missing.** They say
+which service didn't answer and why.
+
+## 4. Schedule it — every day
 
 Run once in the SQL editor, substituting your project ref + secret:
 
@@ -66,12 +73,8 @@ create extension if not exists pg_cron;
 create extension if not exists pg_net;
 
 select cron.schedule(
-  'mapmeet-ingest-weekly',
-  -- pg_cron runs in UTC. Ukraine is UTC+3 in summer (EEST), so 21:01
-  -- Sunday UTC == 00:01 Monday in Kyiv. In winter (EET, UTC+2) this
-  -- fires at 23:01 Sunday — change to '1 22 * * 0' if you want 00:01
-  -- local year-round.
-  '1 21 * * 0',
+  'mapmeet-ingest-daily',
+  '25 3 * * *', -- UTC: early morning in Ukraine, summer and winter
   $$
   select net.http_post(
     url     := 'https://<project-ref>.functions.supabase.co/ingest-events',
@@ -109,6 +112,14 @@ To pause a source without redeploying:
   Events → Nearby fetches the box around your radius. Joined events are
   always kept, wherever the map is pointing.
 
+## One show, one event
+
+`ingest_external_event` recognises an event by its link, without the
+`/index.php/` some links carry. A show that is on sale under several links
+is recognised by title, address, date and time, and stays one event. If an
+event moves onto its own twin, the copy goes only when nobody has joined it,
+saved it, been invited to it or written in its chat.
+
 ## Where an event lands on the map
 
 Sources publish addresses, not coordinates, so every venue is looked up in
@@ -122,9 +133,10 @@ OpenStreetMap (`address.ts` reads the address, `geocode.ts` looks it up):
 | the street, when it's long                     | `city`          | See venue above |
 | the city's centre                              | `city`          | See venue above |
 | not even the city                              | the event is skipped |            |
+| the service didn't answer                      | it waits for the next run |       |
 
-Every search is limited to the event's own city and country, and a hit
-counts only if its house number matches. Street names repeat all over the
+Every search stays inside the city's own boundary, and a hit counts only if
+its street and house number match. Street names repeat all over the
 country: asked without the city, "Театральна пл., 1" in Rivne is Moscow.
 
 Results are kept in `geocode_cache`, one row per venue, under a key that
@@ -132,6 +144,20 @@ starts with `v2|`. Older rows come from the previous way of asking and are
 no longer read. Anything less than `venue` is looked up again after 14
 days. To place a venue by hand, set the row's coordinates and
 `precision = 'venue'`; the next daily run moves its events.
+
+**Which service answers.** A public Overpass server,
+<https://ovp.dresel.systems> (rules: `/faq.html`). It needs no key and
+allows commercial use, as long as the use is fair: small areas, answers
+kept, nothing asked twice. It is run by one person and promises no
+availability. If it goes away, new venues stop being placed (`failed` goes
+up) while known ones carry on. Any other Overpass server works by changing
+`OVERPASS` in `geocode.ts`.
+
+Tried and ruled out: OpenStreetMap's own Nominatim forbids scheduled jobs and
+blocked this one in September 2026; Photon (photon.komoot.io) doesn't accept
+connections from where Supabase runs functions.
+
+The data is © OpenStreetMap contributors, under the ODbL.
 
 ## Adding another country
 
@@ -161,7 +187,18 @@ Nothing else changes: the RPC, cron, client and UI are source-agnostic.
   before widening what's fetched.
 - We read the site's own schema.org JSON-LD (the metadata it publishes
   for search engines) rather than scraping CSS selectors: it carries
-  name, description, poster, ticket URL, start time and the venue's
-  postal address, and it survives restyling. Only listing pages are
-  fetched — never the per-event pages — so a weekly run is ~9 requests.
-- Cancelled events (`eventStatus: EventCancelled`) are dropped.
+  name, description, poster, ticket URL and the venue's postal address, and
+  it survives restyling. Only listing pages are fetched, never the
+  per-event pages: about 20 requests a day.
+- **Start times come from the visible card**, "5 січня 2027, 12:30". The
+  metadata's `startDate` is two hours late in winter and three in summer,
+  because the site converts its local time to local time once more.
+- **Every event is in the metadata twice**, in full and as a bare list
+  entry, and either may use the `/index.php/` link. They are merged.
+- **Page 1 holds 20 events and page 2 starts at the 101st.** The ones in
+  between are on no page, so the days they fall on are read from the
+  site's one-day pages (`/concerts/02.01.2027-02.01.2027/`). Those hold 20
+  events too, so on a very busy day a few can still be missed.
+- Children's shows (`ChildrensEvent`) are not imported.
+- Cancelled events (`eventStatus: EventCancelled`) are not imported. One
+  that is cancelled after it was imported stays until its date has passed.

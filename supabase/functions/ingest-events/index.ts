@@ -1,11 +1,10 @@
-// MapMeet — weekly event ingest (Supabase Edge Function).
+// MapMeet — daily event ingest (Supabase Edge Function).
 //
-// WHAT IT DOES, once a week (see supabase/functions/README.md for the
-// cron snippet):
+// WHAT IT DOES, once a day (see README.md next to this file for the cron
+// snippet):
 //   for each enabled source in public.event_sources
 //     → fetch everything it lists starting in the next 7 days
-//     → geocode each venue (cached; venue-precision pins, city-precision
-//       stays off the map but stays findable in Nearby)
+//     → geocode each venue (cached; see geocode.ts)
 //     → upsert via ingest_external_event(), which also posts the event's
 //       details into its chat on first insert
 //   then purge past imported events nobody joined.
@@ -18,12 +17,13 @@
 //         optional body: { "dryRun": true, "days": 7, "source": "karabas" }
 
 import { restGet, restPatch, rpc } from './db.ts';
-import { geocodeVenue } from './geocode.ts';
+import { allowLookups, geocodeVenue } from './geocode.ts';
 import { sourceById, SOURCES } from './sources/registry.ts';
 import { CATEGORY_EMOJI, CATEGORY_TAG, type ScrapedEvent } from './sources/types.ts';
 
 const INGEST_SECRET = Deno.env.get('INGEST_SECRET') ?? '';
 const DEFAULT_DAYS = 7; // "only parse a week in advance"
+const LOOKUPS_MS = 45_000;
 
 function isoDate(d: Date): string {
   return d.toISOString().slice(0, 10);
@@ -60,7 +60,10 @@ function addressFor(ev: ScrapedEvent): string {
     (p): p is string => !!p && p.trim().length > 0,
   );
   const seen = new Set<string>();
-  return parts.filter((p) => !seen.has(p) && seen.add(p)).join(' · ').slice(0, 200);
+  return parts
+    .filter((p) => !seen.has(p) && seen.add(p))
+    .join(' · ')
+    .slice(0, 200);
 }
 
 type SourceRow = {
@@ -155,9 +158,11 @@ async function runSource(
       summary.imported++;
     } catch (e) {
       summary.failed++;
-      // Keep going: one bad event must not sink the week's run.
+      // Keep going: one bad event must not sink the whole run.
       if (summary.errors.length < 5) {
-        summary.errors.push(`${ev.sourceId}: ${e instanceof Error ? e.message : String(e)}`);
+        summary.errors.push(
+          `${ev.sourceId}: ${e instanceof Error ? e.message : String(e)}`,
+        );
       }
     }
   }
@@ -189,14 +194,16 @@ Deno.serve(async (req) => {
   try {
     body = await req.json();
   } catch {
-    // No body — cron posts empty. Defaults are the weekly behaviour.
+    // No body — cron posts empty. Defaults are the daily behaviour.
   }
   const days = Math.min(Math.max(body.days ?? DEFAULT_DAYS, 1), 31);
   const dryRun = body.dryRun === true;
 
   try {
     const rows =
-      (await restGet<SourceRow[]>('event_sources?enabled=eq.true&select=id,country,enabled')) ?? [];
+      (await restGet<SourceRow[]>(
+        'event_sources?enabled=eq.true&select=id,country,enabled',
+      )) ?? [];
     const active = rows.filter((r) => (body.source ? r.id === body.source : true));
 
     if (active.length === 0) {
@@ -211,12 +218,15 @@ Deno.serve(async (req) => {
       );
     }
 
+    allowLookups(LOOKUPS_MS);
     const summaries = [];
     for (const row of active) {
       summaries.push(await runSource(row, days, dryRun, log));
     }
 
-    const purged = dryRun ? 0 : ((await rpc<number>('purge_past_external_events', {})) ?? 0);
+    const purged = dryRun
+      ? 0
+      : ((await rpc<number>('purge_past_external_events', {})) ?? 0);
 
     return new Response(
       JSON.stringify({ ok: true, dryRun, days, purged, summaries, logs }, null, 2),
@@ -224,7 +234,11 @@ Deno.serve(async (req) => {
     );
   } catch (e) {
     return new Response(
-      JSON.stringify({ ok: false, error: e instanceof Error ? e.message : String(e), logs }),
+      JSON.stringify({
+        ok: false,
+        error: e instanceof Error ? e.message : String(e),
+        logs,
+      }),
       { status: 500, headers: { 'Content-Type': 'application/json' } },
     );
   }
